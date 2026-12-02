@@ -20,9 +20,11 @@ public final class TextureArt {
     private static TextureRegion island;
     /** Turretpalen en -platforms in dezelfde stijl als de boot van elk tijdperk (hout, of metaal bij de onderzeeer). */
     private static final Texture[] turretPost = new Texture[4], turretPlatform = new Texture[4];
-    // Waar de palen voor de boot uit komen (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
-    // Daaronder lopen ze achter de romp, schilden, kanonnen en het vaandel langs.
-    private static final float[] DECK = {.78f, .77f, .78f, .61f};
+    // Waar de onderkant van een turretpaal zit (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
+    // Dat punt ligt achter de voorgrond van de boot (boatfront), dus je ziet de paal achter de rand/schilden verdwijnen.
+    private static final float[] POST_BOTTOM = {.84f, .86f, .78f, .60f};
+    /** Voorste stuk van elke boot (romp onder de rand, schilden): wordt over de turretpalen heen getekend. */
+    private static final TextureRegion[] boatFront = new TextureRegion[4];
     private static final float BOAT_WIDTH = 210;
     private static boolean loaded;
 
@@ -56,6 +58,10 @@ public final class TextureArt {
             GameApp.addTexture("navy-bg"+era, "textures/navy/background"+era+".png");
             GameApp.addTexture("navy-post"+era, "textures/navy/turretpost"+era+".png");
             GameApp.addTexture("navy-platform"+era, "textures/navy/turretplatform"+era+".png");
+            GameApp.addTexture("navy-boatfront"+era, "textures/navy/boatfront"+era+".png");
+            Texture front = GameApp.getTexture("navy-boatfront"+era);
+            front.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            boatFront[era] = new TextureRegion(front);
             turretPost[era] = GameApp.getTexture("navy-post"+era);
             turretPlatform[era] = GameApp.getTexture("navy-platform"+era);
             turretPost[era].setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -213,11 +219,25 @@ public final class TextureArt {
         return era == 3 ? Drawing.WATER_Y - 4 : Drawing.WATER_Y - 16;
     }
 
-    /** Hoogte van het dek van de boot (zonder deinen): hier staan de turretpalen op. */
-    public static float deckY(int era) {
+    private static float boatHeight(int era) {
         TextureRegion boat = sprites[era][4];
-        float h = BOAT_WIDTH * boat.getRegionHeight() / boat.getRegionWidth();
-        return boatBottom(era) + (1 - DECK[era]) * h;
+        return BOAT_WIDTH * boat.getRegionHeight() / boat.getRegionWidth();
+    }
+
+    /** Onderkant van het boot-plaatje zelf (de onderzeeer steekt voor 30% onder water). */
+    private static float spriteBottom(int era) {
+        return era == 3 ? boatBottom(3) - boatHeight(3) * .30f : boatBottom(era);
+    }
+
+    /** Waar de onderkant van de turretpalen zit (zonder deinen). */
+    public static float postBottomY(int era) {
+        return spriteBottom(era) + (1 - POST_BOTTOM[era]) * boatHeight(era);
+    }
+
+    /** Tekent het voorste stuk van de boot opnieuw, over de turretpalen heen. */
+    public static void boatFront(Team t, float time) {
+        float x = t.isPlayer ? 113 : 1167;
+        sprite(boatFront[t.era], x, spriteBottom(t.era) + baseBob(time), BOAT_WIDTH, t.isPlayer);
     }
 
     public static void base(Team t, float time) {

@@ -778,14 +778,13 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.disableTransparency();
         GameApp.startSpriteRendering();
         TextureArt.dancers(time);
-        // Onderkant van de palen achter de boot: zo lopen ze achter de schilden/kanonnen langs
-        drawTurretPosts(enemy, true);
-        drawTurretPosts(player, true);
         TextureArt.base(enemy,time);
         TextureArt.base(player,time);
-        // Rest van de palen voor de boot (en de masten), zodat ze goed zichtbaar zijn
-        drawTurretPosts(enemy, false);
-        drawTurretPosts(player, false);
+        // Palen voor de masten/zeilen, maar achter de rand van de romp en de schilden
+        drawTurretPosts(enemy);
+        drawTurretPosts(player);
+        TextureArt.boatFront(enemy,time);
+        TextureArt.boatFront(player,time);
         drawTurretPlatforms(enemy);
         drawTurretPlatforms(player);
         GameApp.endSpriteRendering();
@@ -846,13 +845,10 @@ public class GameScreen extends ScalableGameScreen {
         Drawing.drawBar(u.x-w/2,y,w,5,u.hp/u.type.maxHp,playerTeam?"hp-green":"hp-red");
     }
 
-    /**
-     * Palen van de turretplekken: staan in de boot en deinen mee.
-     * behindBoat = true: het stuk dat achter de romp zit (wordt daarna door de boot afgedekt).
-     */
-    private void drawTurretPosts(Team team, boolean behindBoat) {
+    /** Palen van de turretplekken: staan in de boot (achter de rand) en deinen mee. */
+    private void drawTurretPosts(Team team) {
         float bob = TextureArt.baseBob(time);
-        float deck = TextureArt.deckY(team.era) + bob - (behindBoat ? 15 : 0);
+        float deck = TextureArt.postBottomY(team.era) + bob;
         for (int i = 0; i < team.turretSlots; i++) {
             float cx = team.turrets[i] != null ? team.turrets[i].x : team.turretSlotX(i);
             float cy = team.turrets[i] != null ? team.turrets[i].y : team.turretSlotY(i);
