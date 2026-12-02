@@ -778,12 +778,13 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.disableTransparency();
         GameApp.startSpriteRendering();
         TextureArt.dancers(time);
-        TextureArt.base(enemy,time);
-        TextureArt.base(player,time);
-        GameApp.endSpriteRendering();
-        GameApp.startSpriteRendering();
+        // Palen achter de boot, zodat het lijkt alsof ze in het schip staan
         drawTurretPosts(enemy);
         drawTurretPosts(player);
+        TextureArt.base(enemy,time);
+        TextureArt.base(player,time);
+        drawTurretPlatforms(enemy);
+        drawTurretPlatforms(player);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
         drawEmptySlotMarkers(enemy);
@@ -841,19 +842,21 @@ public class GameScreen extends ScalableGameScreen {
         Drawing.drawBar(u.x-w/2,y,w,5,u.hp/u.type.maxHp,playerTeam?"hp-green":"hp-red");
     }
 
-    /** Palen en plankjes van de turretplekken, met dezelfde textuur als de boot van dat team. */
+    /** Palen van de turretplekken, in de stijl van de boot van dat team. Worden achter de boot getekend. */
     private void drawTurretPosts(Team team) {
         for (int i = 0; i < team.turretSlots; i++) {
-            if (team.turrets[i] != null) {
-                Turret t = team.turrets[i];
-                TextureArt.turretPost(t.x, Drawing.WATER_Y + 28, t.y - 8, 10, team.era, team.isPlayer);
-                TextureArt.turretBeam(t.x - 34, t.y - 12, 68, 10, team.era, team.isPlayer);
-            } else {
-                float cx = team.turretSlotX(i), cy = team.turretSlotY(i);
-                TextureArt.turretPost(cx, Drawing.WATER_Y + 15, cy - 6, 11, team.era, team.isPlayer);
-                TextureArt.turretBeam(cx - 14, cy - 32.5f, 28, 5, team.era, team.isPlayer);
-                TextureArt.turretBeam(cx - 30, cy - 8, 60, 12, team.era, team.isPlayer);
-            }
+            float cx = team.turrets[i] != null ? team.turrets[i].x : team.turretSlotX(i);
+            float cy = team.turrets[i] != null ? team.turrets[i].y : team.turretSlotY(i);
+            TextureArt.turretPost(cx, Drawing.WATER_Y + 10, cy - 6, 14, team.era, team.isPlayer);
+        }
+    }
+
+    /** Platforms bovenop de palen, waar de turrets op staan. */
+    private void drawTurretPlatforms(Team team) {
+        for (int i = 0; i < team.turretSlots; i++) {
+            float cx = team.turrets[i] != null ? team.turrets[i].x : team.turretSlotX(i);
+            float cy = team.turrets[i] != null ? team.turrets[i].y : team.turretSlotY(i);
+            TextureArt.turretPlatform(cx, cy - 14, 70, 14, team.era, team.isPlayer);
         }
     }
 
