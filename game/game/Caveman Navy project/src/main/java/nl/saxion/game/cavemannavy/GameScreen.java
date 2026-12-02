@@ -791,8 +791,9 @@ public class GameScreen extends ScalableGameScreen {
         drawEmptySlotMarkers(player);
         GameApp.endShapeRendering();
         GameApp.startSpriteRendering();
-        for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t,false);
-        for (Turret t : player.turrets) if(t!=null) TextureArt.turret(t,true);
+        float bob = TextureArt.baseBob(time);
+        for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t,false,bob);
+        for (Turret t : player.turrets) if(t!=null) TextureArt.turret(t,true,bob);
         for (Unit u : enemy.units) TextureArt.unit(u,false,time);
         for (Unit u : player.units) TextureArt.unit(u,true,time);
         for (Projectile p : projectiles) if(p.textureEra>=0) TextureArt.projectile(p);
@@ -842,12 +843,14 @@ public class GameScreen extends ScalableGameScreen {
         Drawing.drawBar(u.x-w/2,y,w,5,u.hp/u.type.maxHp,playerTeam?"hp-green":"hp-red");
     }
 
-    /** Palen van de turretplekken, in de stijl van de boot van dat team. Worden achter de boot getekend. */
+    /** Palen van de turretplekken: staan op het dek van de boot en deinen mee. */
     private void drawTurretPosts(Team team) {
+        float bob = TextureArt.baseBob(time);
+        float deck = TextureArt.deckY(team.era) + bob;
         for (int i = 0; i < team.turretSlots; i++) {
             float cx = team.turrets[i] != null ? team.turrets[i].x : team.turretSlotX(i);
             float cy = team.turrets[i] != null ? team.turrets[i].y : team.turretSlotY(i);
-            TextureArt.turretPost(cx, Drawing.WATER_Y + 10, cy - 6, 14, team.era, team.isPlayer);
+            TextureArt.turretPost(cx, deck, cy - 6 + bob, 14, team.era, team.isPlayer);
         }
     }
 
@@ -856,7 +859,7 @@ public class GameScreen extends ScalableGameScreen {
         for (int i = 0; i < team.turretSlots; i++) {
             float cx = team.turrets[i] != null ? team.turrets[i].x : team.turretSlotX(i);
             float cy = team.turrets[i] != null ? team.turrets[i].y : team.turretSlotY(i);
-            TextureArt.turretPlatform(cx, cy - 14, 70, 14, team.era, team.isPlayer);
+            TextureArt.turretPlatform(cx, cy - 14 + TextureArt.baseBob(time), 70, 14, team.era, team.isPlayer);
         }
     }
 
@@ -864,7 +867,7 @@ public class GameScreen extends ScalableGameScreen {
     private void drawEmptySlotMarkers(Team team) {
         for (int i = 0; i < team.turretSlots; i++) {
             if (team.turrets[i] == null) {
-                float cx = team.turretSlotX(i), cy = team.turretSlotY(i);
+                float cx = team.turretSlotX(i), cy = team.turretSlotY(i) + TextureArt.baseBob(time);
                 GameApp.drawRect(cx - 2, cy + 6, 4, 14, "cream");
                 GameApp.drawRect(cx - 7, cy + 11, 14, 4, "cream");
             }

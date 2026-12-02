@@ -20,6 +20,9 @@ public final class TextureArt {
     private static TextureRegion island;
     /** Turretpalen en -platforms in dezelfde stijl als de boot van elk tijdperk (hout, of metaal bij de onderzeeer). */
     private static final Texture[] turretPost = new Texture[4], turretPlatform = new Texture[4];
+    // Hoogte van het dek/de reling in de boot-sprite, als deel van de hoogte gemeten vanaf de bovenkant
+    private static final float[] DECK = {.78f, .80f, .75f, .56f};
+    private static final float BOAT_WIDTH = 210;
     private static boolean loaded;
 
     public static void load() {
@@ -199,15 +202,32 @@ public final class TextureArt {
     }
 
     public static void background(int era) { GameApp.drawTexture("navy-bg"+era,0,0,1280,720); }
+    /** Hoeveel de boot op dit moment omhoog/omlaag deint. Turrets en palen bewegen hiermee mee. */
+    public static float baseBob(float time) {
+        return (float)Math.sin(time*1.5f)*3;
+    }
+
+    /** Onderkant van de boot (zonder deinen). De onderzeeer ligt dieper. */
+    private static float boatBottom(int era) {
+        return era == 3 ? Drawing.WATER_Y - 4 : Drawing.WATER_Y - 16;
+    }
+
+    /** Hoogte van het dek van de boot (zonder deinen): hier staan de turretpalen op. */
+    public static float deckY(int era) {
+        TextureRegion boat = sprites[era][4];
+        float h = BOAT_WIDTH * boat.getRegionHeight() / boat.getRegionWidth();
+        return boatBottom(era) + (1 - DECK[era]) * h;
+    }
+
     public static void base(Team t, float time) {
-        float bob=(float)Math.sin(time*1.5f)*3;
+        float bob=baseBob(time);
         float x=t.isPlayer ? 113 : 1167;
         if (t.era == 3) {
             // Onderzeeer-schip: ligt half onder water
-            submerged(sprites[3][4], x, Drawing.WATER_Y-4+bob, 210, t.isPlayer, .30f);
+            submerged(sprites[3][4], x, boatBottom(3)+bob, BOAT_WIDTH, t.isPlayer, .30f);
             return;
         }
-        sprite(sprites[t.era][4], x, Drawing.WATER_Y-16+bob, 210, t.isPlayer);
+        sprite(sprites[t.era][4], x, boatBottom(t.era)+bob, BOAT_WIDTH, t.isPlayer);
     }
 
     /**
@@ -276,7 +296,7 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
-    public static void turret(Turret t, boolean player) { sprite(sprites[t.era][3],t.x,t.y-8,62,player); }
+    public static void turret(Turret t, boolean player, float bob) { sprite(sprites[t.era][3],t.x,t.y-8+bob,62,player); }
     public static void projectile(Projectile p) {
         sprite(attacks[p.textureEra][p.textureKind],p.x,p.y-9,p.textureKind==1?38:48,p.owner.isPlayer);
     }
