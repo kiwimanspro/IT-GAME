@@ -31,7 +31,7 @@ public class Team {
             {40, 112, 76},
             {37, 98, 69},
             {40, 112, 76},
-            {40, 112, 76},
+            {40, 127, 76},   // onderzeeer: rechter paal op de lage dekrand, voor het raam
     };
     private static final float[] SLOT_HEIGHT = {175, 140, 250};
     public int turretSlots = 1;
