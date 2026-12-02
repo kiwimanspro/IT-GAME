@@ -778,11 +778,11 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.disableTransparency();
         GameApp.startSpriteRendering();
         TextureArt.dancers(time);
-        // Palen achter de boot, zodat het lijkt alsof ze in het schip staan
-        drawTurretPosts(enemy);
-        drawTurretPosts(player);
         TextureArt.base(enemy,time);
         TextureArt.base(player,time);
+        // Palen voor de boot (en de masten), zodat de hele paal zichtbaar is
+        drawTurretPosts(enemy);
+        drawTurretPosts(player);
         drawTurretPlatforms(enemy);
         drawTurretPlatforms(player);
         GameApp.endSpriteRendering();
