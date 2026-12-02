@@ -68,6 +68,8 @@ public final class TextureArt {
             turretPlatform[era].setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         }
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
+        GameApp.addTexture("navy-splash", "textures/navy/splash.png");
+        GameApp.getTexture("navy-splash").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.addTexture("navy-island","textures/navy/island.png");
         Pixmap islandPixels=new Pixmap(Gdx.files.internal("textures/navy/island.png"));
         island=trim(GameApp.getTexture("navy-island"),islandPixels,0,islandPixels.getWidth());
@@ -165,12 +167,13 @@ public final class TextureArt {
     public static void raft(AbilityRaft raft,float time) {
         pose(specials[0],raft.x,Drawing.RAFT_Y-10,96,raft.owner.isPlayer,(float)Math.sin(time*5)*3,1);
     }
+    /** Inslag in het water: een kleine plons die iets groeit en vervaagt. */
     public static void impact(float[] hit) {
         float t=hit[2]/.55f;
-        GameApp.getSpriteBatch().setColor(1,1,1,1-t);
-        TextureRegion r=attacks[(int)hit[3]][2];
-        float width=35+t*85, height=width*r.getRegionHeight()/r.getRegionWidth();
-        GameApp.getSpriteBatch().draw(r,hit[0]-width/2,hit[1]-5,width,height);
+        Texture splash=GameApp.getTexture("navy-splash");
+        float width=30+t*26, height=width*splash.getHeight()/splash.getWidth();
+        GameApp.getSpriteBatch().setColor(1,1,1,1-t*t);
+        GameApp.getSpriteBatch().draw(splash,hit[0]-width/2,hit[1]-6,width,height);
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
