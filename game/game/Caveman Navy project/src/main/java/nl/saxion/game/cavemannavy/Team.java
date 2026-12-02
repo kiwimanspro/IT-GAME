@@ -25,8 +25,14 @@ public class Team {
     // Turrets: je begint met 1 plek, met een schip-upgrade krijg je er meer (max 3)
     public static final int MAX_TURRET_SLOTS = 3;
     public static final int[] SLOT_UPGRADE_COST = {0, 300, 800}; // prijs om plek 2 en plek 3 vrij te spelen
-    // Plek op het schip: afstand vanaf de achterkant en hoogte boven het water
-    private static final float[] SLOT_OFFSET = {40, 112, 76};
+    // Plek op het schip: afstand vanaf de achterkant (per tijdperk) en hoogte boven het water.
+    // Bij de Vikingboot staan de palen precies achter de drie schilden.
+    private static final float[][] SLOT_OFFSET = {
+            {40, 112, 76},
+            {37, 98, 69},
+            {40, 112, 76},
+            {40, 112, 76},
+    };
     private static final float[] SLOT_HEIGHT = {175, 140, 250};
     public int turretSlots = 1;
     public final Turret[] turrets = new Turret[MAX_TURRET_SLOTS];
@@ -85,6 +91,10 @@ public class Team {
             return;
         }
         era++;
+        // Bestaande turrets verhuizen mee naar de plekken van het nieuwe schip
+        for (int i = 0; i < turretSlots; i++) {
+            if (turrets[i] != null) turrets[i].x = turretSlotX(i);
+        }
         baseMaxHp += 300;
         baseHp += 300;
         abilityCooldown = 0;
@@ -121,7 +131,7 @@ public class Team {
     }
 
     public float turretSlotX(int slot) {
-        return isPlayer ? baseLeft + SLOT_OFFSET[slot] : baseRight - SLOT_OFFSET[slot];
+        return isPlayer ? baseLeft + SLOT_OFFSET[era][slot] : baseRight - SLOT_OFFSET[era][slot];
     }
 
     public float turretSlotY(int slot) {

@@ -4,7 +4,7 @@ package nl.saxion.game.cavemannavy;
 public class Turret {
     public final TurretType type;
     public final int era;
-    public final float x;
+    public float x;           // kan veranderen als het schip evolueert
     public final float y;
     public float timer;
 
