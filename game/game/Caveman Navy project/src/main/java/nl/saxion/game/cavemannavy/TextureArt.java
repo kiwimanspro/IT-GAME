@@ -22,7 +22,7 @@ public final class TextureArt {
     private static final Texture[] turretPost = new Texture[4], turretPlatform = new Texture[4];
     // Waar de onderkant van een turretpaal zit (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
     // Dat punt ligt achter de voorgrond van de boot (boatfront), dus je ziet de paal achter de rand/schilden verdwijnen.
-    private static final float[] POST_BOTTOM = {.84f, .90f, .78f, .58f};
+    private static final float[] POST_BOTTOM = {.84f, .90f, .78f, .62f};
     /** Voorste stuk van elke boot (romp onder de rand, schilden): wordt over de turretpalen heen getekend. */
     private static final TextureRegion[] boatFront = new TextureRegion[4];
     private static final float BOAT_WIDTH = 210;
