@@ -192,7 +192,38 @@ public final class TextureArt {
 
     public static void background(int era) { GameApp.drawTexture("navy-bg"+era,0,0,1280,720); }
     public static void base(Team t, float time) {
-        sprite(sprites[t.era][4], (t.isPlayer ? 113 : 1167), Drawing.WATER_Y-16+(float)Math.sin(time*1.5f)*3, 210, t.isPlayer);
+        float bob=(float)Math.sin(time*1.5f)*3;
+        float x=t.isPlayer ? 113 : 1167;
+        if (t.era == 3) {
+            // Onderzeeer-schip: ligt half onder water
+            submerged(sprites[3][4], x, Drawing.WATER_Y-4+bob, 210, t.isPlayer, .30f);
+            return;
+        }
+        sprite(sprites[t.era][4], x, Drawing.WATER_Y-16+bob, 210, t.isPlayer);
+    }
+
+    /**
+     * Tekent een sprite die deels onder water ligt (de onderzeeers).
+     * Het deel onder de waterlijn wordt blauwig en doorzichtig getekend, het deel erboven gewoon.
+     *
+     * @param waterY waterlijn
+     * @param under  welk deel van de hoogte onder water ligt (0.3 = onderste 30%)
+     */
+    private static void submerged(TextureRegion r, float x, float waterY, float width, boolean player, float under) {
+        float h = width * r.getRegionHeight() / r.getRegionWidth();
+        float bottom = waterY - h * under;
+        float left = player ? x - width / 2 : x + width / 2;
+        float w = player ? width : -width;
+        var batch = GameApp.getSpriteBatch();
+        // 1. Hele sprite, blauwig en half doorzichtig: dit is het deel dat je door het water heen ziet
+        batch.setColor(.35f, .6f, .75f, .45f);
+        batch.draw(r, left, bottom, w, h);
+        // 2. Alleen het deel boven de waterlijn, in normale kleuren
+        int topRows = Math.max(1, Math.round(r.getRegionHeight() * (1 - under)));
+        TextureRegion top = new TextureRegion(r, 0, 0, r.getRegionWidth(), topRows);
+        if (!player) batch.setColor(1f, .72f, .72f, 1f); else batch.setColor(Color.WHITE);
+        batch.draw(top, left, waterY, w, h * topRows / r.getRegionHeight());
+        batch.setColor(Color.WHITE);
     }
     public static void unit(Unit u, boolean player, float time) {
         float since=u.type.attackInterval-u.attackTimer;
@@ -203,6 +234,11 @@ public final class TextureArt {
         float shift=u.type.kind==UnitType.MELEE?pulse*7:-pulse*(u.type.kind==UnitType.TANK?6:3);
         angle+=pulse*(u.type.kind==UnitType.MELEE?8:-4);
         float stretch=1+(u.era==0?wave*.025f:0);
+        if (u.era == 3 && u.type.kind == UnitType.TANK) {
+            // Onderzeeer-troep: half onder water
+            submerged(sprites[3][2], u.x+(player?shift:-shift), Drawing.WATER_Y-1+bob(u,time),
+                    u.type.size*1.48f*u.visualScale, player, .33f);
+        } else
         pose(sprites[u.era][u.type.kind],u.x+(player?shift:-shift),Drawing.WATER_Y-7+bob(u,time),u.type.size*1.48f*u.visualScale,player,angle,stretch);
         if(u.attacking && since>=0 && since<.22f && u.type.kind!=UnitType.RANGED) {
             sprite(attacks[u.era][u.type.kind],u.x+(player?1:-1)*u.type.size*.8f,Drawing.WATER_Y+6,42+u.type.size*.5f,player);

@@ -75,6 +75,14 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameApp.startShapeRenderingFilled();
         Drawing.drawAmbient(0,time);
         Drawing.drawCampfireIsland(640,365,time);
+        GameApp.endShapeRendering();
+
+        // De dansers horen bij het eiland op de achtergrond: eerst zij, daarna pas het menu eroverheen
+        GameApp.startSpriteRendering();
+        TextureArt.dancers(time);
+        GameApp.endSpriteRendering();
+
+        GameApp.startShapeRenderingFilled();
         GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.HUD_HEIGHT, "panel");
         GameApp.drawRect(0, Drawing.HUD_HEIGHT - 6, Drawing.WORLD_WIDTH, 6, "panel-dark");
         GameApp.drawRoundedRect(440, 458, 400, 50, 25, "outline");
@@ -88,7 +96,6 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameApp.endShapeRendering();
 
         GameApp.startSpriteRendering();
-        TextureArt.dancers(time);
         GameApp.drawTextCentered("menu-big", "CAVEMAN NAVY", 640, 590, "outline");
         GameApp.drawTextCentered("menu-medium", "FROM LOG TO SUB", 640, 483, "cream");
         GameApp.drawTextCentered("menu-medium", "Kies je moeilijkheid", 640, 420, "outline");
