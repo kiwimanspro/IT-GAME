@@ -20,8 +20,9 @@ public final class TextureArt {
     private static TextureRegion island;
     /** Turretpalen en -platforms in dezelfde stijl als de boot van elk tijdperk (hout, of metaal bij de onderzeeer). */
     private static final Texture[] turretPost = new Texture[4], turretPlatform = new Texture[4];
-    // Hoogte van het dek/de reling in de boot-sprite, als deel van de hoogte gemeten vanaf de bovenkant
-    private static final float[] DECK = {.78f, .80f, .75f, .56f};
+    // Waar de palen voor de boot uit komen (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
+    // Daaronder lopen ze achter de romp, schilden, kanonnen en het vaandel langs.
+    private static final float[] DECK = {.78f, .77f, .78f, .61f};
     private static final float BOAT_WIDTH = 210;
     private static boolean loaded;
 
