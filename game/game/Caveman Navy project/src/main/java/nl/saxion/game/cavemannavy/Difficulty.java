@@ -7,15 +7,14 @@ package nl.saxion.game.cavemannavy;
  * Wil je een niveau makkelijker of moeilijker maken? Pas dan de getallen hieronder aan.
  */
 public enum Difficulty {
-    //        naam      uitleg            | speler: goud  xp    inkomen | AI: goud  inkomen  denktijd  special  turretplekken
-    EASY("Easy", "Meer goud en xp", 1.3f, 1.3f, 1.3f, 0.7f, 0.75f, 1.35f, 6, 1),
-    NORMAL("Normal", "Normaal goud en xp", 1.15f, 1.15f, 1.1f, 0.85f, 0.9f, 1.1f, 4, 2),
-    HARD("Hard", "Minder goud, sterke AI", 0.95f, 0.95f, 0.85f, 1.0f, 1.15f, 0.85f, 3, 3),
+    //        naam      | speler: goud  xp    inkomen | AI: goud  inkomen  denktijd  special  turretplekken
+    EASY("Easy", 1.3f, 1.3f, 1.3f, 0.7f, 0.75f, 1.35f, 6, 1),
+    NORMAL("Normal", 1.15f, 1.15f, 1.1f, 0.85f, 0.9f, 1.1f, 4, 2),
+    HARD("Hard", 0.95f, 0.95f, 0.85f, 1.0f, 1.15f, 0.85f, 3, 3),
     // Sandbox: om te testen. Troepen, turrets, upgrades, special en evolueren zijn gratis voor de speler.
-    SANDBOX("Sandbox", "Alles gratis, vrij spelen", 1.15f, 1.15f, 1.1f, 0.85f, 0.9f, 1.1f, 4, 2);
+    SANDBOX("Sandbox", 1.15f, 1.15f, 1.1f, 0.85f, 0.9f, 1.1f, 4, 2);
 
     public final String label;
-    public final String description;
     public final float playerGoldMultiplier;   // goud dat de speler krijgt per kill
     public final float playerXpMultiplier;     // xp die de speler krijgt per kill
     public final float playerIncomeMultiplier; // goud dat de speler vanzelf krijgt
@@ -30,11 +29,10 @@ public enum Difficulty {
         return this == SANDBOX;
     }
 
-    Difficulty(String label, String description, float playerGoldMultiplier, float playerXpMultiplier,
+    Difficulty(String label, float playerGoldMultiplier, float playerXpMultiplier,
                float playerIncomeMultiplier, float aiGoldMultiplier, float aiIncomeMultiplier, float aiThinkMultiplier,
                int aiAbilityMinTargets, int aiMaxTurretSlots) {
         this.label = label;
-        this.description = description;
         this.playerGoldMultiplier = playerGoldMultiplier;
         this.playerXpMultiplier = playerXpMultiplier;
         this.playerIncomeMultiplier = playerIncomeMultiplier;

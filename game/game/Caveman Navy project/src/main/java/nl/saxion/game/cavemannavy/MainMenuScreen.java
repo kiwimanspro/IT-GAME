@@ -24,7 +24,9 @@ public class MainMenuScreen extends ScalableGameScreen {
         TextureArt.load();
         GameApp.addFont("menu-big", "fonts/basic.ttf", 90);
         GameApp.addFont("menu-medium", "fonts/basic.ttf", 30);
+        GameApp.addFont("menu-medium-s", "fonts/basic.ttf", 24);
         GameApp.addFont("menu-small", "fonts/basic.ttf", 18);
+        GameApp.addFont("menu-tiny", "fonts/basic.ttf", 14);
     }
 
     private void startGame(Difficulty difficulty) {
@@ -97,18 +99,18 @@ public class MainMenuScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         GameApp.drawTextCentered("menu-big", "CAVEMAN NAVY", 640, 590, "outline");
-        GameApp.drawTextCentered("menu-medium", "FROM LOG TO SUB", 640, 483, "cream");
+        GameScreen.drawFitted("FROM LOG TO SUB", 640, 483, 360, "cream", "menu-medium", "menu-medium-s", "menu-small");
         GameApp.drawTextCentered("menu-medium", "Kies je moeilijkheid", 640, 420, "outline");
         for (int i = 0; i < options.length; i++) {
             float lift = (i == hover) ? 6 : 0;
             float cx = BTN_X[i] + BTN_W / 2;
-            GameApp.drawTextCentered("menu-medium", (i + 1) + ". " + options[i].label, cx, BTN_Y + 58 + lift, "text-dark");
-            GameApp.drawTextCentered("menu-small", options[i].description, cx, BTN_Y + 24 + lift, "text-dark");
+            GameScreen.drawFitted((i + 1) + ". " + options[i].label, cx, BTN_Y + BTN_H / 2 + lift, BTN_W - 24, "text-dark",
+                    "menu-medium", "menu-medium-s", "menu-small");
         }
-        GameApp.drawTextCentered("menu-medium", "Klik op een moeilijkheid of druk op 1, 2, 3 of 4", 640, 72, "cream");
-        GameApp.drawTextCentered("menu-small",
-                "Troepen 1-3, turret 4, schip 5, special 6, evolueren 7, pauze P  |  F11 = volledig scherm, ESC = afsluiten",
-                640, 34, "button-gold");
+        GameScreen.drawFitted("Klik op een moeilijkheid of druk op 1, 2, 3 of 4", 640, 72, 1240, "cream",
+                "menu-medium", "menu-medium-s", "menu-small");
+        GameScreen.drawFitted("Troepen 1-3, turret 4, schip 5, special 6, evolueren 7, pauze P  |  F11 = volledig scherm, ESC = afsluiten",
+                640, 34, 1240, "button-gold", "menu-small", "menu-tiny");
         GameApp.endSpriteRendering();
     }
 
@@ -116,6 +118,8 @@ public class MainMenuScreen extends ScalableGameScreen {
     public void hide() {
         GameApp.disposeFont("menu-big");
         GameApp.disposeFont("menu-medium");
+        GameApp.disposeFont("menu-medium-s");
         GameApp.disposeFont("menu-small");
+        GameApp.disposeFont("menu-tiny");
     }
 }
