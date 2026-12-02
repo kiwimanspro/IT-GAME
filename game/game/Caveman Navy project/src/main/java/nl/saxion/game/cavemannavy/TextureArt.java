@@ -91,9 +91,17 @@ public final class TextureArt {
         owned.clear(); loaded=false;
     }
 
+    // Extra kleur over een troep heen (rode flits bij een treffer, doorzichtig bij zinken). 1,1,1,1 = normaal.
+    private static float tintR=1, tintG=1, tintB=1, tintA=1;
+
+    private static void setTint(boolean player) {
+        float r = player ? 1f : 1f, g = player ? 1f : .72f, b = player ? 1f : .72f; // computer is roodachtig
+        GameApp.getSpriteBatch().setColor(r*tintR, g*tintG, b*tintB, tintA);
+    }
+
     private static void pose(TextureRegion r,float x,float y,float width,boolean player,float angle,float stretch) {
         float h=width*r.getRegionHeight()/r.getRegionWidth();
-        if(!player) GameApp.getSpriteBatch().setColor(1f,.72f,.72f,1f);
+        setTint(player);
         GameApp.getSpriteBatch().draw(r,x-width/2,y,width/2,0,width,h,player?1:-1,stretch,player?angle:-angle);
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
@@ -103,12 +111,14 @@ public final class TextureArt {
         if(!f.splashed) pose(dancers[2],f.x,f.y,22,f.isPlayer,(float)Math.sin(time*14)*28,1);
     }
     public static void dancers(float time) {
-        float[] xs={654,600,702};
+        // Drie dansers rond het kampvuur (vuur staat op x=650): links, rechts en eentje verder naar rechts achter.
+        // Niemand staat meer boven het vuur.
+        float[] xs={752,598,702};
         for(int i=0;i<3;i++) {
             float beat=time*4+i*1.3f;
             int frame=((int)(time*6)+i)%4;
-            // De achterste danser staat hoger op hetzelfde kampvuureiland.
-            float foot=377+(i==0?14:0)+Math.abs((float)Math.sin(beat))*5;
+            // De achterste danser staat iets hoger op het eiland.
+            float foot=377+(i==0?8:0)+Math.abs((float)Math.sin(beat))*5;
             TextureRegion frameSprite=dancers[frame];
             float width=42f*frameSprite.getRegionWidth()/dancers[0].getRegionHeight();
             pose(frameSprite,xs[i]+(float)Math.sin(beat*.5f)*3,foot,width,true,(float)Math.sin(beat)*5,1);
@@ -265,30 +275,122 @@ public final class TextureArt {
         float w = player ? width : -width;
         var batch = GameApp.getSpriteBatch();
         // 1. Hele sprite, blauwig en half doorzichtig: dit is het deel dat je door het water heen ziet
-        batch.setColor(.35f, .6f, .75f, .45f);
+        batch.setColor(.35f, .6f, .75f, .45f * tintA);
         batch.draw(r, left, bottom, w, h);
         // 2. Alleen het deel boven de waterlijn, in normale kleuren
         int topRows = Math.max(1, Math.round(r.getRegionHeight() * (1 - under)));
         TextureRegion top = new TextureRegion(r, 0, 0, r.getRegionWidth(), topRows);
-        if (!player) batch.setColor(1f, .72f, .72f, 1f); else batch.setColor(Color.WHITE);
+        setTint(player);
         batch.draw(top, left, waterY, w, h * topRows / r.getRegionHeight());
         batch.setColor(Color.WHITE);
     }
+    /**
+     * Zwemmende troep (de duiker): het vlotje onder het plaatje wordt weggelaten,
+     * hoofd en schouders steken boven het water uit, de rest zie je vaag onder water.
+     *
+     * @param bodyPart  welk deel van de hoogte bij het poppetje hoort (daaronder zit het vlotje)
+     * @param abovePart welk deel van de hoogte boven water uitsteekt
+     */
+    private static void swim(TextureRegion r, float x, float waterY, float width, boolean player,
+                             float bodyPart, float abovePart, float angle) {
+        float h = width * r.getRegionHeight() / r.getRegionWidth();
+        int bodyRows = Math.round(r.getRegionHeight() * bodyPart);
+        int aboveRows = Math.round(r.getRegionHeight() * abovePart);
+        TextureRegion body = new TextureRegion(r, 0, 0, r.getRegionWidth(), bodyRows);
+        TextureRegion top = new TextureRegion(r, 0, 0, r.getRegionWidth(), aboveRows);
+        float bodyH = h * bodyPart, topH = h * abovePart;
+        var batch = GameApp.getSpriteBatch();
+        float sx = player ? 1 : -1, rot = player ? angle : -angle;
+        // Onder water: blauwig en doorzichtig
+        batch.setColor(.35f, .6f, .75f, .4f * tintA);
+        batch.draw(body, x - width / 2, waterY - (bodyH - topH), width / 2, bodyH - topH, width, bodyH, sx, 1, rot);
+        // Boven water: normaal
+        setTint(player);
+        batch.draw(top, x - width / 2, waterY, width / 2, 0, width, topH, sx, 1, rot);
+        batch.setColor(Color.WHITE);
+    }
+
+    /** Hoe lang een dode troep erover doet om weg te zinken (seconden). */
+    public static final float SINK_TIME = .9f;
+
+    /** Dode troep: kantelt, zakt het water in en vervaagt. */
+    public static void sinking(Unit u, float time) {
+        float t = Math.min(1, (time - u.deathTime) / SINK_TIME);
+        boolean player = u.ownedByPlayer;
+        float width = u.type.size * 1.48f * u.visualScale;
+        float y = Drawing.WATER_Y - 7 - t * t * 38;
+        tintR = 1; tintG = 1 - t * .3f; tintB = 1 - t * .3f; tintA = 1 - t;
+        if (u.era == 3 && u.type.kind == UnitType.TANK) {
+            submerged(sprites[3][2], u.x, Drawing.WATER_Y - 1 - t * 30, width, player, .33f + t * .5f);
+        } else if (u.era == 3 && u.type.kind == UnitType.MELEE) {
+            swim(sprites[3][0], u.x, Drawing.WATER_Y - 1 - t * 26, width, player, .70f, Math.max(.05f, .56f - t * .5f), -t * 20);
+        } else {
+            pose(sprites[u.era][u.type.kind], u.x, y, width, player, -t * 28, 1);
+        }
+        tintR = tintG = tintB = tintA = 1;
+    }
+
     public static void unit(Unit u, boolean player, float time) {
         float since=u.type.attackInterval-u.attackTimer;
+        // pulse: 0..1..0 vlak na een aanval (de klap zelf)
         float pulse=u.attacking && since>=0 && since<.3f?(float)Math.sin(since/.3f*Math.PI):0;
+        // windup: aanloop vlak voor de volgende klap (een beetje naar achteren leunen)
+        float windup=u.attacking && u.attackTimer>0 && u.attackTimer<.2f?1-u.attackTimer/.2f:0;
         float pace=u.type.kind==UnitType.TANK?.65f:1f;
-        float wave=(float)Math.sin(time*(u.era==0?3.3f:u.era==1?6f:u.era==2?1.8f:9f)*pace+u.bobTime);
+        float speed=u.era==0?3.3f:u.era==1?6f:u.era==2?1.8f:9f;
+        float wave=(float)Math.sin(time*speed*pace+u.bobTime);
         float angle=wave*(u.era==0?2.8f:u.era==1?1.6f:u.era==2?2f:.5f);
-        float shift=u.type.kind==UnitType.MELEE?pulse*7:-pulse*(u.type.kind==UnitType.TANK?6:3);
-        angle+=pulse*(u.type.kind==UnitType.MELEE?8:-4);
-        float stretch=1+(u.era==0?wave*.025f:0);
+        float shift=0, stretch=1, lift=0;
+
+        if (u.moving) {
+            // Varen: meer schommelen, iets voorover leunen en op de maat van het peddelen op en neer
+            float paddle=(float)Math.sin(time*speed*1.6f*pace+u.bobTime);
+            angle+=paddle*2.5f-3f;
+            lift+=Math.abs(paddle)*2f;
+        } else if (!u.attacking) {
+            // Stilstaan: rustig ademen
+            stretch*=1+(float)Math.sin(time*2.2f+u.bobTime)*.022f;
+        }
+
+        switch (u.type.kind) {
+            case UnitType.MELEE -> { // naar achteren halen, dan naar voren uitvallen
+                shift+=-3*windup+9*pulse;
+                angle+=-6*windup+10*pulse;
+                stretch*=1-.06f*pulse;
+            }
+            case UnitType.RANGED -> { // terugslag na het schieten/gooien
+                shift+=-4*pulse+1.5f*windup;
+                angle+=-6*pulse;
+                stretch*=1+.05f*pulse;
+            }
+            default -> { // zwaar: inveren en dan neerbeuken
+                shift+=5*pulse-2*windup;
+                stretch*=1+.06f*windup-.12f*pulse;
+                angle+=4*pulse;
+            }
+        }
+        if (u.era==0) stretch*=1+wave*.025f;
+
+        // Geraakt: korte rode flits en een trilling
+        float hitAge=time-u.lastHitTime;
+        if (hitAge>=0 && hitAge<.18f) {
+            float k=1-hitAge/.18f;
+            tintR=1; tintG=1-.55f*k; tintB=1-.55f*k;
+            shift+=(float)Math.sin(time*90)*2.5f*k;
+        }
+
+        float drawX=u.x+(player?shift:-shift);
+        float width=u.type.size*1.48f*u.visualScale;
         if (u.era == 3 && u.type.kind == UnitType.TANK) {
             // Onderzeeer-troep: half onder water
-            submerged(sprites[3][2], u.x+(player?shift:-shift), Drawing.WATER_Y-1+bob(u,time),
-                    u.type.size*1.48f*u.visualScale, player, .33f);
-        } else
-        pose(sprites[u.era][u.type.kind],u.x+(player?shift:-shift),Drawing.WATER_Y-7+bob(u,time),u.type.size*1.48f*u.visualScale,player,angle,stretch);
+            submerged(sprites[3][2], drawX, Drawing.WATER_Y-1+bob(u,time)+lift*.5f, width, player, .33f);
+        } else if (u.era == 3 && u.type.kind == UnitType.MELEE) {
+            // Duiker: zwemt in het water in plaats van op een vlotje
+            swim(sprites[3][0], drawX, Drawing.WATER_Y-1+bob(u,time)+lift, width, player, .70f, .56f, angle);
+        } else {
+            pose(sprites[u.era][u.type.kind],drawX,Drawing.WATER_Y-7+bob(u,time)+lift,width,player,angle,stretch);
+        }
+        tintR=tintG=tintB=tintA=1;
         if(u.attacking && since>=0 && since<.22f && u.type.kind!=UnitType.RANGED) {
             sprite(attacks[u.era][u.type.kind],u.x+(player?1:-1)*u.type.size*.8f,Drawing.WATER_Y+6,42+u.type.size*.5f,player);
         }

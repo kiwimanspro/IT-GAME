@@ -11,6 +11,9 @@ public class Unit {
     public float attackTimer;  // tijd tot de volgende aanval
     public float bobTime;      // voor het dobberen op de golven
     public boolean attacking;  // is de troep nu aan het vechten? (voor de animatie)
+    public float lastHitTime = -10;  // moment waarop hij voor het laatst geraakt werd (voor de rode flits)
+    public float deathTime = -1;     // moment waarop hij doodging (voor het zinken), -1 = leeft nog
+    public boolean ownedByPlayer;    // van wie hij was (nodig om een zinkende troep te tekenen)
 
     public Unit(UnitType type, int era, float x) {
         this.type = type;

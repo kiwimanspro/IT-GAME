@@ -49,6 +49,7 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<FloatingText> floatingTexts = new ArrayList<>();
     private final ArrayList<AbilityRaft> rafts = new ArrayList<>();
     private final ArrayList<Faller> fallers = new ArrayList<>();
+    private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
     private int previewFrames;
     private float time = 0;
@@ -103,6 +104,7 @@ public class GameScreen extends ScalableGameScreen {
         abilityShots.clear();
         floatingTexts.clear();
         rafts.clear();
+        sinking.clear();
         fallers.clear();
         time = 0;
         gameOver = false;
@@ -361,8 +363,19 @@ public class GameScreen extends ScalableGameScreen {
         updateFloatingTexts(dt);
 
         // Dode troepen weghalen
+        // Dode troepen weghalen, maar eerst nog even laten wegzinken
+        for (Team team : new Team[]{player, enemy}) {
+            for (Unit u : team.units) {
+                if (!u.isAlive()) {
+                    u.deathTime = time;
+                    u.ownedByPlayer = team.isPlayer;
+                    sinking.add(u);
+                }
+            }
+        }
         player.units.removeIf(u -> !u.isAlive());
         enemy.units.removeIf(u -> !u.isAlive());
+        sinking.removeIf(u -> time - u.deathTime > TextureArt.SINK_TIME);
     }
 
     private void spawnFromQueue(Team team) {
@@ -689,6 +702,7 @@ public class GameScreen extends ScalableGameScreen {
             return;
         }
         u.hp -= damage;
+        u.lastHitTime = time; // voor de rode flits
         if (!u.isAlive()) {
             int gold = u.type.goldReward();
             int xp = u.type.xpReward();
@@ -796,6 +810,7 @@ public class GameScreen extends ScalableGameScreen {
         float bob = TextureArt.baseBob(time);
         for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t,false,bob);
         for (Turret t : player.turrets) if(t!=null) TextureArt.turret(t,true,bob);
+        for (Unit u : sinking) TextureArt.sinking(u,time);
         for (Unit u : enemy.units) TextureArt.unit(u,false,time);
         for (Unit u : player.units) TextureArt.unit(u,true,time);
         for (Projectile p : projectiles) if(p.textureEra>=0) TextureArt.projectile(p);
