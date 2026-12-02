@@ -1,0 +1,18 @@
+package nl.saxion.game.cavemannavy;
+
+/** Een toren op de base die automatisch op de voorste vijand schiet. */
+public class Turret {
+    public final TurretType type;
+    public final int era;
+    public final float x;
+    public final float y;
+    public float timer;
+
+    public Turret(TurretType type, int era, float x, float y) {
+        this.type = type;
+        this.era = era;
+        this.x = x;
+        this.y = y;
+        this.timer = 0;
+    }
+}

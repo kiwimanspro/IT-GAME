@@ -1,0 +1,217 @@
+package nl.saxion.game.cavemannavy;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import nl.saxion.gameapp.GameApp;
+
+/** De losse sprites uit de vier transparante voorbeeldbladen. */
+public final class TextureArt {
+    private static final TextureRegion[][] sprites = new TextureRegion[4][5];
+    private static final TextureRegion[][] attacks = new TextureRegion[4][3];
+    private static final int[][] CUTS = {
+        {0,350,660,1120,1525,2172}, {0,345,710,1138,1567,2172},
+        {0,375,735,1190,1540,2172}, {0,350,770,1220,1570,2172}
+    };
+    private static final TextureRegion[] dancers=new TextureRegion[4], specials=new TextureRegion[4];
+    private static final java.util.ArrayList<Texture> owned=new java.util.ArrayList<>();
+    private static TextureRegion island;
+    private static boolean loaded;
+
+    public static void load() {
+        if (loaded) return;
+        for (int era = 0; era < 4; era++) {
+            String name = "navy-era" + era;
+            GameApp.addTexture(name, "textures/navy/era" + era + ".png");
+            Texture tex = GameApp.getTexture(name);
+            tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            Pixmap pixels = new Pixmap(Gdx.files.internal("textures/navy/era" + era + ".png"));
+            for (int i=0; i<5; i++) clean(pixels,CUTS[era][i],CUTS[era][i+1]);
+            GameApp.disposeTexture(name);
+            tex=new Texture(pixels);
+            owned.add(tex);
+            tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            for (int i=0; i<5; i++) sprites[era][i] = trim(tex, pixels, CUTS[era][i], CUTS[era][i+1]);
+            pixels.dispose();
+            name = "navy-attack" + era;
+            GameApp.addTexture(name, "textures/navy/attack" + era + ".png");
+            tex = GameApp.getTexture(name);
+            tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            pixels = new Pixmap(Gdx.files.internal("textures/navy/attack" + era + ".png"));
+            for (int i=0; i<3; i++) clean(pixels,pixels.getWidth()*i/3,pixels.getWidth()*(i+1)/3);
+            GameApp.disposeTexture(name);
+            tex=new Texture(pixels);
+            owned.add(tex);
+            tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            for (int i=0; i<3; i++) attacks[era][i] = trim(tex, pixels, pixels.getWidth()*i/3, pixels.getWidth()*(i+1)/3);
+            pixels.dispose();
+            GameApp.addTexture("navy-bg"+era, "textures/navy/background"+era+".png");
+        }
+        GameApp.addTexture("navy-gold", "textures/navy/gold.png");
+        GameApp.addTexture("navy-island","textures/navy/island.png");
+        Pixmap islandPixels=new Pixmap(Gdx.files.internal("textures/navy/island.png"));
+        island=trim(GameApp.getTexture("navy-island"),islandPixels,0,islandPixels.getWidth());
+        islandPixels.dispose();
+        loadExtra("dancers",dancers);
+        loadExtra("specials",specials);
+        loaded = true;
+    }
+
+    private static void loadExtra(String name, TextureRegion[] regions) {
+        Pixmap p=new Pixmap(Gdx.files.internal("textures/navy/"+name+".png"));
+        for(int i=0;i<4;i++) clean(p,p.getWidth()*i/4,p.getWidth()*(i+1)/4);
+        Texture tex=new Texture(p); owned.add(tex);
+        tex.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        for(int i=0;i<4;i++) regions[i]=trim(tex,p,p.getWidth()*i/4,p.getWidth()*(i+1)/4);
+        p.dispose();
+    }
+
+    public static void dispose() {
+        for(Texture t:owned) t.dispose();
+        owned.clear(); loaded=false;
+    }
+
+    private static void pose(TextureRegion r,float x,float y,float width,boolean player,float angle,float stretch) {
+        float h=width*r.getRegionHeight()/r.getRegionWidth();
+        if(!player) GameApp.getSpriteBatch().setColor(1f,.72f,.72f,1f);
+        GameApp.getSpriteBatch().draw(r,x-width/2,y,width/2,0,width,h,player?1:-1,stretch,player?angle:-angle);
+        GameApp.getSpriteBatch().setColor(Color.WHITE);
+    }
+
+    public static void island(float time) { sprite(island,650,333,320,true); }
+    public static void faller(Faller f,float time) {
+        if(!f.splashed) pose(dancers[2],f.x,f.y,22,f.isPlayer,(float)Math.sin(time*14)*28,1);
+    }
+    public static void dancers(float time) {
+        float[] xs={654,600,702};
+        for(int i=0;i<3;i++) {
+            float beat=time*4+i*1.3f;
+            int frame=((int)(time*6)+i)%4;
+            // De achterste danser staat hoger op hetzelfde kampvuureiland.
+            float foot=377+(i==0?14:0)+Math.abs((float)Math.sin(beat))*5;
+            TextureRegion frameSprite=dancers[frame];
+            float width=42f*frameSprite.getRegionWidth()/dancers[0].getRegionHeight();
+            pose(frameSprite,xs[i]+(float)Math.sin(beat*.5f)*3,foot,width,true,(float)Math.sin(beat)*5,1);
+        }
+    }
+
+    public static float bob(Unit u,float time) {
+        float speed=switch(u.era){case 0->3.3f;case 1->4f;case 2->1.8f;default->5.5f;};
+        float height=u.type.kind==UnitType.TANK?1.1f:2.4f;
+        return (float)Math.sin(time*speed+u.bobTime)*height;
+    }
+
+    /** Achterste kielzog en voorste waterlijn worden apart van de sprite getekend. */
+    public static void water(Unit u,boolean player,float time,boolean foreground) {
+        float width=u.type.size*1.48f*u.visualScale;
+        float y=Drawing.WATER_Y-7+bob(u,time), d=player?1:-1;
+        var sr=GameApp.getShapeRenderer();
+        if(!foreground) {
+            sr.setColor(.02f,.18f,.24f,.26f);
+            sr.ellipse(u.x-width*.52f,y-4,width*1.04f,6);
+            if(u.moving) for(int i=0;i<3;i++) {
+                float t=(time*(u.era==3?2.2f:1.3f)+i*.33f+u.bobTime)%1;
+                sr.setColor(.65f,.96f,1f,(1-t)*.46f);
+                sr.ellipse(u.x-d*(width*.55f+t*24)-12,y-3-t*3,18+t*14,2+t*2);
+            }
+        } else {
+            Color sea=GameApp.getColor(Era.ERAS[u.era].seaColor);
+            sr.setColor(sea.r,sea.g,sea.b,.65f);
+            sr.ellipse(u.x-width*.47f,y-3,width*.94f,6);
+            sr.setColor(.77f,.97f,1f,.76f);
+            sr.ellipse(u.x-width*.44f,y,width*.33f,1.7f);
+            sr.ellipse(u.x+width*.18f,y+1,width*.25f,1.5f);
+        }
+        if(!foreground && u.moving && u.era==1) {
+            float stroke=(float)Math.sin(time*6+u.bobTime);
+            Drawing.thickLine(u.x-d*5,y+9,u.x-d*(13+stroke*7),y-4,2,"wood");
+        }
+    }
+
+    public static void special(AbilityShot a) {
+        int era=switch(a.color){case "fire"->1;case "cannonball"->2;default->3;};
+        sprite(specials[era],a.x,a.y-10,era==2?40:30,a.owner.isPlayer);
+    }
+    public static void raft(AbilityRaft raft,float time) {
+        pose(specials[0],raft.x,Drawing.RAFT_Y-10,96,raft.owner.isPlayer,(float)Math.sin(time*5)*3,1);
+    }
+    public static void impact(float[] hit) {
+        float t=hit[2]/.55f;
+        GameApp.getSpriteBatch().setColor(1,1,1,1-t);
+        TextureRegion r=attacks[(int)hit[3]][2];
+        float width=35+t*85, height=width*r.getRegionHeight()/r.getRegionWidth();
+        GameApp.getSpriteBatch().draw(r,hit[0]-width/2,hit[1]-5,width,height);
+        GameApp.getSpriteBatch().setColor(Color.WHITE);
+    }
+
+    /** Verwijder losse randfragmenten van het naastgelegen figuurtje. */
+    private static void clean(Pixmap p, int left, int right) {
+        p.setBlending(Pixmap.Blending.None);
+        int w=right-left, h=p.getHeight();
+        boolean[] visited=new boolean[w*h];
+        int[] queue=new int[w*h];
+        for(int start=0;start<w*h;start++) {
+            if(visited[start]) continue;
+            int sx=start%w+left, sy=start/w;
+            if((p.getPixel(sx,sy)&255)<32) { visited[start]=true; continue; }
+            int head=0,tail=1; queue[0]=start; visited[start]=true;
+            while(head<tail) {
+                int n=queue[head++], x=n%w,y=n/w;
+                for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++) {
+                    int nx=x+dx,ny=y+dy;
+                    if(nx<0||nx>=w||ny<0||ny>=h) continue;
+                    int next=ny*w+nx;
+                    if(!visited[next] && (p.getPixel(nx+left,ny)&255)>=32) {
+                        visited[next]=true; queue[tail++]=next;
+                    }
+                }
+            }
+            if(tail<500) for(int i=0;i<tail;i++) p.drawPixel(queue[i]%w+left,queue[i]/w,0);
+        }
+    }
+
+    private static TextureRegion trim(Texture texture, Pixmap pixels, int left, int right) {
+        int minX=right, maxX=left, minY=pixels.getHeight(), maxY=0;
+        for (int x=left; x<right; x++) for (int y=0; y<pixels.getHeight(); y++) {
+            if ((pixels.getPixel(x,y)&255)>90) {
+                minX=Math.min(minX,x); maxX=Math.max(maxX,x);
+                minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+            }
+        }
+        return new TextureRegion(texture,minX,minY,maxX-minX+1,maxY-minY+1);
+    }
+
+    private static void sprite(TextureRegion r, float x, float y, float width, boolean player) {
+        float h=width*r.getRegionHeight()/r.getRegionWidth();
+        if (!player) GameApp.getSpriteBatch().setColor(1f,.72f,.72f,1f);
+        GameApp.getSpriteBatch().draw(r, player ? x-width/2 : x+width/2, y, player ? width : -width, h);
+        GameApp.getSpriteBatch().setColor(Color.WHITE);
+    }
+
+    public static void background(int era) { GameApp.drawTexture("navy-bg"+era,0,0,1280,720); }
+    public static void base(Team t, float time) {
+        sprite(sprites[t.era][4], (t.isPlayer ? 113 : 1167), Drawing.WATER_Y-16+(float)Math.sin(time*1.5f)*3, 210, t.isPlayer);
+    }
+    public static void unit(Unit u, boolean player, float time) {
+        float since=u.type.attackInterval-u.attackTimer;
+        float pulse=u.attacking && since>=0 && since<.3f?(float)Math.sin(since/.3f*Math.PI):0;
+        float pace=u.type.kind==UnitType.TANK?.65f:1f;
+        float wave=(float)Math.sin(time*(u.era==0?3.3f:u.era==1?6f:u.era==2?1.8f:9f)*pace+u.bobTime);
+        float angle=wave*(u.era==0?2.8f:u.era==1?1.6f:u.era==2?2f:.5f);
+        float shift=u.type.kind==UnitType.MELEE?pulse*7:-pulse*(u.type.kind==UnitType.TANK?6:3);
+        angle+=pulse*(u.type.kind==UnitType.MELEE?8:-4);
+        float stretch=1+(u.era==0?wave*.025f:0);
+        pose(sprites[u.era][u.type.kind],u.x+(player?shift:-shift),Drawing.WATER_Y-7+bob(u,time),u.type.size*1.48f*u.visualScale,player,angle,stretch);
+        if(u.attacking && since>=0 && since<.22f && u.type.kind!=UnitType.RANGED) {
+            sprite(attacks[u.era][u.type.kind],u.x+(player?1:-1)*u.type.size*.8f,Drawing.WATER_Y+6,42+u.type.size*.5f,player);
+        }
+    }
+    public static void turret(Turret t, boolean player) { sprite(sprites[t.era][3],t.x,t.y-8,62,player); }
+    public static void projectile(Projectile p) {
+        sprite(attacks[p.textureEra][p.textureKind],p.x,p.y-9,p.textureKind==1?38:48,p.owner.isPlayer);
+    }
+    public static void gold() { GameApp.drawTexture("navy-gold",548,657,38,38); }
+}
+

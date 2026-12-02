@@ -1,0 +1,10 @@
+**/.idea/
+**/.gradle/
+**/build/
+**/out/
+*.class
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
