@@ -781,9 +781,13 @@ public class GameScreen extends ScalableGameScreen {
         TextureArt.base(enemy,time);
         TextureArt.base(player,time);
         GameApp.endSpriteRendering();
+        GameApp.startSpriteRendering();
+        drawTurretPosts(enemy);
+        drawTurretPosts(player);
+        GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
-        drawTurrets(enemy);
-        drawTurrets(player);
+        drawEmptySlotMarkers(enemy);
+        drawEmptySlotMarkers(player);
         GameApp.endShapeRendering();
         GameApp.startSpriteRendering();
         for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t,false);
@@ -837,14 +841,29 @@ public class GameScreen extends ScalableGameScreen {
         Drawing.drawBar(u.x-w/2,y,w,5,u.hp/u.type.maxHp,playerTeam?"hp-green":"hp-red");
     }
 
-    private void drawTurrets(Team team) {
+    /** Palen en plankjes van de turretplekken, met dezelfde textuur als de boot van dat team. */
+    private void drawTurretPosts(Team team) {
         for (int i = 0; i < team.turretSlots; i++) {
             if (team.turrets[i] != null) {
-                Turret t=team.turrets[i];
-                Drawing.thickLine(t.x,Drawing.WATER_Y+28,t.x,t.y-8,9,"wood-dark");
-                GameApp.drawRoundedRect(t.x-34,t.y-12,68,10,4,"wood-light");
+                Turret t = team.turrets[i];
+                TextureArt.turretPost(t.x, Drawing.WATER_Y + 28, t.y - 8, 10, team.era, team.isPlayer);
+                TextureArt.turretBeam(t.x - 34, t.y - 12, 68, 10, team.era, team.isPlayer);
             } else {
-                Drawing.drawEmptyTurretSlot(team.turretSlotX(i), team.turretSlotY(i), team.era);
+                float cx = team.turretSlotX(i), cy = team.turretSlotY(i);
+                TextureArt.turretPost(cx, Drawing.WATER_Y + 15, cy - 6, 11, team.era, team.isPlayer);
+                TextureArt.turretBeam(cx - 14, cy - 32.5f, 28, 5, team.era, team.isPlayer);
+                TextureArt.turretBeam(cx - 30, cy - 8, 60, 12, team.era, team.isPlayer);
+            }
+        }
+    }
+
+    /** Het plusje op een lege turretplek. */
+    private void drawEmptySlotMarkers(Team team) {
+        for (int i = 0; i < team.turretSlots; i++) {
+            if (team.turrets[i] == null) {
+                float cx = team.turretSlotX(i), cy = team.turretSlotY(i);
+                GameApp.drawRect(cx - 2, cy + 6, 4, 14, "cream");
+                GameApp.drawRect(cx - 7, cy + 11, 14, 4, "cream");
             }
         }
     }

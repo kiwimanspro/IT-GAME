@@ -18,6 +18,12 @@ public final class TextureArt {
     private static final TextureRegion[] dancers=new TextureRegion[4], specials=new TextureRegion[4];
     private static final java.util.ArrayList<Texture> owned=new java.util.ArrayList<>();
     private static TextureRegion island;
+    /** Een strook planken (of metaal) uit de romp van elke boot: de textuur voor de turretpalen. */
+    private static final TextureRegion[] hull = new TextureRegion[4];
+    // Welk stuk van de boot-sprite (links, boven, rechts, onder als deel van breedte/hoogte)
+    private static final float[][] HULL_PART = {
+        {.25f,.86f,.36f,.90f}, {.56f,.94f,.78f,.975f}, {.31f,.905f,.55f,.955f}, {.48f,.80f,.66f,.86f}
+    };
     private static boolean loaded;
 
     public static void load() {
@@ -34,6 +40,11 @@ public final class TextureArt {
             owned.add(tex);
             tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             for (int i=0; i<5; i++) sprites[era][i] = trim(tex, pixels, CUTS[era][i], CUTS[era][i+1]);
+            TextureRegion boat = sprites[era][4];
+            float[] f = HULL_PART[era];
+            int bw = boat.getRegionWidth(), bh = boat.getRegionHeight();
+            hull[era] = new TextureRegion(boat, Math.round(f[0]*bw), Math.round(f[1]*bh),
+                    Math.round((f[2]-f[0])*bw), Math.round((f[3]-f[1])*bh));
             pixels.dispose();
             name = "navy-attack" + era;
             GameApp.addTexture(name, "textures/navy/attack" + era + ".png");
@@ -244,6 +255,23 @@ public final class TextureArt {
             sprite(attacks[u.era][u.type.kind],u.x+(player?1:-1)*u.type.size*.8f,Drawing.WATER_Y+6,42+u.type.size*.5f,player);
         }
     }
+    /** Staande paal van een turretplek, met de textuur van de boot (planken lopen omhoog). */
+    public static void turretPost(float cx, float bottomY, float topY, float thickness, int era, boolean player) {
+        float length = topY - bottomY;
+        float midY = (topY + bottomY) / 2;
+        if (!player) GameApp.getSpriteBatch().setColor(1f,.72f,.72f,1f);
+        GameApp.getSpriteBatch().draw(hull[era], cx - length / 2, midY - thickness / 2, length / 2, thickness / 2,
+                length, thickness, 1, 1, 90);
+        GameApp.getSpriteBatch().setColor(Color.WHITE);
+    }
+
+    /** Liggende plank (platform of dwarsbalk) van een turretplek, met de textuur van de boot. */
+    public static void turretBeam(float x, float y, float width, float height, int era, boolean player) {
+        if (!player) GameApp.getSpriteBatch().setColor(1f,.72f,.72f,1f);
+        GameApp.getSpriteBatch().draw(hull[era], x, y, width, height);
+        GameApp.getSpriteBatch().setColor(Color.WHITE);
+    }
+
     public static void turret(Turret t, boolean player) { sprite(sprites[t.era][3],t.x,t.y-8,62,player); }
     public static void projectile(Projectile p) {
         sprite(attacks[p.textureEra][p.textureKind],p.x,p.y-9,p.textureKind==1?38:48,p.owner.isPlayer);
