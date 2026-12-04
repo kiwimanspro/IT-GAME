@@ -41,7 +41,7 @@ Je kunt ook gewoon op de knoppen onderin klikken.
 - [x] Geld en xp door troepen te doden (op basis van hoe sterk de troep is)
 - [x] Turrets schieten op de voorste vijand
 - [x] Troepen vechten (melee en afstand)
-- [x] Special ability per tijdperk (Overvol Vlotje, Thors Hamer, Kanonnade, Torpedoregen)
+- [x] Special ability per tijdperk (Overvol Vlotje, Thors Hamer, Grote Kanon, Torpedoregen)
 - [x] Evolueren bij genoeg xp
 - [x] Achtergrond verandert per tijdperk
 - [x] Nieuwe troepen en turrets per tijdperk
