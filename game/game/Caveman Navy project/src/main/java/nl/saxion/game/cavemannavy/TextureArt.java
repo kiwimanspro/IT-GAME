@@ -69,6 +69,8 @@ public final class TextureArt {
         }
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
+        GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
+        GameApp.getTexture("navy-hammer").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-splash").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.addTexture("navy-island","textures/navy/island.png");
         Pixmap islandPixels=new Pixmap(Gdx.files.internal("textures/navy/island.png"));
@@ -167,6 +169,23 @@ public final class TextureArt {
     public static void raft(AbilityRaft raft,float time) {
         pose(specials[0],raft.x,Drawing.RAFT_Y-10,96,raft.owner.isPlayer,(float)Math.sin(time*5)*3,1);
     }
+    /** Thors Hamer: draaiende hamer met een blauw spoor van bliksem erachter. */
+    public static void hammer(AbilityHammer h) {
+        Texture tex = GameApp.getTexture("navy-hammer");
+        float w = 46, ht = w * tex.getHeight() / tex.getWidth();
+        var batch = GameApp.getSpriteBatch();
+        int moveDir = h.returning ? -h.dir : h.dir;
+        // spoor: een paar vage kopieen achter de hamer
+        for (int i = 3; i >= 1; i--) {
+            batch.setColor(.55f, .85f, 1f, .18f * (4 - i) / 3f);
+            batch.draw(tex, h.x - moveDir * i * 14 - w / 2, AbilityHammer.HEIGHT - ht / 2, w / 2, ht / 2,
+                    w, ht, 1, 1, h.rotation + moveDir * i * 25, 0, 0, tex.getWidth(), tex.getHeight(), false, false);
+        }
+        batch.setColor(Color.WHITE);
+        batch.draw(tex, h.x - w / 2, AbilityHammer.HEIGHT - ht / 2, w / 2, ht / 2,
+                w, ht, 1, 1, h.rotation, 0, 0, tex.getWidth(), tex.getHeight(), false, false);
+    }
+
     /** Inslag in het water: een kleine plons die iets groeit en vervaagt. */
     public static void impact(float[] hit) {
         float t=hit[2]/.55f;

@@ -48,6 +48,7 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<AbilityShot> abilityShots = new ArrayList<>();
     private final ArrayList<FloatingText> floatingTexts = new ArrayList<>();
     private final ArrayList<AbilityRaft> rafts = new ArrayList<>();
+    private final ArrayList<AbilityHammer> hammers = new ArrayList<>();
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
@@ -104,6 +105,7 @@ public class GameScreen extends ScalableGameScreen {
         abilityShots.clear();
         floatingTexts.clear();
         rafts.clear();
+        hammers.clear();
         sinking.clear();
         fallers.clear();
         time = 0;
@@ -289,6 +291,17 @@ public class GameScreen extends ScalableGameScreen {
             return true;
         }
 
+        if (team.era == 1) {
+            // Vikingtijd: Thors Hamer vliegt naar de vijand en komt terug
+            float start = team.baseFrontX() + team.dir * 20;
+            float turn = other.baseFrontX() - team.dir * 40;
+            hammers.add(new AbilityHammer(start, turn, team.dir, team));
+            if (team.isPlayer) {
+                floatingTexts.add(new FloatingText(640, 520, era.abilityName + "!", "cream"));
+            }
+            return true;
+        }
+
         // Andere tijdperken: een regen van projectielen uit de lucht
         float minX = Math.min(team.baseFrontX(), other.baseFrontX()) + 20;
         float maxX = Math.max(team.baseFrontX(), other.baseFrontX()) - 20;
@@ -359,6 +372,7 @@ public class GameScreen extends ScalableGameScreen {
         impacts.removeIf(hit->hit[2]>.55f);
         updateAbilityShots(dt);
         updateRafts(dt);
+        updateHammers(dt);
         updateFallers(dt);
         updateFloatingTexts(dt);
 
@@ -557,6 +571,35 @@ public class GameScreen extends ScalableGameScreen {
             }
         }
         abilityShots.removeIf(a -> a.done);
+    }
+
+    /** Thors Hamer: heen naar de vijand, terug naar het eigen schip, en elke vijand een keer raken. */
+    private void updateHammers(float dt) {
+        for (AbilityHammer h : hammers) {
+            Team other = (h.owner == player) ? enemy : player;
+            int moveDir = h.returning ? -h.dir : h.dir;
+            h.x += moveDir * AbilityHammer.SPEED * dt;
+            h.rotation -= moveDir * AbilityHammer.SPIN_SPEED * dt;
+
+            for (Unit u : other.units) {
+                if (u.isAlive() && !h.hit.contains(u) && Math.abs(u.x - h.x) <= u.halfWidth() + 16) {
+                    h.hit.add(u);
+                    float damage = h.takeHitDamage();
+                    damageUnit(u, damage, h.owner);
+                    impacts.add(new float[]{u.x, Drawing.WATER_Y, 0, 1});
+                    if (h.owner.isPlayer) {
+                        floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(damage), "cream"));
+                    }
+                }
+            }
+
+            if (!h.returning && h.dir * (h.x - h.turnX) >= 0) {
+                h.returning = true;
+            } else if (h.returning && h.dir * (h.x - h.startX) <= 0) {
+                h.done = true;
+            }
+        }
+        hammers.removeIf(h -> h.done);
     }
 
     private void updateRafts(float dt) {
@@ -817,6 +860,7 @@ public class GameScreen extends ScalableGameScreen {
         for(Faller f:fallers) TextureArt.faller(f,time);
         for(AbilityRaft raft:rafts) TextureArt.raft(raft,time);
         for(AbilityShot shot:abilityShots) TextureArt.special(shot);
+        for(AbilityHammer h:hammers) TextureArt.hammer(h);
         for(float[] hit:impacts) TextureArt.impact(hit);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
