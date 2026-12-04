@@ -898,6 +898,7 @@ public class GameScreen extends ScalableGameScreen {
         // Palen voor de masten/zeilen, maar achter de rand van de romp en de schilden
         drawTurretPosts(enemy);
         drawTurretPosts(player);
+        for (AbilityCannon c : cannons) TextureArt.bigCannonBody(c, time);
         TextureArt.boatFront(enemy,time);
         TextureArt.boatFront(player,time);
         drawTurretPlatforms(enemy);

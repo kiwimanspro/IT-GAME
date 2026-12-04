@@ -180,25 +180,41 @@ public final class TextureArt {
     public static void raft(AbilityRaft raft,float time) {
         pose(specials[0],raft.x,Drawing.RAFT_Y-10,96,raft.owner.isPlayer,(float)Math.sin(time*5)*3,1);
     }
-    /** Grote Kanon: het kanon op het schip, de vliegende kogel en de explosie. */
+    // Het Grote Kanon is de Scheepskanon-turret, maar groter
+    private static final float BIG_CANNON_WIDTH = 78;
+
+    /** Onderkant van het Grote Kanon: onder de rand van de boot, zodat de stenen erachter verdwijnen. */
+    private static float bigCannonBottom(AbilityCannon c, float time) {
+        float appear = Math.min(1, c.time / 0.3f);
+        float h = BIG_CANNON_WIDTH * sprites[2][3].getRegionHeight() / sprites[2][3].getRegionWidth();
+        return postBottomY(2) - 6 + baseBob(time) - (1 - appear) * h * 0.45f; // komt omhoog achter de rand vandaan
+    }
+
+    private static float bigCannonRecoil(AbilityCannon c) {
+        return c.flight() >= 0 && c.flight() < 0.3f ? (1 - c.flight() / 0.3f) * 8 : 0;
+    }
+
+    /** Het kanon zelf. Wordt getekend voor de voorgrond van de boot, zodat de rand ervoor valt. */
+    public static void bigCannonBody(AbilityCannon c, float time) {
+        TextureRegion r = sprites[2][3];
+        float w = BIG_CANNON_WIDTH, h = w * r.getRegionHeight() / r.getRegionWidth();
+        float fade = c.flight() > 0.6f ? Math.max(0, 1 - (c.flight() - 0.6f) / 0.4f) : 1;
+        if (fade <= 0) return;
+        float x = c.cannonX - c.dir * bigCannonRecoil(c);
+        var batch = GameApp.getSpriteBatch();
+        if (c.owner.isPlayer) batch.setColor(1, 1, 1, fade);
+        else batch.setColor(1f, .72f, .72f, fade);
+        batch.draw(r, c.dir > 0 ? x - w / 2 : x + w / 2, bigCannonBottom(c, time), c.dir > 0 ? w : -w, h);
+        batch.setColor(Color.WHITE);
+    }
+
+    /** Grote Kanon: vuurflits, de vliegende kogel en de explosie. */
     public static void bigCannon(AbilityCannon c, float time) {
         var batch = GameApp.getSpriteBatch();
-        boolean flip = c.dir < 0;
-        float deck = postBottomY(2) + 12 + baseBob(time);
-
-        // Het kanon: groeit uit het dek, schokt terug bij het vuren en verdwijnt daarna weer
-        float appear = Math.min(1, c.time / 0.25f);
-        float fade = c.flight() > 0.6f ? Math.max(0, 1 - (c.flight() - 0.6f) / 0.4f) : 1;
-        float recoil = c.flight() >= 0 && c.flight() < 0.3f ? (1 - c.flight() / 0.3f) * 10 : 0;
-        Texture cannon = GameApp.getTexture("navy-bigcannon");
-        float cw = 86, ch = cw * cannon.getHeight() / cannon.getWidth();
-        if (fade > 0) {
-            batch.setColor(1, 1, 1, fade);
-            float cx = c.cannonX - c.dir * recoil;
-            batch.draw(cannon, cx - cw / 2, deck, cw, ch * appear, 0, 0, cannon.getWidth(), cannon.getHeight(), flip, false);
-            batch.setColor(Color.WHITE);
-        }
-        float muzzleX = c.cannonX + c.dir * cw * 0.32f, muzzleY = deck + ch * 0.71f;
+        TextureRegion r = sprites[2][3];
+        float w = BIG_CANNON_WIDTH, h = w * r.getRegionHeight() / r.getRegionWidth();
+        float muzzleX = c.cannonX - c.dir * bigCannonRecoil(c) + c.dir * w * 0.40f;
+        float muzzleY = bigCannonBottom(c, time) + h * 0.86f;
 
         Texture boom = GameApp.getTexture("navy-explosion");
         // Vuurflits bij de loop
