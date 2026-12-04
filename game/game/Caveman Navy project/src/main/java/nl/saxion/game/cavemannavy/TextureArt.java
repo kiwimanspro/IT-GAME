@@ -191,14 +191,14 @@ public final class TextureArt {
         float fade = c.flight() > 0.6f ? Math.max(0, 1 - (c.flight() - 0.6f) / 0.4f) : 1;
         float recoil = c.flight() >= 0 && c.flight() < 0.3f ? (1 - c.flight() / 0.3f) * 10 : 0;
         Texture cannon = GameApp.getTexture("navy-bigcannon");
-        float cw = 74, ch = cw * cannon.getHeight() / cannon.getWidth();
+        float cw = 86, ch = cw * cannon.getHeight() / cannon.getWidth();
         if (fade > 0) {
             batch.setColor(1, 1, 1, fade);
             float cx = c.cannonX - c.dir * recoil;
             batch.draw(cannon, cx - cw / 2, deck, cw, ch * appear, 0, 0, cannon.getWidth(), cannon.getHeight(), flip, false);
             batch.setColor(Color.WHITE);
         }
-        float muzzleX = c.cannonX + c.dir * cw * 0.48f, muzzleY = deck + ch * 0.55f;
+        float muzzleX = c.cannonX + c.dir * cw * 0.32f, muzzleY = deck + ch * 0.71f;
 
         Texture boom = GameApp.getTexture("navy-explosion");
         // Vuurflits bij de loop
