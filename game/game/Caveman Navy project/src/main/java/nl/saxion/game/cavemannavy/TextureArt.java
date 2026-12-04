@@ -77,7 +77,7 @@ public final class TextureArt {
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
-        for (String name : new String[]{"bigcannon", "bigball", "explosion"}) {
+        for (String name : new String[]{"bigball"}) {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
             GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         }
@@ -216,11 +216,13 @@ public final class TextureArt {
         float muzzleX = c.cannonX - c.dir * bigCannonRecoil(c) + c.dir * w * 0.40f;
         float muzzleY = bigCannonBottom(c, time) + h * 0.86f;
 
-        Texture boom = GameApp.getTexture("navy-explosion");
+        // Explosie uit de eigen art van de game (inslag van het piratentijdperk)
+        TextureRegion boom = attacks[2][2];
+        float boomRatio = (float) boom.getRegionHeight() / boom.getRegionWidth();
         // Vuurflits bij de loop
         if (c.flight() >= 0 && c.flight() < 0.15f) {
-            float s = 34 * (1 - c.flight() / 0.15f) + 10;
-            batch.draw(boom, muzzleX - s / 2, muzzleY - s / 2, s, s);
+            float s = 40 * (1 - c.flight() / 0.15f) + 12;
+            batch.draw(boom, muzzleX - s / 2, muzzleY - s * boomRatio / 2, s, s * boomRatio);
         }
 
         // De kogel in een boog
@@ -238,10 +240,9 @@ public final class TextureArt {
         float e = c.explosionTime();
         if (e >= 0 && e < AbilityCannon.EXPLOSION_TIME) {
             float t = e / AbilityCannon.EXPLOSION_TIME;
-            float s = AbilityCannon.RADIUS * (0.8f + 0.9f * (float) Math.sqrt(t));
+            float s = AbilityCannon.RADIUS * (1.0f + 0.8f * (float) Math.sqrt(t));
             batch.setColor(1, 1, 1, 1 - t * t);
-            batch.draw(boom, c.targetX - s / 2, Drawing.WATER_Y - s * 0.25f, s / 2, s / 2, s, s * 0.9f, 1, 1, t * 25,
-                    0, 0, boom.getWidth(), boom.getHeight(), false, false);
+            batch.draw(boom, c.targetX - s / 2, Drawing.WATER_Y - s * boomRatio * 0.2f, s, s * boomRatio);
             batch.setColor(Color.WHITE);
         }
     }
