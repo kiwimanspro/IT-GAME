@@ -94,7 +94,8 @@ public class Colors {
         add("farsea0", "#7CC3E8");
         add("farsea1", "#7FA3BC");
         add("farsea2", "#5B8DB3");
-        add("farsea3", "#24496B");
+        add("farsea3", "#3A9BB8");
+        add("farsea4", "#24496B");
 
         // Per tijdperk: lucht, zee, donkere zee en vlotjes
         add("sky0", "#9ED8F2");
@@ -112,10 +113,15 @@ public class Colors {
         add("seadark2", "#1C4566");
         add("raft2", "#4A2E17");
 
-        add("sky3", "#2B4E6E");
-        add("sea3", "#163A5C");
-        add("seadark3", "#0E2840");
+        add("sky3", "#4D91C2");
+        add("sea3", "#087EA8");
+        add("seadark3", "#096785");
         add("raft3", "#5F6B73");
+
+        add("sky4", "#2B4E6E");
+        add("sea4", "#163A5C");
+        add("seadark4", "#0E2840");
+        add("raft4", "#5F6B73");
     }
 
     /** Voegt een kleur toe op basis van een hex-code zoals "#FFC93C". */

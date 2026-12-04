@@ -81,7 +81,7 @@ public class Era {
                     "Kanonnade", 160, "cannonball",
                     "sky2", "sea2", "seadark2", "raft2", "audio/era2.mp3"),
 
-            new Era("Onderzeeertijd", -1,
+            new Era("Onderzeeertijd", 7000,
                     new UnitType[]{
                             new UnitType("Duiker", UnitType.MELEE, 200, 600, 80, 12, 52, 1.0f, 32, "body-yellow"),
                             new UnitType("Torpedoboot", UnitType.RANGED, 300, 450, 70, 210, 46, 1.2f, 34, "body-steel"),
@@ -90,5 +90,16 @@ public class Era {
                     new TurretType("Raketlanceerder", 1400, 32, 340, 0.6f, 0),
                     "Torpedoregen", 350, "torpedo",
                     "sky3", "sea3", "seadark3", "raft3", "audio/era3.mp3"),
+
+            // Voorlopige toekomstera: de boten en balans kunnen later verder worden aangepast.
+            new Era("Toekomsttijd", -1,
+                    new UnitType[]{
+                            new UnitType("Hoverduiker", UnitType.MELEE, 300, 900, 120, 12, 56, 1.0f, 34, "body-yellow"),
+                            new UnitType("Raketboot", UnitType.RANGED, 450, 700, 105, 230, 50, 1.2f, 36, "body-steel"),
+                            new UnitType("Hoveronderzeeer", UnitType.TANK, 950, 2700, 280, 80, 36, 1.6f, 58, "body-sub"),
+                    },
+                    new TurretType("Lasertoren", 2000, 48, 360, 0.5f, 0),
+                    "Energiegolf", 450, "torpedo",
+                    "sky4", "sea4", "seadark4", "raft4", "audio/era3.mp3"),
     };
 }

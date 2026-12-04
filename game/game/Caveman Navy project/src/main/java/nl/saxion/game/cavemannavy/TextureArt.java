@@ -7,30 +7,31 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import nl.saxion.gameapp.GameApp;
 
-/** De losse sprites uit de vier transparante voorbeeldbladen. */
+/** De losse sprites uit de transparante tijdperkbladen. */
 public final class TextureArt {
-    private static final TextureRegion[][] sprites = new TextureRegion[4][5];
-    private static final TextureRegion[][] attacks = new TextureRegion[4][3];
+    private static final TextureRegion[][] sprites = new TextureRegion[5][5];
+    private static final TextureRegion[][] attacks = new TextureRegion[5][3];
     private static final int[][] CUTS = {
         {0,350,660,1120,1525,2172}, {0,345,710,1138,1567,2172},
-        {0,375,735,1190,1540,2172}, {0,350,770,1220,1570,2172}
+        {0,375,735,1190,1540,2172}, {0,350,770,1220,1570,2172},
+        {0,264,542,876,1121,1672}
     };
     private static final TextureRegion[] dancers=new TextureRegion[4], specials=new TextureRegion[4];
     private static final java.util.ArrayList<Texture> owned=new java.util.ArrayList<>();
     private static TextureRegion island;
     /** Turretpalen en -platforms in dezelfde stijl als de boot van elk tijdperk (hout, of metaal bij de onderzeeer). */
-    private static final Texture[] turretPost = new Texture[4], turretPlatform = new Texture[4];
+    private static final Texture[] turretPost = new Texture[5], turretPlatform = new Texture[5];
     // Waar de onderkant van een turretpaal zit (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
     // Dat punt ligt achter de voorgrond van de boot (boatfront), dus je ziet de paal achter de rand/schilden verdwijnen.
-    private static final float[] POST_BOTTOM = {.84f, .92f, .78f, .62f};
+    private static final float[] POST_BOTTOM = {.84f, .92f, .78f, .62f, .78f};
     /** Voorste stuk van elke boot (romp onder de rand, schilden): wordt over de turretpalen heen getekend. */
-    private static final TextureRegion[] boatFront = new TextureRegion[4];
+    private static final TextureRegion[] boatFront = new TextureRegion[5];
     private static final float BOAT_WIDTH = 210;
     private static boolean loaded;
 
     public static void load() {
         if (loaded) return;
-        for (int era = 0; era < 4; era++) {
+        for (int era = 0; era < Era.ERAS.length; era++) {
             String name = "navy-era" + era;
             GameApp.addTexture(name, "textures/navy/era" + era + ".png");
             Texture tex = GameApp.getTexture(name);
@@ -44,10 +45,12 @@ public final class TextureArt {
             for (int i=0; i<5; i++) sprites[era][i] = trim(tex, pixels, CUTS[era][i], CUTS[era][i+1]);
             pixels.dispose();
             name = "navy-attack" + era;
-            GameApp.addTexture(name, "textures/navy/attack" + era + ".png");
+            // De aanvalseffecten en turretpalen van level 5 zijn voorlopig die van level 4.
+            int fixtureEra = Math.min(era, 3);
+            GameApp.addTexture(name, "textures/navy/attack" + fixtureEra + ".png");
             tex = GameApp.getTexture(name);
             tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            pixels = new Pixmap(Gdx.files.internal("textures/navy/attack" + era + ".png"));
+            pixels = new Pixmap(Gdx.files.internal("textures/navy/attack" + fixtureEra + ".png"));
             for (int i=0; i<3; i++) clean(pixels,pixels.getWidth()*i/3,pixels.getWidth()*(i+1)/3);
             GameApp.disposeTexture(name);
             tex=new Texture(pixels);
@@ -56,12 +59,16 @@ public final class TextureArt {
             for (int i=0; i<3; i++) attacks[era][i] = trim(tex, pixels, pixels.getWidth()*i/3, pixels.getWidth()*(i+1)/3);
             pixels.dispose();
             GameApp.addTexture("navy-bg"+era, "textures/navy/background"+era+".png");
-            GameApp.addTexture("navy-post"+era, "textures/navy/turretpost"+era+".png");
-            GameApp.addTexture("navy-platform"+era, "textures/navy/turretplatform"+era+".png");
-            GameApp.addTexture("navy-boatfront"+era, "textures/navy/boatfront"+era+".png");
-            Texture front = GameApp.getTexture("navy-boatfront"+era);
-            front.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            boatFront[era] = new TextureRegion(front);
+            GameApp.addTexture("navy-post"+era, "textures/navy/turretpost"+fixtureEra+".png");
+            GameApp.addTexture("navy-platform"+era, "textures/navy/turretplatform"+fixtureEra+".png");
+            if (era == 4) {
+                boatFront[era] = sprites[era][4];
+            } else {
+                GameApp.addTexture("navy-boatfront"+era, "textures/navy/boatfront"+era+".png");
+                Texture front = GameApp.getTexture("navy-boatfront"+era);
+                front.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+                boatFront[era] = new TextureRegion(front);
+            }
             turretPost[era] = GameApp.getTexture("navy-post"+era);
             turretPlatform[era] = GameApp.getTexture("navy-platform"+era);
             turretPost[era].setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);

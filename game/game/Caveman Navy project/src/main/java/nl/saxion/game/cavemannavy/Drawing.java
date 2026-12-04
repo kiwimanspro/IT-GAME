@@ -87,7 +87,7 @@ public class Drawing {
     // Eilandje met kampvuur en drie dansende holbewoners (achtergrond)
     // ------------------------------------------------------------------
     public static void drawAmbient(int era,float time) {
-        if(era!=3) {
+        if(era!=4) {
             for(int i=0;i<4;i++) {
                 float x=(time*(20+i*3)+i*330) % 1560-140;
                 float y=520+i%2*40+(float)Math.sin(time*.7f+i)*12;
