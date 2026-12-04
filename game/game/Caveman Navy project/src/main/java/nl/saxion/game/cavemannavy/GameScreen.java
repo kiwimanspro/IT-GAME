@@ -49,6 +49,7 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<FloatingText> floatingTexts = new ArrayList<>();
     private final ArrayList<AbilityRaft> rafts = new ArrayList<>();
     private final ArrayList<AbilityHammer> hammers = new ArrayList<>();
+    private final ArrayList<AbilityCannon> cannons = new ArrayList<>();
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
@@ -106,6 +107,7 @@ public class GameScreen extends ScalableGameScreen {
         floatingTexts.clear();
         rafts.clear();
         hammers.clear();
+        cannons.clear();
         sinking.clear();
         fallers.clear();
         time = 0;
@@ -302,6 +304,16 @@ public class GameScreen extends ScalableGameScreen {
             return true;
         }
 
+        if (team.era == 2) {
+            // Piratentijd: een groot kanon schiet een exploderende kogel op de grootste groep vijanden
+            float cannonX = team.baseFrontX() - team.dir * 45;
+            cannons.add(new AbilityCannon(team, cannonX, cannonTarget(team, other)));
+            if (team.isPlayer) {
+                floatingTexts.add(new FloatingText(640, 520, era.abilityName + "!", "cream"));
+            }
+            return true;
+        }
+
         // Andere tijdperken: een regen van projectielen uit de lucht
         float minX = Math.min(team.baseFrontX(), other.baseFrontX()) + 20;
         float maxX = Math.max(team.baseFrontX(), other.baseFrontX()) - 20;
@@ -373,6 +385,7 @@ public class GameScreen extends ScalableGameScreen {
         updateAbilityShots(dt);
         updateRafts(dt);
         updateHammers(dt);
+        updateCannons(dt);
         updateFallers(dt);
         updateFloatingTexts(dt);
 
@@ -600,6 +613,51 @@ public class GameScreen extends ScalableGameScreen {
             }
         }
         hammers.removeIf(h -> h.done);
+    }
+
+    /** Mikt het Grote Kanon op de plek waar de meeste vijanden binnen de explosie vallen. */
+    private float cannonTarget(Team team, Team other) {
+        float best = other.baseFrontX() - team.dir * 160; // geen vijanden: voor het vijandelijke schip
+        int bestCount = 0;
+        for (Unit u : other.units) {
+            if (!u.isAlive()) continue;
+            int count = 0;
+            for (Unit v : other.units) {
+                if (v.isAlive() && Math.abs(v.x - u.x) <= AbilityCannon.RADIUS * 0.7f) count++;
+            }
+            // bij gelijk aantal: de groep die het dichtst bij ons eigen schip is
+            boolean closer = Math.abs(u.x - team.baseFrontX()) < Math.abs(best - team.baseFrontX());
+            if (count > bestCount || (count == bestCount && closer)) {
+                bestCount = count;
+                best = u.x;
+            }
+        }
+        return best;
+    }
+
+    /** Grote Kanon: kanon verschijnt, vuurt, kogel vliegt in een boog en ontploft (AOE-schade). */
+    private void updateCannons(float dt) {
+        for (AbilityCannon c : cannons) {
+            c.time += dt;
+            if (!c.exploded && c.flight() >= 1) {
+                c.exploded = true;
+                Team other = (c.owner == player) ? enemy : player;
+                for (Unit u : other.units) {
+                    float dist = Math.abs(u.x - c.targetX);
+                    if (u.isAlive() && dist <= AbilityCannon.RADIUS + u.halfWidth()) {
+                        float damage = AbilityCannon.damageAt(Math.max(0, dist - u.halfWidth()));
+                        damageUnit(u, damage, c.owner);
+                        if (c.owner.isPlayer) {
+                            floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(damage), "cream"));
+                        }
+                    }
+                }
+            }
+            if (c.explosionTime() > AbilityCannon.EXPLOSION_TIME) {
+                c.done = true;
+            }
+        }
+        cannons.removeIf(c -> c.done);
     }
 
     private void updateRafts(float dt) {
@@ -861,6 +919,7 @@ public class GameScreen extends ScalableGameScreen {
         for(AbilityRaft raft:rafts) TextureArt.raft(raft,time);
         for(AbilityShot shot:abilityShots) TextureArt.special(shot);
         for(AbilityHammer h:hammers) TextureArt.hammer(h);
+        for(AbilityCannon c:cannons) TextureArt.bigCannon(c, time);
         for(float[] hit:impacts) TextureArt.impact(hit);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();

@@ -70,6 +70,10 @@ public final class TextureArt {
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
+        for (String name : new String[]{"bigcannon", "bigball", "explosion"}) {
+            GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
+            GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        }
         GameApp.getTexture("navy-hammer").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-splash").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.addTexture("navy-island","textures/navy/island.png");
@@ -169,6 +173,56 @@ public final class TextureArt {
     public static void raft(AbilityRaft raft,float time) {
         pose(specials[0],raft.x,Drawing.RAFT_Y-10,96,raft.owner.isPlayer,(float)Math.sin(time*5)*3,1);
     }
+    /** Grote Kanon: het kanon op het schip, de vliegende kogel en de explosie. */
+    public static void bigCannon(AbilityCannon c, float time) {
+        var batch = GameApp.getSpriteBatch();
+        boolean flip = c.dir < 0;
+        float deck = postBottomY(2) + 12 + baseBob(time);
+
+        // Het kanon: groeit uit het dek, schokt terug bij het vuren en verdwijnt daarna weer
+        float appear = Math.min(1, c.time / 0.25f);
+        float fade = c.flight() > 0.6f ? Math.max(0, 1 - (c.flight() - 0.6f) / 0.4f) : 1;
+        float recoil = c.flight() >= 0 && c.flight() < 0.3f ? (1 - c.flight() / 0.3f) * 10 : 0;
+        Texture cannon = GameApp.getTexture("navy-bigcannon");
+        float cw = 74, ch = cw * cannon.getHeight() / cannon.getWidth();
+        if (fade > 0) {
+            batch.setColor(1, 1, 1, fade);
+            float cx = c.cannonX - c.dir * recoil;
+            batch.draw(cannon, cx - cw / 2, deck, cw, ch * appear, 0, 0, cannon.getWidth(), cannon.getHeight(), flip, false);
+            batch.setColor(Color.WHITE);
+        }
+        float muzzleX = c.cannonX + c.dir * cw * 0.48f, muzzleY = deck + ch * 0.55f;
+
+        Texture boom = GameApp.getTexture("navy-explosion");
+        // Vuurflits bij de loop
+        if (c.flight() >= 0 && c.flight() < 0.15f) {
+            float s = 34 * (1 - c.flight() / 0.15f) + 10;
+            batch.draw(boom, muzzleX - s / 2, muzzleY - s / 2, s, s);
+        }
+
+        // De kogel in een boog
+        float f = c.flight();
+        if (f >= 0 && f < 1) {
+            float bx = muzzleX + (c.targetX - muzzleX) * f;
+            float by = muzzleY + (Drawing.WATER_Y + 12 - muzzleY) * f + AbilityCannon.ARC_HEIGHT * 4 * f * (1 - f);
+            Texture ball = GameApp.getTexture("navy-bigball");
+            float bw = 26, bh = bw * ball.getHeight() / ball.getWidth();
+            batch.draw(ball, bx - bw / 2, by - bh / 2, bw / 2, bh / 2, bw, bh, 1, 1, -c.dir * f * 360,
+                    0, 0, ball.getWidth(), ball.getHeight(), false, false);
+        }
+
+        // De explosie
+        float e = c.explosionTime();
+        if (e >= 0 && e < AbilityCannon.EXPLOSION_TIME) {
+            float t = e / AbilityCannon.EXPLOSION_TIME;
+            float s = AbilityCannon.RADIUS * (0.8f + 0.9f * (float) Math.sqrt(t));
+            batch.setColor(1, 1, 1, 1 - t * t);
+            batch.draw(boom, c.targetX - s / 2, Drawing.WATER_Y - s * 0.25f, s / 2, s / 2, s, s * 0.9f, 1, 1, t * 25,
+                    0, 0, boom.getWidth(), boom.getHeight(), false, false);
+            batch.setColor(Color.WHITE);
+        }
+    }
+
     /** Thors Hamer: draaiende hamer met een blauw spoor van bliksem erachter. */
     public static void hammer(AbilityHammer h) {
         Texture tex = GameApp.getTexture("navy-hammer");

@@ -78,7 +78,7 @@ public class Era {
                             new UnitType("Kanonsloep", UnitType.TANK, 300, 800, 90, 60, 30, 1.6f, 48, "body-black"),
                     },
                     new TurretType("Scheepskanon", 600, 42, 320, 1.6f, 45),
-                    "Kanonnade", 160, "cannonball",
+                    "Grote Kanon", AbilityCannon.CENTER_DAMAGE, "cannonball",
                     "sky2", "sea2", "seadark2", "raft2", "audio/era2.mp3"),
 
             new Era("Onderzeeertijd", -1,
