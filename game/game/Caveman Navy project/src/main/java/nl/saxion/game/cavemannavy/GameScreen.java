@@ -934,12 +934,22 @@ public class GameScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         TextureArt.background(player.era);
-        TextureArt.island(time);
+        GameApp.endSpriteRendering();
+        GameApp.startShapeRenderingFilled();
+        GameApp.enableTransparency();
+        Drawing.drawIslandWaterUnderlay(player.era, time);
+        GameApp.endShapeRendering();
+        GameApp.disableTransparency();
+        GameApp.startSpriteRendering();
+        TextureArt.island(player.era);
         GameApp.endSpriteRendering();
 
         GameApp.startShapeRenderingFilled();
+        GameApp.enableTransparency();
+        Drawing.drawIslandWaterline(player.era, time);
+        GameApp.disableTransparency();
         Drawing.drawAmbient(player.era,time);
-        Drawing.drawCampfireIsland(640, 365, time);
+        if (player.era == 0) Drawing.drawCampfireIsland(640, 365, time);
         // Waterdetails achter de poppetjes, zodat ze nooit worden afgedekt.
         for (int i=0;i<18;i++) {
             float wx=(i*83+time*16)%1280;
@@ -951,7 +961,7 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.endShapeRendering();
         GameApp.disableTransparency();
         GameApp.startSpriteRendering();
-        TextureArt.dancers(time);
+        if (player.era == 0) TextureArt.dancers(time);
         TextureArt.base(enemy,time);
         TextureArt.base(player,time);
         // Palen voor de masten/zeilen, maar achter de rand van de romp en de schilden

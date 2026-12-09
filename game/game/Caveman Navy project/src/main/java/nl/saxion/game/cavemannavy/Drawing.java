@@ -1,5 +1,6 @@
 package nl.saxion.game.cavemannavy;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import nl.saxion.gameapp.GameApp;
 
@@ -49,6 +50,37 @@ public class Drawing {
     // ------------------------------------------------------------------
     // Achtergrond
     // ------------------------------------------------------------------
+    /** Ondiep water en schaduw onder het eiland, in de kleur van het huidige tijdperk. */
+    public static void drawIslandWaterUnderlay(int era, float time) {
+        Color sea = GameApp.getColor(Era.ERAS[era].seaColor);
+        float drift = (float) Math.sin(time * 1.4f) * 2;
+        sr().setColor(sea.r * .75f, sea.g * .75f, sea.b * .75f, .14f);
+        sr().ellipse(482, 327, 336, 25);
+        sr().setColor(sea.r * .8f + .2f, sea.g * .8f + .2f, sea.b * .8f + .2f, .09f);
+        sr().ellipse(490 + drift, 330, 320, 18);
+    }
+
+    /** Een dunne, bewegende waterlijn verbergt de harde onderrand van de eiland-sprite. */
+    public static void drawIslandWaterline(int era, float time) {
+        Color sea = GameApp.getColor(Era.ERAS[era].seaColor);
+        float wave = (float) Math.sin(time * 2) * 2;
+        sr().setColor(sea.r, sea.g, sea.b, .24f);
+        sr().ellipse(498, 330 + wave * .5f, 304, 15);
+        sr().setColor(.85f, .97f, 1f, .5f);
+        for (int i = 0; i < 6; i++) {
+            float x = 503 + i * 54 + (float) Math.sin(time * 1.8f + i) * 3;
+            float y = 341 + (i % 2) * 2 + wave;
+            sr().ellipse(x, y, 27 + (i % 3) * 5, 2.2f);
+        }
+        sr().setColor(.85f, .97f, 1f, .28f);
+        sr().ellipse(456 + wave, 329, 39, 3);
+        sr().ellipse(808 - wave, 330, 42, 3);
+        sr().setColor(.85f, .97f, 1f, .31f);
+        sr().ellipse(526 + wave * 2, 318, 46, 2);
+        sr().ellipse(624 - wave, 314, 54, 2);
+        sr().ellipse(733 + wave * 2, 319, 42, 2);
+    }
+
     public static void drawBackground(int era, float time) {
         Era e = Era.ERAS[era];
 

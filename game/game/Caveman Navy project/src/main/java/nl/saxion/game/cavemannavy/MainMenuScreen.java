@@ -71,10 +71,20 @@ public class MainMenuScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         TextureArt.background(0);
-        TextureArt.island(time);
+        GameApp.endSpriteRendering();
+        GameApp.startShapeRenderingFilled();
+        GameApp.enableTransparency();
+        Drawing.drawIslandWaterUnderlay(0, time);
+        GameApp.endShapeRendering();
+        GameApp.disableTransparency();
+        GameApp.startSpriteRendering();
+        TextureArt.island(0);
         TextureArt.base(logoRaft,time);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
+        GameApp.enableTransparency();
+        Drawing.drawIslandWaterline(0, time);
+        GameApp.disableTransparency();
         Drawing.drawAmbient(0,time);
         Drawing.drawCampfireIsland(640,365,time);
         GameApp.endShapeRendering();

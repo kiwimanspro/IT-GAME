@@ -18,7 +18,7 @@ public final class TextureArt {
     };
     private static final TextureRegion[] dancers=new TextureRegion[4], specials=new TextureRegion[4];
     private static final java.util.ArrayList<Texture> owned=new java.util.ArrayList<>();
-    private static TextureRegion island;
+    private static final TextureRegion[] islands = new TextureRegion[Era.ERAS.length];
     /** Turretpalen en -platforms in dezelfde stijl als de boot van elk tijdperk (hout, of metaal bij de onderzeeer). */
     private static final Texture[] turretPost = new Texture[5], turretPlatform = new Texture[5];
     // Waar de onderkant van een turretpaal zit (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
@@ -83,10 +83,14 @@ public final class TextureArt {
         }
         GameApp.getTexture("navy-hammer").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-splash").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        GameApp.addTexture("navy-island","textures/navy/island.png");
-        Pixmap islandPixels=new Pixmap(Gdx.files.internal("textures/navy/island.png"));
-        island=trim(GameApp.getTexture("navy-island"),islandPixels,0,islandPixels.getWidth());
-        islandPixels.dispose();
+        for (int era = 0; era < islands.length; era++) {
+            String file = "textures/navy/island" + (era == 0 ? "" : era) + ".png";
+            String name = "navy-island" + era;
+            GameApp.addTexture(name, file);
+            Pixmap pixels = new Pixmap(Gdx.files.internal(file));
+            islands[era] = trim(GameApp.getTexture(name), pixels, 0, pixels.getWidth());
+            pixels.dispose();
+        }
         loadExtra("dancers",dancers);
         loadExtra("specials",specials);
         loaded = true;
@@ -121,7 +125,7 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
-    public static void island(float time) { sprite(island,650,333,320,true); }
+    public static void island(int era) { sprite(islands[era],650,333,320,true); }
     public static void faller(Faller f,float time) {
         if(!f.splashed) pose(dancers[2],f.x,f.y,22,f.isPlayer,(float)Math.sin(time*14)*28,1);
     }
