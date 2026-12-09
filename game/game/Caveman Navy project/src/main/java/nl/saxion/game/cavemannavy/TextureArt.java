@@ -16,9 +16,15 @@ public final class TextureArt {
         {0,375,735,1190,1540,2172}, {0,350,770,1220,1570,2172},
         {0,264,542,876,1121,1672}
     };
-    private static final TextureRegion[] dancers=new TextureRegion[4], specials=new TextureRegion[4];
+    private static final TextureRegion[][] dancers = new TextureRegion[Era.ERAS.length][4];
+    private static final TextureRegion[] specials = new TextureRegion[4];
     private static final java.util.ArrayList<Texture> owned=new java.util.ArrayList<>();
     private static final TextureRegion[] islands = new TextureRegion[Era.ERAS.length];
+    private static final TextureRegion[] islandReflections = new TextureRegion[Era.ERAS.length];
+    private static final float[] CAVE_DANCER_X = {752, 598, 702};
+    private static final float[] CAVE_DANCER_FEET = {385, 377, 377};
+    private static final float[] LATER_DANCER_X = {574, 708, 762};
+    private static final float[] LATER_DANCER_FEET = {370, 365, 376};
     /** Turretpalen en -platforms in dezelfde stijl als de boot van elk tijdperk (hout, of metaal bij de onderzeeer). */
     private static final Texture[] turretPost = new Texture[5], turretPlatform = new Texture[5];
     // Waar de onderkant van een turretpaal zit (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
@@ -89,15 +95,74 @@ public final class TextureArt {
         GameApp.getTexture("navy-splash").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (int era = 0; era < islands.length; era++) {
             String file = "textures/navy/island" + (era == 0 ? "" : era) + ".png";
-            String name = "navy-island" + era;
-            GameApp.addTexture(name, file);
             Pixmap pixels = new Pixmap(Gdx.files.internal(file));
-            islands[era] = trim(GameApp.getTexture(name), pixels, 0, pixels.getWidth());
+            islandReflections[era] = makeIslandReflection(pixels, era);
+            softenIslandShore(pixels);
+            Texture texture = new Texture(pixels);
+            owned.add(texture);
+            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            islands[era] = trim(texture, pixels, 0, pixels.getWidth());
             pixels.dispose();
+            loadExtra("dancers" + (era == 0 ? "" : era), dancers[era]);
         }
-        loadExtra("dancers",dancers);
         loadExtra("specials",specials);
         loaded = true;
+    }
+
+    /** Spiegel alleen de kust, met een blauwe tint en een snelle vervaging in het water. */
+    private static TextureRegion makeIslandReflection(Pixmap pixels, int era) {
+        int bottom = pixels.getHeight() - 1;
+        while (bottom >= 0) {
+            boolean shoreFound = false;
+            for (int x = 0; x < pixels.getWidth(); x += 8) {
+                if ((pixels.getPixel(x, bottom) & 255) >= 64) {
+                    shoreFound = true;
+                    break;
+                }
+            }
+            if (shoreFound) break;
+            bottom--;
+        }
+        int height = pixels.getHeight() / 4;
+        Pixmap reflected = new Pixmap(pixels.getWidth(), height, Pixmap.Format.RGBA8888);
+        Color sea = GameApp.getColor(Era.ERAS[era].seaColor);
+        for (int y = 0; y < height; y++) {
+            int sourceY = bottom - y;
+            if (sourceY < 0) break;
+            float fade = 1 - (float)y / height;
+            for (int x = 0; x < pixels.getWidth(); x++) {
+                int rgba = pixels.getPixel(x, sourceY);
+                int alpha = Math.round((rgba & 255) * .3f * fade * fade);
+                if (alpha == 0) continue;
+                int red = Math.round(((rgba >>> 24) & 255) * .3f + sea.r * 255 * .7f);
+                int green = Math.round(((rgba >>> 16) & 255) * .3f + sea.g * 255 * .7f);
+                int blue = Math.round(((rgba >>> 8) & 255) * .3f + sea.b * 255 * .7f);
+                reflected.drawPixel(x, y, red << 24 | green << 16 | blue << 8 | alpha);
+            }
+        }
+        Texture texture = new Texture(reflected);
+        owned.add(texture);
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        reflected.dispose();
+        return new TextureRegion(texture);
+    }
+
+    /** Laat de onregelmatige zandrand geleidelijk in het water verdwijnen. */
+    private static void softenIslandShore(Pixmap pixels) {
+        int depth = Math.round(pixels.getHeight() * .15f);
+        for (int x = 0; x < pixels.getWidth(); x++) {
+            int bottom = pixels.getHeight() - 1;
+            while (bottom >= 0 && (pixels.getPixel(x, bottom) & 255) < 64) bottom--;
+            if (bottom < 0) continue;
+            for (int y = Math.max(0, bottom - depth); y <= bottom; y++) {
+                int rgba = pixels.getPixel(x, y);
+                int alpha = rgba & 255;
+                if (alpha == 0) continue;
+                float fade = (float) (bottom - y) / depth;
+                int softened = Math.round(alpha * (.08f + .92f * fade));
+                pixels.drawPixel(x, y, (rgba & 0xFFFFFF00) | softened);
+            }
+        }
     }
 
     private static void loadExtra(String name, TextureRegion[] regions) {
@@ -130,21 +195,34 @@ public final class TextureArt {
     }
 
     public static void island(int era) { sprite(islands[era],650,333,320,true); }
-    public static void faller(Faller f,float time) {
-        if(!f.splashed) pose(dancers[2],f.x,f.y,22,f.isPlayer,(float)Math.sin(time*14)*28,1);
+    public static void islandReflection(int era, float time) {
+        float ripple = (float)Math.sin(time * 1.7f) * 2;
+        GameApp.getSpriteBatch().draw(islandReflections[era], 490 - ripple, 299, 320 + ripple * 2, 34);
     }
-    public static void dancers(float time) {
-        // Drie dansers rond het kampvuur (vuur staat op x=650): links, rechts en eentje verder naar rechts achter.
-        // Niemand staat meer boven het vuur.
-        float[] xs={752,598,702};
+    public static void faller(Faller f,float time) {
+        if(!f.splashed) pose(dancers[0][2],f.x,f.y,22,f.isPlayer,(float)Math.sin(time*14)*28,1);
+    }
+    public static void dancerShadows(int era) {
+        float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;
+        float[] feet = era == 0 ? CAVE_DANCER_FEET : LATER_DANCER_FEET;
+        var shapes = GameApp.getShapeRenderer();
+        shapes.setColor(.15f, .22f, .1f, .24f);
+        for (int i = 0; i < xs.length; i++) shapes.ellipse(xs[i] - 12, feet[i] - 2, 24, 4);
+    }
+    public static void dancers(int era, float time) {
+        // In de steentijd rond het vuur; later voor de gebouwen, met vrije ruimte tussen de figuren.
+        float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;
+        float[] feet = era == 0 ? CAVE_DANCER_FEET : LATER_DANCER_FEET;
+        TextureRegion[] frames = dancers[era];
         for(int i=0;i<3;i++) {
             float beat=time*4+i*1.3f;
             int frame=((int)(time*6)+i)%4;
-            // De achterste danser staat iets hoger op het eiland.
-            float foot=377+(i==0?8:0)+Math.abs((float)Math.sin(beat))*5;
-            TextureRegion frameSprite=dancers[frame];
-            float width=42f*frameSprite.getRegionWidth()/dancers[0].getRegionHeight();
-            pose(frameSprite,xs[i]+(float)Math.sin(beat*.5f)*3,foot,width,true,(float)Math.sin(beat)*5,1);
+            float foot = feet[i] + Math.abs((float)Math.sin(beat)) * 5;
+            TextureRegion frameSprite = frames[frame];
+            float height = era == 0 ? 42 : 48;
+            float width = height * frameSprite.getRegionWidth() / frames[0].getRegionHeight();
+            pose(frameSprite, xs[i] + (float)Math.sin(beat*.5f)*3, foot, width, true,
+                    (float)Math.sin(beat)*5, 1);
         }
     }
 

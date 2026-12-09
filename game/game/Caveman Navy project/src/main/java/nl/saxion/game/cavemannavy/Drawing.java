@@ -66,15 +66,15 @@ public class Drawing {
         float wave = (float) Math.sin(time * 2) * 2;
         sr().setColor(sea.r, sea.g, sea.b, .24f);
         sr().ellipse(498, 330 + wave * .5f, 304, 15);
-        sr().setColor(.85f, .97f, 1f, .5f);
+        sr().setColor(.85f, .97f, 1f, .52f);
         for (int i = 0; i < 6; i++) {
-            float x = 503 + i * 54 + (float) Math.sin(time * 1.8f + i) * 3;
-            float y = 341 + (i % 2) * 2 + wave;
-            sr().ellipse(x, y, 27 + (i % 3) * 5, 2.2f);
+            float x = 501 + i * 53 + (float) Math.sin(time * 1.8f + i) * 3;
+            float y = 334 + (i % 3) * 1.5f + wave;
+            sr().ellipse(x, y, 29 + (i % 3) * 6, 2.4f);
         }
-        sr().setColor(.85f, .97f, 1f, .28f);
-        sr().ellipse(456 + wave, 329, 39, 3);
-        sr().ellipse(808 - wave, 330, 42, 3);
+        sr().setColor(.85f, .97f, 1f, .42f);
+        sr().ellipse(482 + wave, 343, 35, 2.5f);
+        sr().ellipse(786 - wave, 343, 37, 2.5f);
         sr().setColor(.85f, .97f, 1f, .31f);
         sr().ellipse(526 + wave * 2, 318, 46, 2);
         sr().ellipse(624 - wave, 314, 54, 2);

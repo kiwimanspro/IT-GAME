@@ -1052,6 +1052,7 @@ public class GameScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         TextureArt.background(player.era);
+        TextureArt.islandReflection(player.era, time);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
         GameApp.enableTransparency();
@@ -1065,6 +1066,7 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.startShapeRenderingFilled();
         GameApp.enableTransparency();
         Drawing.drawIslandWaterline(player.era, time);
+        TextureArt.dancerShadows(player.era);
         GameApp.disableTransparency();
         Drawing.drawAmbient(player.era,time);
         if (player.era == 0) Drawing.drawCampfireIsland(640, 365, time);
@@ -1079,7 +1081,7 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.endShapeRendering();
         GameApp.disableTransparency();
         GameApp.startSpriteRendering();
-        if (player.era == 0) TextureArt.dancers(time);
+        TextureArt.dancers(player.era, time);
         TextureArt.base(enemy,time);
         TextureArt.base(player,time);
         // Palen voor de masten/zeilen, maar achter de rand van de romp en de schilden

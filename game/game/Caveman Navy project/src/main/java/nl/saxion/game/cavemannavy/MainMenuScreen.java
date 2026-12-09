@@ -71,6 +71,7 @@ public class MainMenuScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         TextureArt.background(0);
+        TextureArt.islandReflection(0, time);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
         GameApp.enableTransparency();
@@ -84,6 +85,7 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameApp.startShapeRenderingFilled();
         GameApp.enableTransparency();
         Drawing.drawIslandWaterline(0, time);
+        TextureArt.dancerShadows(0);
         GameApp.disableTransparency();
         Drawing.drawAmbient(0,time);
         Drawing.drawCampfireIsland(640,365,time);
@@ -91,7 +93,7 @@ public class MainMenuScreen extends ScalableGameScreen {
 
         // De dansers horen bij het eiland op de achtergrond: eerst zij, daarna pas het menu eroverheen
         GameApp.startSpriteRendering();
-        TextureArt.dancers(time);
+        TextureArt.dancers(0, time);
         GameApp.endSpriteRendering();
 
         GameApp.startShapeRenderingFilled();
