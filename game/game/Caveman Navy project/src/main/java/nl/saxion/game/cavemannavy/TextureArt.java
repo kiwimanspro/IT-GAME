@@ -220,11 +220,20 @@ public final class TextureArt {
         float ripple = (float)Math.sin(time * 1.7f) * 2;
         GameApp.getSpriteBatch().draw(islandReflections[era], 490 - ripple, 299, 320 + ripple * 2, 34);
     }
+    /**
+     * Alle standen van de dansende holbewoner met dezelfde schaal tekenen, zodat hij niet groter
+     * en kleiner wordt als hij van stand wisselt (de plaatjes zijn niet allemaal even groot geknipt).
+     */
+    private static float cavemanScale(float heightOfStand1) {
+        return heightOfStand1 / dancers[0][1].getRegionHeight();
+    }
+
     /** Holbewoner die van het vlotje valt (met armen en benen zwaaiend). */
     public static void faller(Faller f,float time) {
         // wisselt snel tussen twee standen van de dansende holbewoner: armen en benen zwaaien
         TextureRegion frame = dancers[0][((int) (time * 10)) % 2 == 0 ? 0 : 2];
-        if(!f.splashed) pose(frame,f.x,f.y,26,f.isPlayer,(float)Math.sin(time*14)*28,1);
+        float k = cavemanScale(30);
+        if(!f.splashed) pose(frame,f.x,f.y,frame.getRegionWidth()*k,f.isPlayer,(float)Math.sin(time*14)*28,1);
     }
 
     /**
@@ -248,8 +257,12 @@ public final class TextureArt {
             if (windup > 0) frame = dancers[0][2];
             else if (hit > 0) frame = dancers[0][1];
         }
-        // hele holbewoner: hoofd en armen boven water (70%), benen onder water maar goed zichtbaar
-        swim(frame, sw.x + (player ? shift : -shift), y, 32, player, 1f, .70f, angle, .75f);
+        // hele holbewoner: hoofd en armen boven water, benen onder water maar goed zichtbaar.
+        // Elke stand even groot, en steeds even diep in het water (gemeten vanaf de voeten).
+        float k = cavemanScale(36);
+        float w = frame.getRegionWidth() * k, h = frame.getRegionHeight() * k;
+        float underwater = 36 * .30f;                       // zoveel van de holbewoner zit onder water
+        swim(frame, sw.x + (player ? shift : -shift), y, w, player, 1f, 1 - underwater / h, angle, .75f);
     }
     public static void dancerShadows(int era) {
         float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;
