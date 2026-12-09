@@ -996,6 +996,7 @@ public class GameScreen extends ScalableGameScreen {
                 if (sw.attackTimer <= 0) {
                     sw.attackTimer = Swimmer.ATTACK_INTERVAL;
                     damageUnit(target, Swimmer.DAMAGE, team);
+                    impacts.add(new float[]{target.x, Drawing.WATER_Y, 0, 0}); // plonsje bij de klap
                 }
             } else if (target != null && best < 300) {
                 // Naar de vijand toe zwemmen, maar niet te dicht bij het vijandelijke schip

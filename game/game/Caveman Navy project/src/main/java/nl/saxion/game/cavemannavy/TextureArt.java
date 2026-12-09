@@ -239,14 +239,14 @@ public final class TextureArt {
         float ripple = (float)Math.sin(time * 1.7f) * 2;
         GameApp.getSpriteBatch().draw(islandReflections[era], 490 - ripple, 299, 320 + ripple * 2, 34);
     }
-    /** De Holbewoner zonder zijn vlotje en vlag: voor de holbewoners van het Overvol Vlotje. */
+    /** De Holbewoner zonder zijn vlotje en vlag (caveman.png): voor de holbewoners van het Overvol Vlotje. */
     private static TextureRegion caveman;
     private static TextureRegion caveman() {
         if (caveman == null) {
-            TextureRegion r = sprites[0][0];
-            int w = r.getRegionWidth(), h = r.getRegionHeight();
-            int x0 = Math.round(w * .42f), y0 = Math.round(h * .19f), y1 = Math.round(h * .76f);
-            caveman = new TextureRegion(r, x0, y0, w - x0, y1 - y0);
+            GameApp.addTexture("navy-caveman", "textures/navy/caveman.png");
+            Texture tex = GameApp.getTexture("navy-caveman");
+            tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            caveman = new TextureRegion(tex);
         }
         return caveman;
     }
@@ -256,11 +256,23 @@ public final class TextureArt {
         if(!f.splashed) pose(caveman(),f.x,f.y,26,f.isPlayer,(float)Math.sin(time*14)*28,1);
     }
 
-    /** Zwemmende holbewoner van het vlotje: half onder water, met knots zwaaien als hij vecht. */
+    /**
+     * Zwemmende holbewoner van het vlotje, half onder water.
+     * Slaan: eerst naar achteren halen (aanloop), dan met de knots naar voren uithalen (klap).
+     */
     public static void swimmer(Swimmer sw, boolean player, float time) {
         float y = Drawing.RAFT_Y - 2 + (float) Math.sin(time * 4 + sw.bob) * 2;
-        float angle = sw.attacking ? (float) Math.sin(time * 12) * 16 : (float) Math.sin(time * 5 + sw.bob) * 5;
-        swim(caveman(), sw.x, y, 30, player, 1f, .62f, angle);
+        float angle = (float) Math.sin(time * 5 + sw.bob) * 5; // rustig zwemmen
+        float shift = 0;
+        if (sw.attacking) {
+            float since = Swimmer.ATTACK_INTERVAL - sw.attackTimer;              // tijd sinds de laatste klap
+            float hit = since >= 0 && since < .25f ? (float) Math.sin(since / .25f * Math.PI) : 0;
+            float windup = sw.attackTimer > 0 && sw.attackTimer < .3f ? 1 - sw.attackTimer / .3f : 0;
+            angle = 14 * windup - 30 * hit;   // naar achteren leunen, dan naar voren slaan
+            shift = -3 * windup + 7 * hit;    // en een stukje naar de vijand toe
+            y += 2 * windup - 2 * hit;
+        }
+        swim(caveman(), sw.x + (player ? shift : -shift), y, 30, player, 1f, .62f, angle);
     }
     public static void dancerShadows(int era) {
         float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;
