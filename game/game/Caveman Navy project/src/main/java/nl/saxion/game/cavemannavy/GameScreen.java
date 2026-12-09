@@ -39,6 +39,12 @@ public class GameScreen extends ScalableGameScreen {
     private static final float MENU_BTN_H = 60;
     private static final float RESUME_BTN_Y = 330;
     private static final float QUIT_BTN_Y = 250;
+    // Sandbox-paneel bovenin: 6 kleine knoppen om de vijand te besturen en alles te resetten
+    private static final float SB_BTN_Y = 528;
+    private static final float SB_BTN_H = 40;
+    private static final float SB_BTN_W = 100;
+    private static final float SB_BTN_GAP = 6;
+    private static final float SB_FIRST_X = 640 - (6 * SB_BTN_W + 5 * SB_BTN_GAP) / 2;
 
     private Team player;
     private Team enemy;
@@ -59,6 +65,7 @@ public class GameScreen extends ScalableGameScreen {
     private float time = 0;
     private boolean gameOver = false;
     private boolean paused = false;
+    private boolean aiEnabled = true; // sandbox: de computer speelt zelf (uit = jij bestuurt de vijand)
     private boolean playerWon = false;
     private int musicEra = -1;
 
@@ -117,6 +124,7 @@ public class GameScreen extends ScalableGameScreen {
         time = 0;
         gameOver = false;
         paused = false;
+        aiEnabled = true;
         playerWon = false;
         playEraMusic(0);
     }
@@ -186,6 +194,10 @@ public class GameScreen extends ScalableGameScreen {
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_6)) useAbility(player);
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_7)) evolve(player);
 
+        if (sandbox()) {
+            handleSandboxInput(clicked, mouseX, mouseY);
+        }
+
         // Muis: op een knop klikken
         if (GameApp.isButtonJustPressed(Input.Buttons.LEFT)) {
             float mx = getMouseX();
@@ -227,6 +239,73 @@ public class GameScreen extends ScalableGameScreen {
     /** Mag dit team nu evolueren? In de sandbox mag de speler altijd (behalve in het laatste tijdperk). */
     private boolean canEvolveNow(Team team) {
         return isFree(team) ? !team.getEra().isLast() : team.canEvolve();
+    }
+
+    /** X-positie van sandbox-knop 0 t/m 5. */
+    private static float sandboxBtnX(int i) {
+        return SB_FIRST_X + i * (SB_BTN_W + SB_BTN_GAP);
+    }
+
+    /**
+     * Sandbox-besturing van de vijand.
+     * Q / W / E = vijandelijke troep spawnen, A = vijandelijke special,
+     * T = computer (AI) aan/uit, R = alles resetten. Je kunt ook op de knoppen klikken.
+     */
+    private void handleSandboxInput(boolean clicked, float mx, float my) {
+        boolean[] hit = new boolean[6];
+        if (clicked) {
+            for (int i = 0; i < 6; i++) {
+                hit[i] = GameApp.pointInRect(mx, my, sandboxBtnX(i), SB_BTN_Y, SB_BTN_W, SB_BTN_H);
+            }
+        }
+        if (GameApp.isKeyJustPressed(Input.Keys.Q) || hit[0]) spawnEnemyUnit(0);
+        if (GameApp.isKeyJustPressed(Input.Keys.W) || hit[1]) spawnEnemyUnit(1);
+        if (GameApp.isKeyJustPressed(Input.Keys.E) || hit[2]) spawnEnemyUnit(2);
+        if (GameApp.isKeyJustPressed(Input.Keys.A) || hit[3]) {
+            enemy.abilityCooldown = 0;
+            useAbility(enemy);
+        }
+        if (GameApp.isKeyJustPressed(Input.Keys.T) || hit[4]) {
+            aiEnabled = !aiEnabled;
+            floatingTexts.add(new FloatingText(640, 480, aiEnabled ? "Computer speelt weer zelf" : "Jij bestuurt nu de vijand", "cream"));
+        }
+        if (GameApp.isKeyJustPressed(Input.Keys.R) || hit[5]) {
+            resetBattlefield();
+        }
+    }
+
+    /** Sandbox: een gratis vijandelijke troep van het tijdperk van de vijand. */
+    private void spawnEnemyUnit(int index) {
+        if (enemy.units.size() + enemy.queue.size() >= Team.MAX_UNITS) {
+            return;
+        }
+        enemy.queue.add(new Unit(enemy.getEra().units[index], enemy.era, enemy.spawnX()));
+    }
+
+    /**
+     * Sandbox: alle troepen, zwemmers, kogels en specials weg en beide schepen weer vol hp.
+     * Tijdperken, turrets en schip-upgrades blijven zoals ze zijn.
+     */
+    private void resetBattlefield() {
+        for (Team team : new Team[]{player, enemy}) {
+            team.units.clear();
+            team.queue.clear();
+            team.swimmers.clear();
+            team.baseHp = team.baseMaxHp;
+            team.abilityCooldown = 0;
+        }
+        impacts.clear();
+        projectiles.clear();
+        abilityShots.clear();
+        rafts.clear();
+        hammers.clear();
+        cannons.clear();
+        torpedoes.clear();
+        lasers.clear();
+        fallers.clear();
+        sinking.clear();
+        floatingTexts.clear();
+        floatingTexts.add(new FloatingText(640, 480, "Alles gereset", "cream"));
     }
 
     /** Koopt een troep. Hij komt in de wachtrij en spawnt zodra er plek is. */
@@ -393,7 +472,9 @@ public class GameScreen extends ScalableGameScreen {
         player.abilityCooldown = Math.max(0, player.abilityCooldown - dt);
         enemy.abilityCooldown = Math.max(0, enemy.abilityCooldown - dt);
 
-        ai.update(dt, enemy, player, this);
+        if (aiEnabled || !sandbox()) {
+            ai.update(dt, enemy, player, this);
+        }
 
         spawnFromQueue(player);
         spawnFromQueue(enemy);
@@ -1129,6 +1210,28 @@ public class GameScreen extends ScalableGameScreen {
         // pauze-icoontje (twee streepjes)
         GameApp.drawRect(PAUSE_BTN_X + PAUSE_BTN_W - 34, BTN_Y + BTN_H - 30, 6, 18, "text-dark");
         GameApp.drawRect(PAUSE_BTN_X + PAUSE_BTN_W - 24, BTN_Y + BTN_H - 30, 6, 18, "text-dark");
+
+        if (sandbox()) {
+            drawSandboxShapes();
+        }
+    }
+
+    /** De knoppen van het sandbox-paneel. */
+    private void drawSandboxShapes() {
+        boolean room = enemy.units.size() + enemy.queue.size() < Team.MAX_UNITS;
+        String[] colors = {
+                room ? "button" : "button-off",
+                room ? "button" : "button-off",
+                room ? "button" : "button-off",
+                "button-gold",
+                aiEnabled ? "button" : "button-gold",
+                "button",
+        };
+        for (int i = 0; i < 6; i++) {
+            float x = sandboxBtnX(i);
+            GameApp.drawRoundedRect(x, SB_BTN_Y, SB_BTN_W, SB_BTN_H, 10, "outline");
+            GameApp.drawRoundedRect(x + 3, SB_BTN_Y + 3, SB_BTN_W - 6, SB_BTN_H - 6, 8, colors[i]);
+        }
     }
 
     private void drawButtonShape(float x, float w, String color) {
@@ -1177,7 +1280,7 @@ public class GameScreen extends ScalableGameScreen {
                 : era.name + " - XP " + player.xp + " / " + era.xpToEvolve;
         GameApp.drawTextCentered("small", xpText, 640, 590, "text-dark");
         if (sandbox()) {
-            GameApp.drawTextCentered("small", "SANDBOX - alles is gratis, je base kan niet zinken", 640, 566, "text-dark");
+            drawSandboxText();
         }
 
         // Knoppen
@@ -1237,6 +1340,29 @@ public class GameScreen extends ScalableGameScreen {
         if (!player.queue.isEmpty()) {
             GameApp.drawTextCentered("small", "Wachtrij: " + player.queue.size(), 100, Drawing.HUD_HEIGHT + 14, "cream");
         }
+    }
+
+    /** Tekst op de knoppen van het sandbox-paneel. */
+    private void drawSandboxText() {
+        Era enemyEra = enemy.getEra();
+        String[] keys = {"Q", "W", "E", "A", "T", "R"};
+        String[] top = {"Vijand", "Vijand", "Vijand", "Vijand", "Computer", "Reset"};
+        String[] bottom = {
+                enemyEra.units[0].name,
+                enemyEra.units[1].name,
+                enemyEra.units[2].name,
+                "Special",
+                aiEnabled ? "speelt zelf" : "uit (jij)",
+                "alles",
+        };
+        for (int i = 0; i < 6; i++) {
+            float x = sandboxBtnX(i);
+            float cx = x + SB_BTN_W / 2;
+            GameApp.drawTextCentered("micro", keys[i], x + 11, SB_BTN_Y + SB_BTN_H - 11, "text-dark");
+            drawFitted(top[i], cx + 4, SB_BTN_Y + SB_BTN_H - 12, SB_BTN_W - 30, "text-dark", "tiny", "micro");
+            drawFitted(bottom[i], cx, SB_BTN_Y + 12, SB_BTN_W - 12, "text-dark", "tiny", "micro");
+        }
+        GameApp.drawTextCentered("tiny", "SANDBOX - alles is gratis en niemand kan zinken", 640, SB_BTN_Y - 12, "text-dark");
     }
 
     private void drawPauseMenu() {
