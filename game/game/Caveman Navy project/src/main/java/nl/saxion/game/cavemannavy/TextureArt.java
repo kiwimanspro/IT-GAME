@@ -239,8 +239,28 @@ public final class TextureArt {
         float ripple = (float)Math.sin(time * 1.7f) * 2;
         GameApp.getSpriteBatch().draw(islandReflections[era], 490 - ripple, 299, 320 + ripple * 2, 34);
     }
+    /** De Holbewoner zonder zijn vlotje en vlag: voor de holbewoners van het Overvol Vlotje. */
+    private static TextureRegion caveman;
+    private static TextureRegion caveman() {
+        if (caveman == null) {
+            TextureRegion r = sprites[0][0];
+            int w = r.getRegionWidth(), h = r.getRegionHeight();
+            int x0 = Math.round(w * .42f), y0 = Math.round(h * .19f), y1 = Math.round(h * .76f);
+            caveman = new TextureRegion(r, x0, y0, w - x0, y1 - y0);
+        }
+        return caveman;
+    }
+
+    /** Holbewoner die van het vlotje valt (met armen en benen zwaaiend). */
     public static void faller(Faller f,float time) {
-        if(!f.splashed) pose(dancers[0][2],f.x,f.y,22,f.isPlayer,(float)Math.sin(time*14)*28,1);
+        if(!f.splashed) pose(caveman(),f.x,f.y,26,f.isPlayer,(float)Math.sin(time*14)*28,1);
+    }
+
+    /** Zwemmende holbewoner van het vlotje: half onder water, met knots zwaaien als hij vecht. */
+    public static void swimmer(Swimmer sw, boolean player, float time) {
+        float y = Drawing.RAFT_Y - 2 + (float) Math.sin(time * 4 + sw.bob) * 2;
+        float angle = sw.attacking ? (float) Math.sin(time * 12) * 16 : (float) Math.sin(time * 5 + sw.bob) * 5;
+        swim(caveman(), sw.x, y, 30, player, 1f, .62f, angle);
     }
     public static void dancerShadows(int era) {
         float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;

@@ -470,36 +470,14 @@ public class Drawing {
 
     /** Holbewoner die zwemt na het breken van het Overvol Vlotje. */
     public static void drawSwimmer(Swimmer sw, boolean isPlayer, float time) {
-        int d = isPlayer ? 1 : -1;
         float x = sw.x;
         float y = RAFT_Y - 2 + (float) Math.sin(time * 4 + sw.bob) * 2;
-        String band = isPlayer ? "player-band" : "enemy-band";
 
-        // Kringen in het water
-        GameApp.drawEllipseCentered(x, y - 2, 34, 8, "wave");
-        // Armen: crawl-slag, of meppen met een knotsje als hij vecht
-        float stroke = (float) Math.sin(time * 8 + sw.bob);
-        if (sw.attacking) {
-            float hit = (float) Math.sin(time * 12) * 40;
-            float hx = x + d * (8 + cosD(60 + hit) * 12);
-            float hy = y + 4 + sinD(60 + hit) * 12;
-            thickLine(x + d * 4, y + 2, hx, hy, 4, "skin");
-            thickLine(hx, hy, hx + d * cosD(80 + hit) * 12, hy + sinD(80 + hit) * 12, 3.5f, "wood");
-            GameApp.drawCircle(hx + d * cosD(80 + hit) * 12, hy + sinD(80 + hit) * 12, 4, "wood-light");
-            GameApp.drawCircle(x + d * 18, y, 2, "wave");
-        } else {
-            thickLine(x + d * 4, y + 2, x + d * (12 + stroke * 4), y + 6 + stroke * 8, 4, "skin");
-        }
-        thickLine(x - d * 4, y + 2, x - d * (12 - stroke * 4), y + 6 - stroke * 8, 4, "skin");
-        // Hoofd boven water met hoofdband
-        GameApp.drawCircle(x, y + 8, 7, "skin");
-        GameApp.drawEllipseCentered(x - d, y + 12, 15, 7, "hair");
-        GameApp.drawRect(x - 7, y + 9, 14, 2.5f, band);
-        GameApp.drawCircle(x + d * 3, y + 8, 1.3f, "outline");
-        // Levensbalk
+        // De holbewoner zelf wordt met het Holbewoner-plaatje getekend (TextureArt.swimmer).
+        // Hier alleen nog de levensbalk.
         if (sw.hp < Swimmer.MAX_HP) {
-            GameApp.drawRect(x - 12, y + 22, 24, 4, "hp-bg");
-            GameApp.drawRect(x - 12, y + 22, 24 * Math.max(0, sw.hp / Swimmer.MAX_HP), 4, isPlayer ? "hp-green" : "hp-red");
+            GameApp.drawRect(x - 12, y + 28, 24, 4, "hp-bg");
+            GameApp.drawRect(x - 12, y + 28, 24 * Math.max(0, sw.hp / Swimmer.MAX_HP), 4, isPlayer ? "hp-green" : "hp-red");
         }
     }
 

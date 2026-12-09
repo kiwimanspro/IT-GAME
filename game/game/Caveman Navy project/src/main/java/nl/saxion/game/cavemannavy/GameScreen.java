@@ -1176,6 +1176,8 @@ public class GameScreen extends ScalableGameScreen {
         for (Unit u : player.units) TextureArt.unit(u,true,time);
         for (Projectile p : projectiles) if(p.textureEra>=0) TextureArt.projectile(p);
         for(Faller f:fallers) TextureArt.faller(f,time);
+        for (Swimmer sw : enemy.swimmers) TextureArt.swimmer(sw, false, time);
+        for (Swimmer sw : player.swimmers) TextureArt.swimmer(sw, true, time);
         for(AbilityRaft raft:rafts) TextureArt.raft(raft,time);
         for(AbilityShot shot:abilityShots) TextureArt.special(shot);
         for(AbilityHammer h:hammers) TextureArt.hammer(h);
