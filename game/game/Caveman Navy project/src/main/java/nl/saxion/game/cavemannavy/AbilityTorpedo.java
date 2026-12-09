@@ -14,7 +14,7 @@ public class AbilityTorpedo {
     public static final float SPLASH_RADIUS = 60;
     public static final float SPEED = 430;
     public static final float EXPLOSION_TIME = 0.6f;
-    public static final float WIDTH = 100;             // hoe groot de torpedo getekend wordt
+    public static final float WIDTH = 58;              // hoe groot de torpedo getekend wordt
 
     public float x;
     public final float y;          // waterlijn: de torpedo ligt half onder water

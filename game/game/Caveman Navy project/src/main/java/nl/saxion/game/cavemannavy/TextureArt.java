@@ -261,7 +261,7 @@ public final class TextureArt {
     public static void torpedo(AbilityTorpedo t) {
         if (t.delay > 0) return;
         if (!t.exploded) {
-            TextureRegion r = new TextureRegion(GameApp.getTexture("navy-torpedo")); // torpedo met alleen een waterspoor
+            TextureRegion r = new TextureRegion(GameApp.getTexture("navy-torpedo")); // alleen de torpedo, geen spoor
             float w = AbilityTorpedo.WIDTH, h = w * r.getRegionHeight() / r.getRegionWidth();
             // half onder water: t.y is de waterlijn, de onderste helft is blauwig en doorschijnend
             submerged(r, t.x - t.dir * w * 0.3f, t.y, w, t.owner.isPlayer, 0.5f);
