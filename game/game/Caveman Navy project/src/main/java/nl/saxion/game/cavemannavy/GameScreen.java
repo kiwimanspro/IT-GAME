@@ -65,6 +65,11 @@ public class GameScreen extends ScalableGameScreen {
     private float time = 0;
     private boolean gameOver = false;
     private boolean paused = false;
+    // Turret verkopen: klik op je eigen turret, dan verschijnt er een verkoopknop boven
+    private static final float SELL_BTN_W = 116;
+    private static final float SELL_BTN_H = 40;
+    private static final float SELL_REFUND = 0.5f; // je krijgt 50% van de aankoopprijs terug
+    private int selectedTurret = -1;               // welke turretplek van de speler is aangeklikt (-1 = geen)
     private boolean aiEnabled = true; // sandbox: de computer speelt zelf (uit = jij bestuurt de vijand)
     private boolean playerWon = false;
     private int musicEra = -1;
@@ -125,6 +130,7 @@ public class GameScreen extends ScalableGameScreen {
         gameOver = false;
         paused = false;
         aiEnabled = true;
+        selectedTurret = -1;
         playerWon = false;
         playEraMusic(0);
     }
@@ -184,6 +190,9 @@ public class GameScreen extends ScalableGameScreen {
             }
             return; // tijdens de pauze kun je niks kopen
         }
+
+        // Muis: eigen turret aanklikken en verkopen
+        handleTurretClick(clicked, mouseX, mouseY);
 
         // Toetsenbord: 1 t/m 7
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_1)) buyUnit(player, 0);
@@ -338,7 +347,66 @@ public class GameScreen extends ScalableGameScreen {
             team.gold -= type.cost;
         }
         team.turrets[slot] = new Turret(type, team.era, team.turretSlotX(slot), team.turretSlotY(slot));
+        team.turrets[slot].paid = isFree(team) ? 0 : type.cost;
+        if (team.isPlayer && slot == selectedTurret) {
+            selectedTurret = -1;
+        }
         return true;
+    }
+
+    /** Hoeveel goud je terugkrijgt als je deze turret verkoopt. */
+    private static int sellValue(Turret t) {
+        return Math.round(t.paid * SELL_REFUND);
+    }
+
+    /** Verkoopt de turret op deze plek: de plek wordt weer leeg en je krijgt de helft van de prijs terug. */
+    public int sellTurret(Team team, int slot) {
+        Turret t = team.turrets[slot];
+        if (t == null) {
+            return 0;
+        }
+        int refund = sellValue(t);
+        team.gold += refund;
+        team.turrets[slot] = null;
+        if (team.isPlayer) {
+            floatingTexts.add(new FloatingText(t.x + 40, t.y + 70, refund > 0 ? "+" + refund + " goud" : "Verkocht", "gold"));
+        }
+        return refund;
+    }
+
+    /** Linksonder van de verkoopknop boven een turret. */
+    private static float sellBtnX(Turret t) {
+        return Math.max(8, t.x - SELL_BTN_W / 2);
+    }
+
+    private static float sellBtnY(Turret t) {
+        return t.y + 62;
+    }
+
+    /**
+     * Klik op je eigen turret: hij wordt geselecteerd en er komt een verkoopknop boven.
+     * Klik op de verkoopknop om te verkopen, of ergens anders om te annuleren.
+     */
+    private void handleTurretClick(boolean clicked, float mx, float my) {
+        if (!clicked) {
+            return;
+        }
+        if (selectedTurret >= 0 && player.turrets[selectedTurret] != null) {
+            Turret t = player.turrets[selectedTurret];
+            if (GameApp.pointInRect(mx, my, sellBtnX(t), sellBtnY(t), SELL_BTN_W, SELL_BTN_H)) {
+                sellTurret(player, selectedTurret);
+                selectedTurret = -1;
+                return;
+            }
+        }
+        for (int i = 0; i < player.turretSlots; i++) {
+            Turret t = player.turrets[i];
+            if (t != null && GameApp.pointInRect(mx, my, t.x - 36, t.y - 20, 72, 78)) {
+                selectedTurret = (selectedTurret == i) ? -1 : i;
+                return;
+            }
+        }
+        selectedTurret = -1;
     }
 
     /** Schip upgraden: geeft een extra plek voor een turret. */
@@ -1228,6 +1296,21 @@ public class GameScreen extends ScalableGameScreen {
         if (sandbox()) {
             drawSandboxShapes();
         }
+        Turret sel = selectedTurretOrNull();
+        if (sel != null) {
+            float x = sellBtnX(sel), y = sellBtnY(sel);
+            GameApp.drawRect(sel.x - 2, sel.y + 46, 4, y - sel.y - 46, "outline"); // lijntje naar de turret
+            GameApp.drawRoundedRect(x, y, SELL_BTN_W, SELL_BTN_H, 11, "outline");
+            GameApp.drawRoundedRect(x + 3, y + 3, SELL_BTN_W - 6, SELL_BTN_H - 6, 9, "button-gold");
+        }
+    }
+
+    /** De aangeklikte turret van de speler, of null. */
+    private Turret selectedTurretOrNull() {
+        if (selectedTurret < 0 || selectedTurret >= player.turretSlots || gameOver || paused) {
+            return null;
+        }
+        return player.turrets[selectedTurret];
     }
 
     /** De knoppen van het sandbox-paneel. */
@@ -1295,6 +1378,13 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.drawTextCentered("small", xpText, 640, 590, "text-dark");
         if (sandbox()) {
             drawSandboxText();
+        }
+        Turret sel = selectedTurretOrNull();
+        if (sel != null) {
+            float cx = sellBtnX(sel) + SELL_BTN_W / 2, y = sellBtnY(sel);
+            int value = sellValue(sel);
+            drawFitted("Verkopen", cx, y + SELL_BTN_H - 13, SELL_BTN_W - 14, "text-dark", "tiny", "micro");
+            drawFitted(value > 0 ? "+" + value + " goud" : "gratis", cx, y + 12, SELL_BTN_W - 14, "text-dark", "small", "tiny", "micro");
         }
 
         // Knoppen
