@@ -77,6 +77,10 @@ public final class TextureArt {
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
+        for (String name : new String[]{"satellite", "laserbeam", "laserglow"}) {
+            GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
+            GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        }
         for (String name : new String[]{"bigball"}) {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
             GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -263,6 +267,43 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(1, 1, 1, 1 - f * f);
         GameApp.getSpriteBatch().draw(boom, t.x - s / 2, Drawing.WATER_Y - h * 0.3f, s, h);
         GameApp.getSpriteBatch().setColor(Color.WHITE);
+    }
+
+    /** Orbitale Laser: satelliet, laserstraal en gloed op het water. */
+    public static void laser(AbilityLaser l, float time) {
+        var batch = GameApp.getSpriteBatch();
+        float t = l.time;
+        float end = AbilityLaser.CHARGE_TIME + AbilityLaser.SWEEP_TIME;
+        float alpha = t < end ? 1 : Math.max(0, 1 - (t - end) / AbilityLaser.FADE_TIME);
+        // satelliet vliegt van boven het scherm naar binnen
+        float fly = Math.min(1, t / AbilityLaser.CHARGE_TIME);
+        float satY = AbilityLaser.SATELLITE_Y + (1 - fly) * (1 - fly) * 200 + (float) Math.sin(time * 3) * 3;
+        float x = l.beamX();
+        Texture sat = GameApp.getTexture("navy-satellite");
+        float sw = 120, sh = sw * sat.getHeight() / sat.getWidth();
+        float lensY = satY + sh * 0.18f;
+
+        // laserstraal: tijdens het opladen dun en flikkerend, daarna breed
+        Texture beam = GameApp.getTexture("navy-laserbeam");
+        float width;
+        if (l.sweep() < 0) width = 6 + 4 * (float) Math.abs(Math.sin(time * 40)) ;
+        else width = AbilityLaser.BEAM_WIDTH + 5 * (float) Math.sin(time * 30);
+        float beamBottom = Drawing.WATER_Y - 6;
+        batch.setColor(1, 1, 1, alpha * (l.sweep() < 0 ? 0.6f : 1));
+        batch.draw(beam, x - width / 2, beamBottom, width, lensY - beamBottom);
+
+        // gloed waar de straal het water raakt
+        if (l.sweep() >= 0) {
+            Texture glow = GameApp.getTexture("navy-laserglow");
+            float gs = 90 + 12 * (float) Math.sin(time * 25);
+            batch.draw(glow, x - gs / 2, beamBottom - gs * 0.3f, gs, gs * 0.6f);
+        }
+
+        // satelliet (rood getint voor de vijand)
+        if (l.owner.isPlayer) batch.setColor(1, 1, 1, alpha);
+        else batch.setColor(1f, .72f, .72f, alpha);
+        batch.draw(sat, x - sw / 2, satY, sw, sh);
+        batch.setColor(Color.WHITE);
     }
 
     /** Thors Hamer: draaiende hamer met een blauw spoor van bliksem erachter. */

@@ -51,6 +51,7 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<AbilityHammer> hammers = new ArrayList<>();
     private final ArrayList<AbilityCannon> cannons = new ArrayList<>();
     private final ArrayList<AbilityTorpedo> torpedoes = new ArrayList<>();
+    private final ArrayList<AbilityLaser> lasers = new ArrayList<>();
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
@@ -110,6 +111,7 @@ public class GameScreen extends ScalableGameScreen {
         hammers.clear();
         cannons.clear();
         torpedoes.clear();
+        lasers.clear();
         sinking.clear();
         fallers.clear();
         time = 0;
@@ -330,6 +332,15 @@ public class GameScreen extends ScalableGameScreen {
             return true;
         }
 
+        if (team.era == 4) {
+            // Toekomsttijd: een satelliet veegt met een laserstraal van ons schip naar de vijand
+            lasers.add(new AbilityLaser(team, team.baseFrontX() + team.dir * 20, other.baseFrontX() - team.dir * 20));
+            if (team.isPlayer) {
+                floatingTexts.add(new FloatingText(640, 520, era.abilityName + "!", "cream"));
+            }
+            return true;
+        }
+
         // Andere tijdperken: een regen van projectielen uit de lucht
         float minX = Math.min(team.baseFrontX(), other.baseFrontX()) + 20;
         float maxX = Math.max(team.baseFrontX(), other.baseFrontX()) - 20;
@@ -403,6 +414,7 @@ public class GameScreen extends ScalableGameScreen {
         updateHammers(dt);
         updateCannons(dt);
         updateTorpedoes(dt);
+        updateLasers(dt);
         updateFallers(dt);
         updateFloatingTexts(dt);
 
@@ -719,6 +731,30 @@ public class GameScreen extends ScalableGameScreen {
         torpedoes.removeIf(t -> t.done);
     }
 
+    /** Orbitale Laser: de straal veegt over het water en raakt elke vijand een keer. */
+    private void updateLasers(float dt) {
+        for (AbilityLaser l : lasers) {
+            l.time += dt;
+            if (l.firing()) {
+                Team other = (l.owner == player) ? enemy : player;
+                float bx = l.beamX();
+                for (Unit u : other.units) {
+                    if (u.isAlive() && !l.hit.contains(u) && Math.abs(u.x - bx) <= u.halfWidth() + AbilityLaser.BEAM_WIDTH / 2) {
+                        l.hit.add(u);
+                        damageUnit(u, AbilityLaser.DAMAGE, l.owner);
+                        if (l.owner.isPlayer) {
+                            floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(AbilityLaser.DAMAGE), "cream"));
+                        }
+                    }
+                }
+            }
+            if (l.time > AbilityLaser.CHARGE_TIME + AbilityLaser.SWEEP_TIME + AbilityLaser.FADE_TIME) {
+                l.done = true;
+            }
+        }
+        lasers.removeIf(l -> l.done);
+    }
+
     private void updateRafts(float dt) {
         for (AbilityRaft raft : rafts) {
             Team other = (raft.owner == player) ? enemy : player;
@@ -981,6 +1017,7 @@ public class GameScreen extends ScalableGameScreen {
         for(AbilityHammer h:hammers) TextureArt.hammer(h);
         for(AbilityCannon c:cannons) TextureArt.bigCannon(c, time);
         for(AbilityTorpedo t:torpedoes) TextureArt.torpedo(t);
+        for(AbilityLaser l:lasers) TextureArt.laser(l, time);
         for(float[] hit:impacts) TextureArt.impact(hit);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
