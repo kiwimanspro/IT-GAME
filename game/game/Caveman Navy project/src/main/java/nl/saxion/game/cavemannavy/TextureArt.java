@@ -220,21 +220,11 @@ public final class TextureArt {
         float ripple = (float)Math.sin(time * 1.7f) * 2;
         GameApp.getSpriteBatch().draw(islandReflections[era], 490 - ripple, 299, 320 + ripple * 2, 34);
     }
-    /** De Holbewoner zonder zijn vlotje en vlag (caveman.png): voor de holbewoners van het Overvol Vlotje. */
-    private static TextureRegion caveman;
-    private static TextureRegion caveman() {
-        if (caveman == null) {
-            GameApp.addTexture("navy-caveman", "textures/navy/caveman.png");
-            Texture tex = GameApp.getTexture("navy-caveman");
-            tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            caveman = new TextureRegion(tex);
-        }
-        return caveman;
-    }
-
     /** Holbewoner die van het vlotje valt (met armen en benen zwaaiend). */
     public static void faller(Faller f,float time) {
-        if(!f.splashed) pose(caveman(),f.x,f.y,26,f.isPlayer,(float)Math.sin(time*14)*28,1);
+        // wisselt snel tussen twee standen van de dansende holbewoner: armen en benen zwaaien
+        TextureRegion frame = dancers[0][((int) (time * 10)) % 2 == 0 ? 0 : 2];
+        if(!f.splashed) pose(frame,f.x,f.y,26,f.isPlayer,(float)Math.sin(time*14)*28,1);
     }
 
     /**
@@ -245,6 +235,8 @@ public final class TextureArt {
         float y = Drawing.RAFT_Y - 2 + (float) Math.sin(time * 4 + sw.bob) * 2;
         float angle = (float) Math.sin(time * 5 + sw.bob) * 5; // rustig zwemmen
         float shift = 0;
+        // Zwemmen: wisselen tussen armen opzij (stand 1) en armen laag (stand 3), zoals watertrappelen
+        TextureRegion frame = dancers[0][Math.sin(time * 4 + sw.bob) > 0 ? 1 : 3];
         if (sw.attacking) {
             float since = Swimmer.ATTACK_INTERVAL - sw.attackTimer;              // tijd sinds de laatste klap
             float hit = since >= 0 && since < .25f ? (float) Math.sin(since / .25f * Math.PI) : 0;
@@ -252,9 +244,12 @@ public final class TextureArt {
             angle = 14 * windup - 30 * hit;   // naar achteren leunen, dan naar voren slaan
             shift = -3 * windup + 7 * hit;    // en een stukje naar de vijand toe
             y += 2 * windup - 2 * hit;
+            // aanloop: armen omhoog (stand 2); klap: armen naar voren (stand 1)
+            if (windup > 0) frame = dancers[0][2];
+            else if (hit > 0) frame = dancers[0][1];
         }
-        // hoofd, armen en knots boven water (80%), onderlichaam onder water maar goed zichtbaar
-        swim(caveman(), sw.x + (player ? shift : -shift), y, 30, player, 1f, .80f, angle, .75f);
+        // hele holbewoner: hoofd en armen boven water (70%), benen onder water maar goed zichtbaar
+        swim(frame, sw.x + (player ? shift : -shift), y, 32, player, 1f, .70f, angle, .75f);
     }
     public static void dancerShadows(int era) {
         float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;
