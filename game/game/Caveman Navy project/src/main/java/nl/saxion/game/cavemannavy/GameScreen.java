@@ -319,7 +319,7 @@ public class GameScreen extends ScalableGameScreen {
         if (team.era == 3) {
             // Onderzeeertijd: drie torpedo's door het water naar de vijand
             float startX = team.baseFrontX() - team.dir * 20;
-            float[] depth = {Drawing.WATER_Y - 6, Drawing.WATER_Y - 16, Drawing.WATER_Y - 10};
+            float[] depth = {Drawing.WATER_Y - 2, Drawing.WATER_Y - 5, Drawing.WATER_Y - 3}; // waterlijn per torpedo
             for (int i = 0; i < AbilityTorpedo.COUNT; i++) {
                 torpedoes.add(new AbilityTorpedo(startX, depth[i % depth.length], team.dir, team,
                         i * AbilityTorpedo.DELAY_BETWEEN));

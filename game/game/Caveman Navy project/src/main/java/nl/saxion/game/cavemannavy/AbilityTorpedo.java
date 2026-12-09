@@ -16,7 +16,7 @@ public class AbilityTorpedo {
     public static final float EXPLOSION_TIME = 0.6f;
 
     public float x;
-    public final float y;          // hoogte in het water
+    public final float y;          // waterlijn: de torpedo ligt half onder water
     public final int dir;
     public final Team owner;
     public float delay;            // wacht nog even voordat hij vertrekt

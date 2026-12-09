@@ -253,7 +253,8 @@ public final class TextureArt {
         if (!t.exploded) {
             TextureRegion r = attacks[3][1];
             float w = 64, h = w * r.getRegionHeight() / r.getRegionWidth();
-            sprite(r, t.x - t.dir * w * 0.3f, t.y - h / 2, w, t.owner.isPlayer);
+            // half onder water: t.y is de waterlijn, de onderste helft is blauwig en doorschijnend
+            submerged(r, t.x - t.dir * w * 0.3f, t.y, w, t.owner.isPlayer, 0.5f);
             return;
         }
         TextureRegion boom = attacks[3][2];
