@@ -774,10 +774,9 @@ public class GameScreen extends ScalableGameScreen {
     /** Torpedosalvo: torpedo's varen naar de vijand en ontploffen bij de eerste die ze raken. */
     private void updateTorpedoes(float dt) {
         for (AbilityTorpedo t : torpedoes) {
-            t.updateBubbles(dt, !t.exploded && t.delay <= 0);
             if (t.exploded) {
                 t.explosionTime += dt;
-                if (t.explosionTime > AbilityTorpedo.EXPLOSION_TIME && t.bubbles.isEmpty()) t.done = true;
+                if (t.explosionTime > AbilityTorpedo.EXPLOSION_TIME) t.done = true;
                 continue;
             }
             if (t.delay > 0) {

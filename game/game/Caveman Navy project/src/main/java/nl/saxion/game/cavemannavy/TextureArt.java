@@ -77,8 +77,8 @@ public final class TextureArt {
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
-        GameApp.addTexture("navy-bubble", "textures/navy/bubble.png");
-        GameApp.getTexture("navy-bubble").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        GameApp.addTexture("navy-torpedo", "textures/navy/torpedo.png");
+        GameApp.getTexture("navy-torpedo").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (String name : new String[]{"satellite", "laserbeam", "laserglow"}) {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
             GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -260,17 +260,8 @@ public final class TextureArt {
     /** Torpedosalvo: de torpedo met bellenspoor, en daarna de onderwater-explosie (art van de game zelf). */
     public static void torpedo(AbilityTorpedo t) {
         if (t.delay > 0) return;
-        // bewegende bubbels achter de torpedo
-        Texture bubble = GameApp.getTexture("navy-bubble");
-        for (float[] b : t.bubbles) {
-            float life = b[2] / AbilityTorpedo.BUBBLE_LIFE;
-            float s = b[3] * (0.6f + 0.6f * life);
-            GameApp.getSpriteBatch().setColor(1, 1, 1, 1 - life);
-            GameApp.getSpriteBatch().draw(bubble, b[0] - s / 2, b[1] - s / 2, s, s);
-        }
-        GameApp.getSpriteBatch().setColor(Color.WHITE);
         if (!t.exploded) {
-            TextureRegion r = attacks[3][1];
+            TextureRegion r = new TextureRegion(GameApp.getTexture("navy-torpedo")); // torpedo met alleen een waterspoor
             float w = AbilityTorpedo.WIDTH, h = w * r.getRegionHeight() / r.getRegionWidth();
             // half onder water: t.y is de waterlijn, de onderste helft is blauwig en doorschijnend
             submerged(r, t.x - t.dir * w * 0.3f, t.y, w, t.owner.isPlayer, 0.5f);
