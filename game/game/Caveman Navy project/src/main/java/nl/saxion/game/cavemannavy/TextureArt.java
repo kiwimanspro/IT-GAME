@@ -239,7 +239,7 @@ public final class TextureArt {
             float bx = muzzleX + (c.targetX - muzzleX) * f;
             float by = muzzleY + (Drawing.WATER_Y + 12 - muzzleY) * f + AbilityCannon.ARC_HEIGHT * 4 * f * (1 - f);
             Texture ball = GameApp.getTexture("navy-bigball");
-            float bw = 26, bh = bw * ball.getHeight() / ball.getWidth();
+            float bw = 78, bh = bw * ball.getHeight() / ball.getWidth(); // grootte van de kanonskogel (3x zo groot als eerst)
             batch.draw(ball, bx - bw / 2, by - bh / 2, bw / 2, bh / 2, bw, bh, 1, 1, -c.dir * f * 360,
                     0, 0, ball.getWidth(), ball.getHeight(), false, false);
         }
