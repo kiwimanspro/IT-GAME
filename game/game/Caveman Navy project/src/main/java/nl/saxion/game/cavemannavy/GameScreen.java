@@ -718,6 +718,7 @@ public class GameScreen extends ScalableGameScreen {
 
             if (!h.returning && h.dir * (h.x - h.turnX) >= 0) {
                 h.returning = true;
+                h.hit.clear(); // op de terugweg kan hij elke vijand nog een keer raken
             } else if (h.returning && h.dir * (h.x - h.startX) <= 0) {
                 h.done = true;
             }
@@ -773,9 +774,10 @@ public class GameScreen extends ScalableGameScreen {
     /** Torpedosalvo: torpedo's varen naar de vijand en ontploffen bij de eerste die ze raken. */
     private void updateTorpedoes(float dt) {
         for (AbilityTorpedo t : torpedoes) {
+            t.updateBubbles(dt, !t.exploded && t.delay <= 0);
             if (t.exploded) {
                 t.explosionTime += dt;
-                if (t.explosionTime > AbilityTorpedo.EXPLOSION_TIME) t.done = true;
+                if (t.explosionTime > AbilityTorpedo.EXPLOSION_TIME && t.bubbles.isEmpty()) t.done = true;
                 continue;
             }
             if (t.delay > 0) {

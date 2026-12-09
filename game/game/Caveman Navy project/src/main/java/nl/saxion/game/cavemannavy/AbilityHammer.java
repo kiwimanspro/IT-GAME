@@ -5,7 +5,7 @@ import java.util.HashSet;
 /**
  * Special ability van de Vikingtijd: Thors Hamer.
  * De hamer vliegt draaiend over het water naar de vijand en komt daarna als een boemerang terug.
- * Elke vijand wordt per worp maar een keer geraakt. De eerste klap is het hardst
+ * Elke vijand wordt heen een keer en terug een keer geraakt. De eerste klap is het hardst
  * (genoeg om een Berserker te doden), en elke volgende vijand krijgt minder schade.
  */
 public class AbilityHammer {
