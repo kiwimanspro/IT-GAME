@@ -718,6 +718,7 @@ public class GameScreen extends ScalableGameScreen {
 
             if (!h.returning && h.dir * (h.x - h.turnX) >= 0) {
                 h.returning = true;
+                h.hit.clear(); // op de terugweg kan hij elke vijand nog een keer raken
             } else if (h.returning && h.dir * (h.x - h.startX) <= 0) {
                 h.done = true;
             }
