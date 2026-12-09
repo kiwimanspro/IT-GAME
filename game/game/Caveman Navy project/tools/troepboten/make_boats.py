@@ -272,7 +272,90 @@ def sloop(cv, kind, top, bottom, W):
     cv.line([(tx - 4, gun(tx) - 4), (tx + 9, gun(tx) - 4)], hexc('#e0b44e'), 2.5)
 
 
-DRAW = {0: stone_raft, 1: longship, 2: sloop}
+# ---------------------------------------------------------------- PIRATEN: sloep zoals het piratenschip
+# Stukken uit het piratenschip zelf (era2.png, laatste plaatje), als deel van breedte/hoogte.
+def _base_ship():
+    sheet = Image.open(f'{dst}/era2.png').convert('RGBA')
+    im = sheet.crop((1540, 0, 2172, sheet.height))
+    a = im.split()[3].point(lambda v: 255 if v > 90 else 0)
+    return im.crop(a.getbbox())
+BASE = _base_ship()
+def _piece(x0, y0, x1, y1):
+    w, h = BASE.size
+    return BASE.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
+PLANKS = _piece(.645, .80, .715, .845)      # oranjebruine planken
+BANNER = _piece(.715, .725, .79, .835)      # blauw vaandel met gouden knopen
+PORT = _piece(.245, .775, .355, .875)       # geschutpoort met kanon
+FIGURE = _piece(.84, .555, .99, .80)        # bot met schedel op de boeg
+RAIL_L, RAIL_M, RAIL_D = (251, 225, 120, 255), (214, 134, 50, 255), (150, 82, 30, 255)
+HULL_BLUE = (85, 73, 94, 255)
+
+
+def _stamp(cv, im, x, y, h):
+    """Plak een stuk van het schip met hoogte h (in bootpixels), linksboven op (x, y)."""
+    w = h * im.width / im.height
+    cv.img.alpha_composite(im.resize((max(1, int(w * S)), max(1, int(h * S))), Image.LANCZOS), (int(x * S), int(y * S)))
+    return w
+
+
+def pirate_sloop(cv, kind, top, bottom, W):
+    d = bottom - top
+    xs, xe = W * .06, W * .90
+    gun = lambda x: top - d * .16 * ((x - xs) / (xe - xs)) ** 3 - d * .05 * (1 - (x - xs) / (xe - xs)) ** 4
+    gunline = [(xs + (xe - xs) * i / 40, gun(xs + (xe - xs) * i / 40)) for i in range(41)]
+    bow = bez((xe, gun(xe)), (xe + W * .06, gun(xe) + d * .2), (xe - W * .02, bottom - d * .1), (W * .62, bottom), 30)
+    keel = bez((W * .62, bottom), (W * .4, bottom + d * .02), (xs + W * .05, bottom - d * .05), (xs + W * .02, top + d * .5), 30)
+    transom = [(xs, gun(xs) + d * .1)]
+    hull = gunline + bow[1:] + keel[1:] + transom
+    mask = cv.mask(hull)
+    # 1. planken van het piratenschip, herhaald over de romp
+    ph = d * .30
+    tile = PLANKS.resize((max(1, int(ph * PLANKS.width / PLANKS.height * S)), max(1, int(ph * S))), Image.LANCZOS)
+    lay = cv.layer()
+    for yy in range(int((top - d * .3) * S), int((bottom + 4) * S), tile.height):
+        off = (yy // tile.height % 2) * tile.width // 2
+        for xx in range(-tile.width, int(W * S) + tile.width, tile.width):
+            lay.alpha_composite(tile, (xx + off, yy))
+    cv.paste(lay, mask)
+    # 2. donkerblauwe onderkant en de oranje lijst (zoals onderaan het schip)
+    lay = cv.layer()
+    cv.line([(x, y + (bottom - y) * .86) for x, y in gunline], HULL_BLUE, d * .26, layer=lay)
+    wale = [(x, y + (bottom - y) * .62) for x, y in gunline]
+    cv.line(wale, OUT, d * .15, layer=lay)
+    cv.line(wale, RAIL_M, d * .10, layer=lay)
+    cv.line([(x, y - d * .025) for x, y in wale], RAIL_L, 2.4, layer=lay)
+    cv.line([(x, y + (bottom - y) * .99) for x, y in gunline], (15, 5, 0, 150), d * .10, layer=lay)
+    cv.paste(lay, mask)
+    # 3. ijzeren banden met klinknagels op het onderste deel
+    for fx in (.24, .74):
+        x = W * fx
+        lay = cv.layer()
+        y0 = gun(x) + (bottom - gun(x)) * .62
+        cv.line([(x, y0), (x, bottom + 6)], hexc('#55595c'), 12, layer=lay)
+        cv.line([(x - 3, y0), (x - 3, bottom + 6)], hexc('#b9bfc2'), 2.5, layer=lay)
+        cv.paste(lay, mask)
+        cv.rivet(x, y0 + (bottom - y0) * .45, 3)
+    # 4. geschutpoort (kanonsloep) of blauw vaandel (andere troepen), zoals op het schip
+    if kind == 2:
+        _stamp(cv, PORT, W * .30, gun(W * .36) + d * .12, d * .40)
+        _stamp(cv, PORT, W * .52, gun(W * .58) + d * .12, d * .40)
+    cv.line(hull + [hull[0]], OUT, 5)
+    # 5. dikke oranje reling, net als de rand van het schip
+    cv.line(gunline, OUT, 15)
+    cv.line(gunline, RAIL_M, 9)
+    cv.line([(x, y - 2.5) for x, y in gunline], RAIL_L, 2.8)
+    cv.line([(x, y + 3) for x, y in gunline], RAIL_D, 2)
+    bx = W * (.50 if kind != 2 else .18)
+    _stamp(cv, BANNER, bx, gun(bx) - d * .06, d * .58)
+    # 6. achterspiegel en het bot met schedel op de boeg
+    tx = xs
+    cv.poly([(tx - 6, gun(tx) - 8), (tx + 8, gun(tx) - 8), (tx + 12, gun(tx) + d * .55), (tx - 2, gun(tx) + d * .5)], RAIL_D, OUT, 4)
+    cv.line([(tx - 4, gun(tx) - 4), (tx + 9, gun(tx) - 4)], RAIL_L, 2.5)
+    fh = d * .78
+    _stamp(cv, FIGURE, xe - fh * .25, gun(xe) - fh * .55, fh)
+
+
+DRAW = {0: stone_raft, 1: longship, 2: pirate_sloop}
 
 meta = {}
 for (e, k), sp in SPEC.items():
