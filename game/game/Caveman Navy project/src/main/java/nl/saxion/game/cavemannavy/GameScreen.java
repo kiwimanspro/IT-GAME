@@ -741,9 +741,10 @@ public class GameScreen extends ScalableGameScreen {
                 for (Unit u : other.units) {
                     if (u.isAlive() && !l.hit.contains(u) && Math.abs(u.x - bx) <= u.halfWidth() + AbilityLaser.BEAM_WIDTH / 2) {
                         l.hit.add(u);
-                        damageUnit(u, AbilityLaser.DAMAGE, l.owner);
+                        float damage = u.type.maxHp * AbilityLaser.DAMAGE_FRACTION; // volle hp -> half hp
+                        damageUnit(u, damage, l.owner);
                         if (l.owner.isPlayer) {
-                            floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(AbilityLaser.DAMAGE), "cream"));
+                            floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(damage), "cream"));
                         }
                     }
                 }

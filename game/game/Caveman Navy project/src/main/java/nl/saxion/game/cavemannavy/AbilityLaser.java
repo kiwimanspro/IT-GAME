@@ -8,7 +8,8 @@ import java.util.HashSet;
  * De straal veegt van het eigen schip naar de vijand en raakt elke vijand een keer.
  */
 public class AbilityLaser {
-    public static final float DAMAGE = 1000;        // schade per vijand die de straal raakt
+    public static final float DAMAGE_FRACTION = 0.5f; // de straal haalt de helft van de max hp van elke vijand eraf
+    public static final float DAMAGE = 1000;          // alleen voor de knop/het overzicht; de echte schade staat hierboven
     public static final float CHARGE_TIME = 0.6f;   // satelliet vliegt in en laadt op
     public static final float SWEEP_TIME = 2.4f;    // zo lang veegt de straal over het water
     public static final float FADE_TIME = 0.4f;     // satelliet en straal verdwijnen
