@@ -77,10 +77,8 @@ public final class TextureArt {
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
-        GameApp.addTexture("navy-torpedo", "textures/navy/torpedo.png");
-        GameApp.addTexture("navy-torpedotrail", "textures/navy/torpedotrail.png");
-        GameApp.getTexture("navy-torpedotrail").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        GameApp.getTexture("navy-torpedo").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        GameApp.addTexture("navy-bubble", "textures/navy/bubble.png");
+        GameApp.getTexture("navy-bubble").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (String name : new String[]{"satellite", "laserbeam", "laserglow"}) {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
             GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -260,35 +258,19 @@ public final class TextureArt {
     }
 
     /** Torpedosalvo: de torpedo met bellenspoor, en daarna de onderwater-explosie (art van de game zelf). */
-    // Het spoor komt uit hetzelfde plaatje als de torpedo: torpedo is 384 px breed, spoor 300 px,
-    // en het spoor loopt 21 px door onder de achterkant van de torpedo.
-    private static final float TORPEDO_PX = 384, TRAIL_OVERLAP_PX = 21, TRAIL_BOTTOM_PX = 2;
-
-    /** Een stukje spoor (bubbels + waterstroom) achter de achterkant van de torpedo. */
-    private static void torpedoTrail(float backX, float waterY, int dir, float alpha, float grow, float rise) {
-        Texture tex = GameApp.getTexture("navy-torpedotrail");
-        float k = AbilityTorpedo.WIDTH / TORPEDO_PX;
-        float tw = tex.getWidth() * k * grow, th = tex.getHeight() * k * grow;
-        float torpedoH = AbilityTorpedo.WIDTH * GameApp.getTexture("navy-torpedo").getHeight() / TORPEDO_PX;
-        float bottom = waterY - torpedoH * 0.5f - TRAIL_BOTTOM_PX * k + rise - (grow - 1) * th * 0.3f;
-        float front = backX + dir * TRAIL_OVERLAP_PX * k;      // kant tegen de torpedo aan
-        float x0 = dir > 0 ? front - tw : front;
-        GameApp.getSpriteBatch().setColor(1, 1, 1, alpha);
-        GameApp.getSpriteBatch().draw(tex, x0, bottom, tw, th, 0, 0, tex.getWidth(), tex.getHeight(), dir < 0, false);
-        GameApp.getSpriteBatch().setColor(Color.WHITE);
-    }
-
     public static void torpedo(AbilityTorpedo t) {
         if (t.delay > 0) return;
-        // achtergelaten spoor: blijft liggen, wordt groter, stijgt iets op en vervaagt langzaam
-        for (float[] p : t.trail) {
-            float f = p[2] / AbilityTorpedo.TRAIL_LIFE;
-            torpedoTrail(p[0], p[1], t.dir, 0.75f * (1 - f), 1 + 0.35f * f, 10 * f);
+        // bewegende bubbels achter de torpedo
+        Texture bubble = GameApp.getTexture("navy-bubble");
+        for (float[] b : t.bubbles) {
+            float life = b[2] / AbilityTorpedo.BUBBLE_LIFE;
+            float s = b[3] * (0.6f + 0.6f * life);
+            GameApp.getSpriteBatch().setColor(1, 1, 1, 1 - life);
+            GameApp.getSpriteBatch().draw(bubble, b[0] - s / 2, b[1] - s / 2, s, s);
         }
-        // spoor vlak achter de torpedo
-        if (!t.exploded) torpedoTrail(t.backX(), t.y, t.dir, 1, 1, 0);
+        GameApp.getSpriteBatch().setColor(Color.WHITE);
         if (!t.exploded) {
-            TextureRegion r = new TextureRegion(GameApp.getTexture("navy-torpedo")); // alleen de torpedo, geen spoor
+            TextureRegion r = attacks[3][1];
             float w = AbilityTorpedo.WIDTH, h = w * r.getRegionHeight() / r.getRegionWidth();
             // half onder water: t.y is de waterlijn, de onderste helft is blauwig en doorschijnend
             submerged(r, t.x - t.dir * w * 0.3f, t.y, w, t.owner.isPlayer, 0.5f);

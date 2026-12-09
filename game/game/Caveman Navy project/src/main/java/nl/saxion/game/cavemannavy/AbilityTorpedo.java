@@ -14,9 +14,9 @@ public class AbilityTorpedo {
     public static final float SPLASH_RADIUS = 60;
     public static final float SPEED = 430;
     public static final float EXPLOSION_TIME = 0.6f;
-    public static final float WIDTH = 58;              // hoe groot de torpedo getekend wordt
-    public static final float TRAIL_INTERVAL = 0.07f;  // zo vaak laat de torpedo een stukje spoor achter
-    public static final float TRAIL_LIFE = 0.9f;       // zo lang doet een stukje spoor erover om te verdwijnen
+    public static final float WIDTH = 100;             // hoe groot de torpedo getekend wordt
+    public static final float BUBBLE_INTERVAL = 0.035f;
+    public static final float BUBBLE_LIFE = 0.7f;
 
     public float x;
     public final float y;          // waterlijn: de torpedo ligt half onder water
@@ -26,24 +26,31 @@ public class AbilityTorpedo {
     public boolean exploded = false;
     public float explosionTime = 0;
     public boolean done = false;
-    public float trailTimer = 0;
-    // achtergelaten stukjes spoor: {x van de achterkant van de torpedo, waterlijn, leeftijd}
-    public final java.util.ArrayList<float[]> trail = new java.util.ArrayList<>();
+    public float bubbleTimer = 0;
+    // bubbels achter de torpedo: {x, y, leeftijd, grootte, wiebel}
+    public final java.util.ArrayList<float[]> bubbles = new java.util.ArrayList<>();
 
-    /** Achterkant van de torpedo (waar het spoor begint). */
-    public float backX() {
-        return x - dir * WIDTH * 0.3f - dir * WIDTH / 2;
+    /** Waar de staart van de torpedo is (daar komen de bubbels vandaan). */
+    public float tailX() {
+        return x - dir * WIDTH * 0.75f;
     }
 
-    /** Laat de stukjes spoor ouder worden en verdwijnen, en laat nieuwe achter zolang de torpedo vaart. */
-    public void updateTrail(float dt, boolean moving) {
-        for (float[] p : trail) p[2] += dt;
-        trail.removeIf(p -> p[2] > TRAIL_LIFE);
+    /** Bubbels laten stijgen, wiebelen en verdwijnen; nieuwe bubbels maken zolang de torpedo vaart. */
+    public void updateBubbles(float dt, boolean moving) {
+        for (float[] b : bubbles) {
+            b[2] += dt;
+            b[1] += 14 * dt;                                     // langzaam omhoog
+            b[0] += (float) Math.sin(b[2] * 12 + b[4]) * 18 * dt; // heen en weer wiebelen
+        }
+        bubbles.removeIf(b -> b[2] > BUBBLE_LIFE);
         if (!moving) return;
-        trailTimer -= dt;
-        if (trailTimer <= 0) {
-            trailTimer = TRAIL_INTERVAL;
-            trail.add(new float[]{backX(), y, 0});
+        bubbleTimer -= dt;
+        while (bubbleTimer <= 0) {
+            bubbleTimer += BUBBLE_INTERVAL;
+            float bx = tailX() - dir * (float) Math.random() * 8;
+            float by = y - 8 + (float) Math.random() * 10;
+            float size = 5 + (float) Math.random() * 7;
+            bubbles.add(new float[]{bx, by, 0, size, (float) (Math.random() * 6.28)});
         }
     }
 
