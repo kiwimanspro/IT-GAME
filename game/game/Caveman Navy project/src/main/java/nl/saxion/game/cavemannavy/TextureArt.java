@@ -78,6 +78,8 @@ public final class TextureArt {
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
         GameApp.addTexture("navy-bubble", "textures/navy/bubble.png");
+        GameApp.addTexture("navy-torpedo", "textures/navy/torpedo.png");
+        GameApp.getTexture("navy-torpedo").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-bubble").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (String name : new String[]{"satellite", "laserbeam", "laserglow"}) {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
@@ -270,7 +272,7 @@ public final class TextureArt {
         }
         GameApp.getSpriteBatch().setColor(Color.WHITE);
         if (!t.exploded) {
-            TextureRegion r = attacks[3][1];
+            TextureRegion r = new TextureRegion(GameApp.getTexture("navy-torpedo")); // alleen de torpedo, geen vaste bubbels
             float w = AbilityTorpedo.WIDTH, h = w * r.getRegionHeight() / r.getRegionWidth();
             // half onder water: t.y is de waterlijn, de onderste helft is blauwig en doorschijnend
             submerged(r, t.x - t.dir * w * 0.3f, t.y, w, t.owner.isPlayer, 0.5f);

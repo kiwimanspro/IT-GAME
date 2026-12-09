@@ -14,7 +14,7 @@ public class AbilityTorpedo {
     public static final float SPLASH_RADIUS = 60;
     public static final float SPEED = 430;
     public static final float EXPLOSION_TIME = 0.6f;
-    public static final float WIDTH = 100;             // hoe groot de torpedo getekend wordt
+    public static final float WIDTH = 54;              // hoe groot de torpedo getekend wordt (zonder spoor)
     public static final float BUBBLE_INTERVAL = 0.035f;
     public static final float BUBBLE_LIFE = 0.7f;
 
@@ -32,7 +32,7 @@ public class AbilityTorpedo {
 
     /** Waar de staart van de torpedo is (daar komen de bubbels vandaan). */
     public float tailX() {
-        return x - dir * WIDTH * 0.75f;
+        return x - dir * WIDTH * 0.8f;
     }
 
     /** Bubbels laten stijgen, wiebelen en verdwijnen; nieuwe bubbels maken zolang de torpedo vaart. */
