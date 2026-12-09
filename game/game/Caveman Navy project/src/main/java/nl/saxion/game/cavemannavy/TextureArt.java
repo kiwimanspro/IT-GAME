@@ -253,7 +253,8 @@ public final class TextureArt {
             shift = -3 * windup + 7 * hit;    // en een stukje naar de vijand toe
             y += 2 * windup - 2 * hit;
         }
-        swim(caveman(), sw.x + (player ? shift : -shift), y, 30, player, 1f, .62f, angle);
+        // hoofd, armen en knots boven water (80%), onderlichaam onder water maar goed zichtbaar
+        swim(caveman(), sw.x + (player ? shift : -shift), y, 30, player, 1f, .80f, angle, .75f);
     }
     public static void dancerShadows(int era) {
         float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;
@@ -596,6 +597,12 @@ public final class TextureArt {
      */
     private static void swim(TextureRegion r, float x, float waterY, float width, boolean player,
                              float bodyPart, float abovePart, float angle) {
+        swim(r, x, waterY, width, player, bodyPart, abovePart, angle, .4f);
+    }
+
+    /** Zoals hierboven, maar met een eigen doorzichtigheid voor het deel onder water. */
+    private static void swim(TextureRegion r, float x, float waterY, float width, boolean player,
+                             float bodyPart, float abovePart, float angle, float underwaterAlpha) {
         float h = width * r.getRegionHeight() / r.getRegionWidth();
         int bodyRows = Math.round(r.getRegionHeight() * bodyPart);
         int aboveRows = Math.round(r.getRegionHeight() * abovePart);
@@ -605,7 +612,7 @@ public final class TextureArt {
         var batch = GameApp.getSpriteBatch();
         float sx = player ? 1 : -1, rot = player ? angle : -angle;
         // Onder water: blauwig en doorzichtig
-        batch.setColor(.35f, .6f, .75f, .4f * tintA);
+        batch.setColor(.35f, .6f, .75f, underwaterAlpha * tintA);
         batch.draw(body, x - width / 2, waterY - (bodyH - topH), width / 2, bodyH - topH, width, bodyH, sx, 1, rot);
         // Boven water: normaal
         setTint(player);
