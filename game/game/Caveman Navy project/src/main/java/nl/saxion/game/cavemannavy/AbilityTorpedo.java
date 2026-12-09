@@ -9,8 +9,8 @@ package nl.saxion.game.cavemannavy;
 public class AbilityTorpedo {
     public static final int COUNT = 3;                 // aantal torpedo's per salvo
     public static final float DELAY_BETWEEN = 0.3f;    // seconden tussen twee torpedo's
-    public static final float DAMAGE = 450;            // schade aan de vijand die geraakt wordt
-    public static final float SPLASH_DAMAGE = 150;     // schade aan vijanden in de buurt
+    public static final float DAMAGE = 600;            // schade aan de vijand die geraakt wordt (Duiker heeft 600 hp)
+    public static final float SPLASH_DAMAGE = 200;     // schade aan vijanden in de buurt
     public static final float SPLASH_RADIUS = 60;
     public static final float SPEED = 430;
     public static final float EXPLOSION_TIME = 0.6f;
