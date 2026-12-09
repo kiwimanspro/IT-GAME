@@ -198,6 +198,42 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
+    // Bootjes onder de troepen: het romp-deel van het plaatje wordt hoger getekend, zodat de bootjes
+    // steviger en zwaarder ogen. HULL_TOP = waar de romp begint (deel van de hoogte, vanaf de bovenkant),
+    // per tijdperk en per troepsoort. De poppetjes zelf blijven even groot en staan op de hogere romp.
+    private static final float[][] HULL_TOP = {
+        {.80f, .80f, .80f}, {.70f, .72f, .68f}, {.72f, .70f, .72f}, {.80f, .62f, .80f}, {.78f, .78f, 0}
+    }; // 0 = niet aanpassen (de onderzeeer van level 5 heeft geen bootje)
+    private static final float HULL_BOTTOM = .985f; // onderste randje (zwarte lijn) niet uitrekken
+    private static final float HULL_STRETCH = 1.55f; // zoveel keer hoger
+    private static final float HULL_WIDEN = 1.12f;   // zoveel keer breder
+
+    /** Tekent een troep met een hogere, stevigere romp. Draait/rekt rond (x, y) net als pose(). */
+    private static void troopPose(int era, int kind, float x, float y, float width, boolean player, float angle, float stretch) {
+        TextureRegion r = sprites[era][kind];
+        float h = width * r.getRegionHeight() / r.getRegionWidth();
+        float top = HULL_TOP[era][kind];
+        if (top == 0) { pose(r, x, y, width, player, angle, stretch); return; }
+        int rh = r.getRegionHeight();
+        int cut1 = Math.round(rh * top), cut2 = Math.round(rh * HULL_BOTTOM);
+        TextureRegion upper = new TextureRegion(r, 0, 0, r.getRegionWidth(), cut1);
+        TextureRegion hull = new TextureRegion(r, 0, cut1, r.getRegionWidth(), cut2 - cut1);
+        TextureRegion keel = new TextureRegion(r, 0, cut2, r.getRegionWidth(), rh - cut2);
+        float keelH = h * (rh - cut2) / rh;
+        float hullH = h * (cut2 - cut1) / rh * HULL_STRETCH;
+        float upperH = h * cut1 / rh;
+        float sx = player ? 1 : -1, rot = player ? angle : -angle;
+        float left = x - width / 2, ox = width / 2;
+        var batch = GameApp.getSpriteBatch();
+        setTint(player);
+        // Van onder naar boven; de oorsprong ligt steeds op (x, y), zodat alles samen draait en veert.
+        float hullW = width * HULL_WIDEN, hullLeft = x - hullW / 2;
+        batch.draw(keel, hullLeft, y, hullW / 2, 0, hullW, keelH, sx, stretch, rot);
+        batch.draw(hull, hullLeft, y + keelH, hullW / 2, -keelH, hullW, hullH + .5f, sx, stretch, rot);
+        batch.draw(upper, left, y + keelH + hullH, ox, -(keelH + hullH), width, upperH, sx, stretch, rot);
+        batch.setColor(Color.WHITE);
+    }
+
     public static void island(int era) { sprite(islands[era],650,333,320,true); }
     public static void islandReflection(int era, float time) {
         float ripple = (float)Math.sin(time * 1.7f) * 2;
@@ -238,7 +274,7 @@ public final class TextureArt {
 
     /** Achterste kielzog en voorste waterlijn worden apart van de sprite getekend. */
     public static void water(Unit u,boolean player,float time,boolean foreground) {
-        float width=u.type.size*1.48f*u.visualScale;
+        float width=u.type.size*1.48f*u.visualScale*HULL_WIDEN; // net zo breed als de (verbrede) romp
         float y=Drawing.WATER_Y-7+bob(u,time), d=player?1:-1;
         var sr=GameApp.getShapeRenderer();
         if(!foreground) {
@@ -579,7 +615,7 @@ public final class TextureArt {
         } else if (u.era == 3 && u.type.kind == UnitType.MELEE) {
             swim(sprites[3][0], u.x, Drawing.WATER_Y - 1 - t * 26, width, player, .70f, Math.max(.05f, .56f - t * .5f), -t * 20);
         } else {
-            pose(sprites[u.era][u.type.kind], u.x, y, width, player, -t * 28, 1);
+            troopPose(u.era, u.type.kind, u.x, y, width, player, -t * 28, 1);
         }
         tintR = tintG = tintB = tintA = 1;
     }
@@ -642,7 +678,7 @@ public final class TextureArt {
             // Duiker: zwemt in het water in plaats van op een vlotje
             swim(sprites[3][0], drawX, Drawing.WATER_Y-1+bob(u,time)+lift, width, player, .70f, .56f, angle);
         } else {
-            pose(sprites[u.era][u.type.kind],drawX,Drawing.WATER_Y-7+bob(u,time)+lift,width,player,angle,stretch);
+            troopPose(u.era,u.type.kind,drawX,Drawing.WATER_Y-7+bob(u,time)+lift,width,player,angle,stretch);
         }
         tintR=tintG=tintB=tintA=1;
         if(u.attacking && since>=0 && since<.22f && u.type.kind!=UnitType.RANGED) {
