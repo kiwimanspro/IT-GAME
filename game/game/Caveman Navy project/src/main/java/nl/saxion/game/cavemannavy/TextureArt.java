@@ -260,7 +260,7 @@ public final class TextureArt {
         if (t.delay > 0) return;
         if (!t.exploded) {
             TextureRegion r = attacks[3][1];
-            float w = 64, h = w * r.getRegionHeight() / r.getRegionWidth();
+            float w = 128, h = w * r.getRegionHeight() / r.getRegionWidth(); // grootte van een torpedo (2x zo groot als eerst)
             // half onder water: t.y is de waterlijn, de onderste helft is blauwig en doorschijnend
             submerged(r, t.x - t.dir * w * 0.3f, t.y, w, t.owner.isPlayer, 0.5f);
             return;
