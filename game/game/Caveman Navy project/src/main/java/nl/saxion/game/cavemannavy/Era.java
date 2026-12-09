@@ -99,7 +99,7 @@ public class Era {
                             new UnitType("Hoveronderzeeer", UnitType.TANK, 950, 2700, 280, 80, 36, 1.6f, 58, "body-sub"),
                     },
                     new TurretType("Lasertoren", 2000, 48, 360, 0.5f, 0),
-                    "Energiegolf", 450, "torpedo",
+                    "Orbitale Laser", AbilityLaser.DAMAGE, "laser",
                     "sky4", "sea4", "seadark4", "raft4", "audio/era3.mp3"),
     };
 }

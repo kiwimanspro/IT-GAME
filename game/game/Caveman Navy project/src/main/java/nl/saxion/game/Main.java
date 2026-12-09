@@ -12,6 +12,6 @@ public class Main {
 
         // Game loop starten en het hoofdmenu tonen.
         // "true" = volledig scherm. Met F11 wissel je tussen volledig scherm en een venster.
-        GameApp.start("Caveman Navy", 1280, 720, 60, true, Boolean.getBoolean("navy.preview") ? "GameScreen" : "MainMenuScreen");
+        GameApp.start("Caveman navy", 1280, 720, 60, true, Boolean.getBoolean("navy.preview") ? "GameScreen" : "MainMenuScreen");
     }
 }
