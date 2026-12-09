@@ -247,6 +247,23 @@ public final class TextureArt {
         }
     }
 
+    /** Torpedosalvo: de torpedo met bellenspoor, en daarna de onderwater-explosie (art van de game zelf). */
+    public static void torpedo(AbilityTorpedo t) {
+        if (t.delay > 0) return;
+        if (!t.exploded) {
+            TextureRegion r = attacks[3][1];
+            float w = 64, h = w * r.getRegionHeight() / r.getRegionWidth();
+            sprite(r, t.x - t.dir * w * 0.3f, t.y - h / 2, w, t.owner.isPlayer);
+            return;
+        }
+        TextureRegion boom = attacks[3][2];
+        float f = t.explosionTime / AbilityTorpedo.EXPLOSION_TIME;
+        float s = 80 + 70 * (float) Math.sqrt(f), h = s * boom.getRegionHeight() / boom.getRegionWidth();
+        GameApp.getSpriteBatch().setColor(1, 1, 1, 1 - f * f);
+        GameApp.getSpriteBatch().draw(boom, t.x - s / 2, Drawing.WATER_Y - h * 0.3f, s, h);
+        GameApp.getSpriteBatch().setColor(Color.WHITE);
+    }
+
     /** Thors Hamer: draaiende hamer met een blauw spoor van bliksem erachter. */
     public static void hammer(AbilityHammer h) {
         Texture tex = GameApp.getTexture("navy-hammer");

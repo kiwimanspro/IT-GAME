@@ -50,6 +50,7 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<AbilityRaft> rafts = new ArrayList<>();
     private final ArrayList<AbilityHammer> hammers = new ArrayList<>();
     private final ArrayList<AbilityCannon> cannons = new ArrayList<>();
+    private final ArrayList<AbilityTorpedo> torpedoes = new ArrayList<>();
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
@@ -108,6 +109,7 @@ public class GameScreen extends ScalableGameScreen {
         rafts.clear();
         hammers.clear();
         cannons.clear();
+        torpedoes.clear();
         sinking.clear();
         fallers.clear();
         time = 0;
@@ -314,6 +316,20 @@ public class GameScreen extends ScalableGameScreen {
             return true;
         }
 
+        if (team.era == 3) {
+            // Onderzeeertijd: drie torpedo's door het water naar de vijand
+            float startX = team.baseFrontX() - team.dir * 20;
+            float[] depth = {Drawing.WATER_Y - 6, Drawing.WATER_Y - 16, Drawing.WATER_Y - 10};
+            for (int i = 0; i < AbilityTorpedo.COUNT; i++) {
+                torpedoes.add(new AbilityTorpedo(startX, depth[i % depth.length], team.dir, team,
+                        i * AbilityTorpedo.DELAY_BETWEEN));
+            }
+            if (team.isPlayer) {
+                floatingTexts.add(new FloatingText(640, 520, era.abilityName + "!", "cream"));
+            }
+            return true;
+        }
+
         // Andere tijdperken: een regen van projectielen uit de lucht
         float minX = Math.min(team.baseFrontX(), other.baseFrontX()) + 20;
         float maxX = Math.max(team.baseFrontX(), other.baseFrontX()) - 20;
@@ -386,6 +402,7 @@ public class GameScreen extends ScalableGameScreen {
         updateRafts(dt);
         updateHammers(dt);
         updateCannons(dt);
+        updateTorpedoes(dt);
         updateFallers(dt);
         updateFloatingTexts(dt);
 
@@ -660,6 +677,48 @@ public class GameScreen extends ScalableGameScreen {
         cannons.removeIf(c -> c.done);
     }
 
+    /** Torpedosalvo: torpedo's varen naar de vijand en ontploffen bij de eerste die ze raken. */
+    private void updateTorpedoes(float dt) {
+        for (AbilityTorpedo t : torpedoes) {
+            if (t.exploded) {
+                t.explosionTime += dt;
+                if (t.explosionTime > AbilityTorpedo.EXPLOSION_TIME) t.done = true;
+                continue;
+            }
+            if (t.delay > 0) {
+                t.delay -= dt;
+                continue;
+            }
+            Team other = (t.owner == player) ? enemy : player;
+            t.x += t.dir * AbilityTorpedo.SPEED * dt;
+
+            Unit target = null;
+            for (Unit u : other.units) {
+                if (u.isAlive() && Math.abs(u.x - t.x) <= u.halfWidth() + 10) {
+                    target = u;
+                    break;
+                }
+            }
+            boolean atShip = t.dir * (other.baseFrontX() - t.x) <= 20; // het schip zelf krijgt geen schade
+            if (target != null || atShip) {
+                t.exploded = true;
+                for (Unit u : other.units) {
+                    if (!u.isAlive()) continue;
+                    float damage = 0;
+                    if (u == target) damage = AbilityTorpedo.DAMAGE;
+                    else if (Math.abs(u.x - t.x) <= AbilityTorpedo.SPLASH_RADIUS + u.halfWidth()) damage = AbilityTorpedo.SPLASH_DAMAGE;
+                    if (damage > 0) {
+                        damageUnit(u, damage, t.owner);
+                        if (t.owner.isPlayer) {
+                            floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(damage), "cream"));
+                        }
+                    }
+                }
+            }
+        }
+        torpedoes.removeIf(t -> t.done);
+    }
+
     private void updateRafts(float dt) {
         for (AbilityRaft raft : rafts) {
             Team other = (raft.owner == player) ? enemy : player;
@@ -921,6 +980,7 @@ public class GameScreen extends ScalableGameScreen {
         for(AbilityShot shot:abilityShots) TextureArt.special(shot);
         for(AbilityHammer h:hammers) TextureArt.hammer(h);
         for(AbilityCannon c:cannons) TextureArt.bigCannon(c, time);
+        for(AbilityTorpedo t:torpedoes) TextureArt.torpedo(t);
         for(float[] hit:impacts) TextureArt.impact(hit);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();

@@ -88,7 +88,7 @@ public class Era {
                             new UnitType("Onderzeeer", UnitType.TANK, 650, 1800, 200, 70, 32, 1.6f, 54, "body-sub"),
                     },
                     new TurretType("Raketlanceerder", 1400, 32, 340, 0.6f, 0),
-                    "Torpedoregen", 350, "torpedo",
+                    "Torpedosalvo", AbilityTorpedo.DAMAGE, "torpedo",
                     "sky3", "sea3", "seadark3", "raft3", "audio/era3.mp3"),
 
             // Voorlopige toekomstera: de boten en balans kunnen later verder worden aangepast.
