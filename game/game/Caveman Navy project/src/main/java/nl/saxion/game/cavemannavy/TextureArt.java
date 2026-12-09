@@ -37,10 +37,10 @@ public final class TextureArt {
     /** De nieuwe troepplaatjes zijn breder dan het poppetje (de boot steekt uit), zodat de poppetjes even groot blijven. */
     private static final float NEW_BOAT_WIDEN = 1.16f;
 
-    /** Tekenbreedte van een troep, inclusief de bredere boot bij de eerste drie tijdperken. */
+    /** Tekenbreedte van een troep, inclusief de bredere boot in de piratentijd. */
     private static float troopWidth(Unit u) {
         float w = u.type.size * 1.48f * u.visualScale;
-        return u.era < 3 && u.type.kind < 3 ? w * NEW_BOAT_WIDEN : w;
+        return u.era == 2 ? w * NEW_BOAT_WIDEN : w;
     }
 
     public static void load() {
@@ -88,9 +88,9 @@ public final class TextureArt {
             turretPost[era].setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             turretPlatform[era].setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         }
-        // Nieuwe, stevigere bootjes onder de troepen van steentijd, vikingtijd en piratentijd.
-        // Deze plaatjes (troopEK.png) vervangen de troepen uit de tijdperkbladen.
-        for (int era = 0; era < 3; era++) for (int kind = 0; kind < 3; kind++) {
+        // Nieuwe, stevigere bootjes onder de troepen van de piratentijd.
+        // Deze plaatjes (troop2K.png) vervangen de piratentroepen uit het tijdperkblad.
+        for (int era = 2; era < 3; era++) for (int kind = 0; kind < 3; kind++) {
             String name = "navy-troop" + era + kind;
             GameApp.addTexture(name, "textures/navy/troop" + era + kind + ".png");
             Texture tex = GameApp.getTexture(name);

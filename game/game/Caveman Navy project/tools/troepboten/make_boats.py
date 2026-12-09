@@ -9,12 +9,6 @@ WIDEN = 1.16
 
 # cut = waar de troep in de boot verdwijnt (deel van hoogte); erase = extra rechthoeken (x0,y0,x1,y1) om weg te halen
 SPEC = {
-    (0, 0): dict(cut=.805, depth=.30, erase=[]),
-    (0, 1): dict(cut=.825, depth=.27, erase=[(.9, 0, 1, .15)]),
-    (0, 2): dict(cut=.805, depth=.28, erase=[]),
-    (1, 0): dict(cut=.66, depth=.40, erase=[(.84, .45, 1, 1), (0, .55, .1, 1)]),
-    (1, 1): dict(cut=.68, depth=.42, erase=[(.72, .40, 1, 1), (0, .52, .11, 1)]),
-    (1, 2): dict(cut=.67, depth=.40, erase=[(.76, .36, 1, 1), (0, .55, .07, 1)]),
     (2, 0): dict(cut=.72, depth=.36, erase=[(.80, .56, 1, 1)]),
     (2, 1): dict(cut=.70, depth=.38, erase=[(.80, .53, 1, 1)]),
     (2, 2): dict(cut=.70, depth=.36, erase=[(.90, .58, 1, 1)]),
