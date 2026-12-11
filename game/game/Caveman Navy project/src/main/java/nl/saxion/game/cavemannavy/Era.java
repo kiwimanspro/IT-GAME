@@ -75,7 +75,7 @@ public class Era {
                     new UnitType[]{
                             new UnitType("Matroos", UnitType.MELEE, 90, 280, 38, 12, 50, 1.0f, 32, "body-blue"),
                             new UnitType("Musketier", UnitType.RANGED, 130, 200, 32, 190, 44, 1.2f, 32, "body-navy"),
-                            new UnitType("Kanonsloep", UnitType.TANK, 300, 800, 90, 60, 30, 1.6f, 48, "body-black"),
+                            new UnitType("Kanonsloep", UnitType.TANK, 300, 650, 90, 60, 30, 1.6f, 48, "body-black"),
                     },
                     new TurretType("Scheepskanon", 600, 42, 375, 1.6f, 45),
                     "Grote Kanon", AbilityCannon.CENTER_DAMAGE, "cannonball",
