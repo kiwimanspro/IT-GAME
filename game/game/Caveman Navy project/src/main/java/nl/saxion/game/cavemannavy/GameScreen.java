@@ -868,11 +868,14 @@ public class GameScreen extends ScalableGameScreen {
             boolean atShip = t.dir * (other.baseFrontX() - t.x) <= 20; // het schip zelf krijgt geen schade
             if (target != null || atShip) {
                 t.exploded = true;
+                // Schade die over is (de torpedo doet meer schade dan het doelwit nog hp heeft)
+                // gaat als splash naar vijanden vlak in de buurt. Voorbeeld: Torpedoboot 450 hp -> 150 splash.
+                float leftover = target != null ? Math.max(0, AbilityTorpedo.DAMAGE - target.hp) : 0;
                 for (Unit u : other.units) {
                     if (!u.isAlive()) continue;
                     float damage = 0;
                     if (u == target) damage = AbilityTorpedo.DAMAGE;
-                    else if (Math.abs(u.x - t.x) <= AbilityTorpedo.SPLASH_RADIUS + u.halfWidth()) damage = AbilityTorpedo.SPLASH_DAMAGE;
+                    else if (leftover > 0 && Math.abs(u.x - t.x) <= AbilityTorpedo.SPLASH_RADIUS + u.halfWidth()) damage = leftover;
                     if (damage > 0) {
                         damageUnit(u, damage, t.owner);
                         if (t.owner.isPlayer) {
