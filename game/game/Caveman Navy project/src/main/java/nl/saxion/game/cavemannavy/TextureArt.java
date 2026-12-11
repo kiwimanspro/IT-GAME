@@ -112,6 +112,13 @@ public final class TextureArt {
         GameApp.addTexture("navy-troop30", "textures/navy/troop30.png");
         GameApp.getTexture("navy-troop30").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         sprites[3][0] = new TextureRegion(GameApp.getTexture("navy-troop30"));
+        // Moderne versies van de Raketboot, de Onderzeeer-troep en de raketturret (geen botten, vlaggen of hout)
+        String[][] modern = {{"troop31", "1"}, {"troop32", "2"}, {"turret3", "3"}};
+        for (String[] m : modern) {
+            GameApp.addTexture("navy-" + m[0], "textures/navy/" + m[0] + ".png");
+            GameApp.getTexture("navy-" + m[0]).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            sprites[3][Integer.parseInt(m[1])] = new TextureRegion(GameApp.getTexture("navy-" + m[0]));
+        }
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
