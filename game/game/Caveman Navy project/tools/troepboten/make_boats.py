@@ -486,7 +486,96 @@ def sloop_v3(cv, kind, top, bottom, W):
         cv.line([(bx - 5, yy), (bx + 7, yy - 3)], hexc('#c79a52'), 3)
 
 
-DRAW = {0: stone_raft, 1: longship, 2: sloop_v3}
+def tied_bone(cv, bx, by, d):
+    """Vastgebonden bot op de boeg."""
+    s_ = d * .16
+    p0, p1 = (bx - s_ * .6, by + s_ * .9), (bx + s_ * 1.1, by - s_ * .9)
+    cv.line([p0, p1], OUT, s_ * .75)
+    cv.line([p0, p1], hexc('#f6ecd2'), s_ * .45)
+    for q in (p0, p1):
+        for o in (-1, 1):
+            cv.ellipse(q[0] + o * s_ * .14, q[1] + o * s_ * .14, s_ * .26, s_ * .26, hexc('#f6ecd2'), OUT, 2.5)
+    for k_ in range(3):
+        yy = by + s_ * .1 + k_ * 3.5 - 5
+        cv.line([(bx - 5, yy), (bx + 7, yy - 3)], hexc('#c79a52'), 3)
+
+
+def mini_ship_v2(cv, kind, top, bottom, W):
+    d = bottom - top
+    """Romp van het piratenschip als basis, maar een eigen bootje: zonder hoge achterkant,
+    met een eigen schuine achtersteven, 2 geschutpoorten, eigen vaandeltje en een vastgebonden bot."""
+    import numpy as np
+    hull = Image.open(f'{dst}/boatfront2.png').convert('RGBA')
+    hull = hull.crop(hull.getbbox())
+    hull = hull.crop((int(hull.width * .36), 0, hull.width, hull.height))   # hoge achterkant + 1 poort eraf
+    hull = hull.crop(hull.getbbox())
+    # resten van de schedel op de boeg weghalen (beige botkleur, rechts)
+    ha = np.array(hull); hr = ha[:, :, :3].astype(int)
+    bone = (hr[:, :, 0] > 190) & (hr[:, :, 1] > 160) & (hr[:, :, 2] > 110) & (np.arange(ha.shape[1])[None, :] > ha.shape[1] * .80)
+    from PIL import ImageFilter as _F
+    bm = Image.fromarray((bone * 255).astype('uint8')).filter(_F.MaxFilter(9))
+    ha[:, :, 3] = np.where(np.array(bm) > 0, 0, ha[:, :, 3])
+    hull = Image.fromarray(ha); hull = hull.crop(hull.getbbox())
+    hh = d * 1.05                                         # past precies in de hoogte van de boot
+    hw = min(W * .96, hh * hull.width / hull.height * 1.15)   # iets breder getrokken: meer een sloep
+    x0 = (W - hw) / 2
+    y0 = top - hh * .05
+    im = hull.resize((int(hw * S), int(hh * S)), Image.LANCZOS)
+    # eigen achtersteven: onderaan schuin naar binnen
+    a = np.array(im)
+    H_, W_ = a.shape[:2]
+    rows = np.arange(H_)[:, None] / H_
+    cols = np.arange(W_)[None, :]
+    edge = (W_ * .16) * rows ** 1.5
+    a[:, :, 3] = np.where(cols < edge, 0, a[:, :, 3])
+    cv.img.alpha_composite(Image.fromarray(a), (int(x0 * S), int(y0 * S)))
+    stern = [(x0 + (hw * .16) * (t / 20) ** 1.5, y0 + hh * t / 20) for t in range(21)]
+    cv.line(stern, OUT, 7)
+    # oranje achtersteven met lichte rand
+    post = [(x0 + 2, y0 - hh * .18), (x0 + 2, y0 + hh * .30)]
+    cv.line(post, OUT, 13)
+    cv.line(post, RAIL_M, 7)
+    cv.line([(x - 2, y) for x, y in post], RAIL_L, 2)
+    # eigen vaandeltje achterop en een vastgebonden bot op de boeg
+    pennant(cv, x0 + hw * .03, y0 + hh * .02, hh * .42, kind)
+    tied_bone(cv, x0 + hw * .90, y0 + hh * .02, hh * .9)
+
+
+def mini_ship_v3(cv, kind, top, bottom, W):
+    """Romp van het piratenschip als basis (zoals mini_ship), maar duidelijk een eigen bootje:
+    rode vaandels i.p.v. blauwe, de middelste geschutpoort dichtgetimmerd en iets platter."""
+    import numpy as np
+    full = Image.open(f'{dst}/boatfront2.png').convert('RGBA')
+    bx0, by0, bx1, by1 = full.getbbox()
+    hull = full.crop((bx0, by0, bx1, by1))
+    # middelste geschutpoort dichttimmeren met planken van het schip
+    W0, H0 = full.size
+    px0, px1, py0, py1 = int(.355 * W0) - bx0, int(.475 * W0) - bx0, int(.775 * H0) - by0, int(.885 * H0) - by0
+    patch = PLANKS.resize((px1 - px0, py1 - py0), Image.LANCZOS)
+    hull.alpha_composite(patch, (px0, py0))
+    d_ = ImageDraw.Draw(hull)
+    d_.rectangle((px0, py0, px1, py1), outline=OUT, width=4)
+    for yy in (py0 + (py1 - py0) // 3, py0 + 2 * (py1 - py0) // 3):
+        d_.line((px0 + 3, yy, px1 - 3, yy), fill=(40, 16, 4, 200), width=3)
+    # blauwe vaandels rood maken (zelfde schaduw en licht)
+    a = np.array(hull).astype(float)
+    r, g, b_ = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    blue = (b_ > r + 25) & (b_ > g + 5)
+    lum = (r * .3 + g * .59 + b_ * .11)
+    a[:, :, 0] = np.where(blue, np.clip(lum * 1.9, 0, 255), r)
+    a[:, :, 1] = np.where(blue, np.clip(lum * .55, 0, 255), g)
+    a[:, :, 2] = np.where(blue, np.clip(lum * .45, 0, 255), b_)
+    hull = Image.fromarray(a.astype('uint8'))
+    hw = W * .98
+    hh = hw * hull.height / hull.width * .86              # iets platter dan het schip
+    x0 = (W - hw) / 2
+    y0 = top - hh * .10
+    cv.img.alpha_composite(hull.resize((int(hw * S), int(hh * S)), Image.LANCZOS), (int(x0 * S), int(y0 * S)))
+    fh = hh * .62
+    _stamp(cv, FIGURE, x0 + hw - fh * .55, y0 + hh * .02 - fh * .45, fh)
+
+
+DRAW = {0: stone_raft, 1: longship, 2: mini_ship_v3}
 
 meta = {}
 for (e, k), sp in SPEC.items():
