@@ -84,7 +84,7 @@ public class Era {
             new Era("Onderzeeertijd", 7000,
                     new UnitType[]{
                             new UnitType("Duiker", UnitType.MELEE, 200, 600, 80, 12, 52, 1.0f, 32, "body-yellow"),
-                            new UnitType("Torpedoboot", UnitType.RANGED, 300, 450, 70, 210, 46, 1.2f, 38, "body-steel"),
+                            new UnitType("Torpedoboot", UnitType.RANGED, 300, 450, 175, 210, 46, 1.2f, 38, "body-steel"),
                             new UnitType("Onderzeeer", UnitType.TANK, 650, 1800, 200, 70, 32, 1.6f, 54, "body-sub"),
                     },
                     new TurretType("Raketlanceerder", 1400, 32, 340, 0.6f, 0),
