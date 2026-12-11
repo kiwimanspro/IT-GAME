@@ -644,6 +644,9 @@ public class GameScreen extends ScalableGameScreen {
                     u.x += team.dir * u.type.speed * dt;
                 }
             }
+            // Vaar-animatie geleidelijk aan/uit, zodat stop-start in een rij niet trilt
+            float targetBlend = u.moving ? 1 : 0;
+            u.moveBlend += (targetBlend - u.moveBlend) * Math.min(1, dt * 4);
             ahead = u;
         }
     }

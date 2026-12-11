@@ -4,6 +4,7 @@ package nl.saxion.game.cavemannavy;
 public class Unit {
     public final float visualScale = 0.94f + (float)Math.random()*0.12f;
     public boolean moving;
+    public float moveBlend;    // 0 = stilstaan, 1 = varen; loopt geleidelijk, zodat de animatie niet trilt
     public final UnitType type;
     public final int era;      // in welk tijdperk deze troep gemaakt is (voor het uiterlijk)
     public float x;            // midden van de troep

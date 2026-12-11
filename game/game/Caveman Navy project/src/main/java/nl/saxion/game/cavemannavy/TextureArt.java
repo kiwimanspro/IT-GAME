@@ -660,14 +660,18 @@ public final class TextureArt {
         float angle=wave*(u.era==0?2.8f:u.era==1?1.6f:u.era==2?2f:.5f);
         float shift=0, stretch=1, lift=0;
 
-        if (u.moving) {
-            // Varen: meer schommelen, iets voorover leunen en op de maat van het peddelen op en neer
-            float paddle=(float)Math.sin(time*speed*1.6f*pace+u.bobTime);
-            angle+=paddle*2.5f-3f;
-            lift+=Math.abs(paddle)*2f;
-        } else if (!u.attacking) {
+        // Varen: iets schommelen, voorover leunen en zacht op en neer op de maat van het peddelen.
+        // moveBlend loopt geleidelijk van 0 naar 1, dus geen schokken als een troep in de rij even stilstaat.
+        float m = u.moveBlend;
+        if (m > 0.001f) {
+            float paddleSpeed = Math.min(speed, 4f) * 1.1f * pace;   // niet te snel, ook in snelle tijdperken
+            float paddle=(float)Math.sin(time*paddleSpeed+u.bobTime);
+            angle+=(paddle*2f-3f)*m;
+            lift+=paddle*paddle*1.2f*m;                              // zacht (geen harde knik zoals bij abs)
+        }
+        if (!u.attacking) {
             // Stilstaan: rustig ademen
-            stretch*=1+(float)Math.sin(time*2.2f+u.bobTime)*.022f;
+            stretch*=1+(float)Math.sin(time*2.2f+u.bobTime)*.022f*(1-m);
         }
 
         switch (u.type.kind) {
