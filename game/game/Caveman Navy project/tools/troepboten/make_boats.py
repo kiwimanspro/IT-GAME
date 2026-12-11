@@ -369,7 +369,124 @@ def mini_ship(cv, kind, top, bottom, W):
     _stamp(cv, FIGURE, x0 + hw - fh * .55, y0 + hh * .02 - fh * .45, fh)
 
 
-DRAW = {0: stone_raft, 1: longship, 2: mini_ship}
+def pennant(cv, x, y, h, kind):
+    """Eigen blauw vaandeltje met gekruiste botten, hangend aan een gouden stang."""
+    w = h * .62
+    blue, blue_d = hexc('#3f63b5'), hexc('#2a417f')
+    pts = [(x, y), (x + w, y), (x + w, y + h * .82), (x + w * .5, y + h * .62), (x, y + h * .82)]
+    cv.poly(pts, blue, OUT, 3.5)
+    cv.poly([(x + w * .62, y + 2), (x + w - 2, y + 2), (x + w - 2, y + h * .78), (x + w * .62, y + h * .66)], blue_d, None, 0)
+    cv.line([(x - 4, y), (x + w + 4, y)], OUT, 7)
+    cv.line([(x - 4, y), (x + w + 4, y)], hexc('#e0b44e'), 3.5)
+    s_ = w * .26
+    for a in (1, -1):
+        p0 = (x + w / 2 - s_, y + h * .36 - a * s_ * .7); p1 = (x + w / 2 + s_, y + h * .36 + a * s_ * .7)
+        cv.line([p0, p1], OUT, s_ * .55)
+        cv.line([p0, p1], hexc('#f6ecd2'), s_ * .3)
+        for q in (p0, p1):
+            cv.ellipse(q[0], q[1], s_ * .2, s_ * .2, hexc('#f6ecd2'), OUT, 2)
+
+
+def gunport(cv, x, y, s):
+    """Eigen geschutpoort: houten lijst, donker gat, zwarte kanonmond."""
+    cv.poly([(x, y), (x + s, y), (x + s, y + s * .82), (x, y + s * .82)], hexc('#1b0e07'), OUT, 3.5)
+    cv.line([(x + 1, y + 1), (x + s - 1, y + 1)], RAIL_M, 3)
+    cv.line([(x + 1, y + s * .82 - 1), (x + s - 1, y + s * .82 - 1)], RAIL_D, 3)
+    cv.ellipse(x + s / 2, y + s * .42, s * .30, s * .30, hexc('#4a4f55'), OUT, 3)
+    cv.ellipse(x + s / 2, y + s * .42, s * .17, s * .17, hexc('#0a0a0a'), None, 0)
+    cv.ellipse(x + s / 2 - s * .12, y + s * .30, s * .06, s * .06, (200, 205, 212, 220), None, 0)
+
+
+def sloop_v3(cv, kind, top, bottom, W):
+    """Piratensloep in de stijl van het piratenschip, maar een eigen ontwerp."""
+    d = bottom - top
+    xs, xe = W * .07, W * .88
+    # zeeg: achter iets hoog, midden laag, voor omhoog naar de boeg
+    def gun(x):
+        t = (x - xs) / (xe - xs)
+        return top - d * .20 * t ** 3 - d * .12 * (1 - t) ** 3
+    gunline = [(xs + (xe - xs) * i / 40, gun(xs + (xe - xs) * i / 40)) for i in range(41)]
+    bow = bez((xe, gun(xe)), (xe + W * .07, gun(xe) + d * .25), (xe - W * .01, bottom - d * .05), (W * .60, bottom + d * .04), 30)
+    keel = bez((W * .60, bottom + d * .04), (W * .38, bottom + d * .08), (xs + W * .02, bottom - d * .02), (xs - W * .01, top + d * .45), 30)
+    hull = gunline + bow[1:] + keel[1:] + [(xs - W * .01, gun(xs) + d * .1)]
+    mask = cv.mask(hull)
+    # planken (textuur van het schip), elke plank met een donkere naad en lichte bovenrand
+    ph = d * .26
+    tile = PLANKS.resize((max(1, int(ph * PLANKS.width / PLANKS.height * S)), max(1, int(ph * S))), Image.LANCZOS)
+    lay = cv.layer()
+    for yy in range(int((top - d * .4) * S), int((bottom + 8) * S), tile.height):
+        off = (yy // tile.height % 2) * tile.width // 3
+        for xx in range(-tile.width, int(W * S) + tile.width, tile.width):
+            lay.alpha_composite(tile, (xx + off, yy))
+    cv.paste(lay, mask)
+    lay = cv.layer()
+    for i in range(1, 6):
+        t = i / 6
+        seam = [(x, y + (bottom - y) * t) for x, y in gunline]
+        cv.line(seam, (40, 16, 4, 170), 2.4, layer=lay)
+        cv.line([(x, y + 2.2) for x, y in seam], (255, 200, 130, 60), 1.6, layer=lay)
+    cv.paste(lay, mask)
+    # schaduw onderaan en licht bovenaan, zodat de romp bol lijkt
+    cv.vgrad(hull, (255, 210, 150, 0), (20, 8, 2, 110), top - d * .2, bottom + d * .1)
+    # blauwe onderkant en de oranje lijst
+    lay = cv.layer()
+    cv.line([(x, y + (bottom - y) * .90) for x, y in gunline], HULL_BLUE, d * .30, layer=lay)
+    cv.line([(x, y + (bottom - y) * .74) for x, y in gunline], OUT, 3, layer=lay)
+    wale = [(x, y + (bottom - y) * .55) for x, y in gunline]
+    cv.line(wale, OUT, d * .16, layer=lay)
+    cv.line(wale, RAIL_M, d * .11, layer=lay)
+    cv.line([(x, y - d * .03) for x, y in wale], RAIL_L, 2.6, layer=lay)
+    cv.line([(x, y + d * .035) for x, y in wale], RAIL_D, 2, layer=lay)
+    cv.paste(lay, mask)
+    # ijzeren banden met klinknagels op het onderste deel
+    for fx in (.30, .66):
+        x = W * fx
+        y0 = gun(x) + (bottom - gun(x)) * .55
+        lay = cv.layer()
+        cv.line([(x, y0), (x, bottom + 10)], hexc('#55595c'), 11, layer=lay)
+        cv.line([(x - 3, y0), (x - 3, bottom + 10)], hexc('#b9bfc2'), 2.5, layer=lay)
+        cv.paste(lay, mask)
+        cv.rivet(x, y0 + (bottom - y0) * .5, 3)
+    # geschutpoorten: per troep anders
+    ports = {0: [.50], 1: [.40, .58], 2: [.30, .47, .64]}[kind]
+    ps = d * .30
+    for fx in ports:
+        x = W * fx - ps / 2
+        gunport(cv, x, gun(W * fx) + d * .14, ps)
+    cv.line(hull + [hull[0]], OUT, 5)
+    # klein verhoogd achterdekje met spijltjes
+    sx0, sx1 = xs - W * .01, xs + W * .16
+    rail_y = lambda x: gun(x) - d * .22
+    cv.poly([(sx0, gun(sx0)), (sx1, gun(sx1)), (sx1, rail_y(sx1)), (sx0, rail_y(sx0))], (0, 0, 0, 0), None, 0)
+    for i in range(5):
+        x = sx0 + (sx1 - sx0) * i / 4
+        cv.line([(x, gun(x)), (x, rail_y(x))], OUT, 6)
+        cv.line([(x, gun(x)), (x, rail_y(x))], RAIL_D, 3)
+    cv.line([(sx0 - 3, rail_y(sx0)), (sx1 + 3, rail_y(sx1))], OUT, 9)
+    cv.line([(sx0 - 3, rail_y(sx0)), (sx1 + 3, rail_y(sx1))], RAIL_M, 5)
+    cv.line([(sx0 - 3, rail_y(sx0) - 1.5), (sx1 + 3, rail_y(sx1) - 1.5)], RAIL_L, 1.8)
+    # dikke oranje reling
+    cv.line(gunline, OUT, 16)
+    cv.line(gunline, RAIL_M, 10)
+    cv.line([(x, y - 3) for x, y in gunline], RAIL_L, 3)
+    cv.line([(x, y + 3.5) for x, y in gunline], RAIL_D, 2.2)
+    # vaandeltje aan de achterkant
+    pennant(cv, W * .14, gun(W * .14) + 2, d * .48, kind)
+    # vastgebonden bot op de boeg
+    bx, by = xe + W * .01, gun(xe) - d * .06
+    s_ = d * .16
+    p0, p1 = (bx - s_ * .6, by + s_ * .9), (bx + s_ * 1.1, by - s_ * .9)
+    cv.line([p0, p1], OUT, s_ * .75)
+    cv.line([p0, p1], hexc('#f6ecd2'), s_ * .45)
+    for q in (p0, p1):
+        for o in (-1, 1):
+            cv.ellipse(q[0] + o * s_ * .14, q[1] + o * s_ * .14, s_ * .26, s_ * .26, hexc('#f6ecd2'), OUT, 2.5)
+    for k_ in range(3):
+        yy = by + s_ * .1 + k_ * 3.5 - 5
+        cv.line([(bx - 5, yy), (bx + 7, yy - 3)], hexc('#c79a52'), 3)
+
+
+DRAW = {0: stone_raft, 1: longship, 2: sloop_v3}
 
 meta = {}
 for (e, k), sp in SPEC.items():
