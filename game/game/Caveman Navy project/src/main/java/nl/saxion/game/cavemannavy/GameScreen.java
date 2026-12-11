@@ -918,7 +918,7 @@ public class GameScreen extends ScalableGameScreen {
             // Stenen gooien naar vijanden vlak voor (of naast) het vlot
             raft.throwTimer -= dt;
             if (raft.throwTimer <= 0) {
-                raft.throwTimer = 0.25f;
+                raft.throwTimer = 0.5f; // 2x zo langzaam gooien als eerst
                 ArrayList<Unit> targets = new ArrayList<>();
                 for (Unit u : other.units) {
                     float ahead = raft.dir * (u.x - raft.x);
