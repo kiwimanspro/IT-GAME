@@ -80,7 +80,8 @@ public final class TextureArt {
             if (era == 4) {
                 boatFront[era] = sprites[era][4];
             } else {
-                GameApp.addTexture("navy-boatfront"+era, "textures/navy/boatfront"+era+".png");
+                // de onderzeeer heeft een eigen bestandsnaam, zodat een oude boatfront3.png nooit meer gebruikt wordt
+                GameApp.addTexture("navy-boatfront"+era, era == 3 ? "textures/navy/subfront3.png" : "textures/navy/boatfront"+era+".png");
                 Texture front = GameApp.getTexture("navy-boatfront"+era);
                 front.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
                 boatFront[era] = new TextureRegion(front);

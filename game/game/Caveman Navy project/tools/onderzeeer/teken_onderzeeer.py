@@ -1,4 +1,4 @@
-"""Tekent de moderne onderzeeer (base3.png) en zijn voorgrond (boatfront3.png) voor de Onderzeeertijd.
+"""Tekent de moderne onderzeeer (base3.png) en zijn voorgrond (subfront3.png) voor de Onderzeeertijd.
 Gebruik: python3 teken_onderzeeer.py  (schrijft de plaatjes naast dit script; kopieer ze naar textures/navy)."""
 import sys, math
 import os
@@ -165,7 +165,7 @@ import numpy as np
 UNDER = .38   # deel van de hoogte onder water (moet gelijk zijn aan TextureArt.SUB_UNDER)
 water_y = int(img.height * (1 - UNDER))
 fa = np.array(img); fa[:deck_y, :, 3] = 0; fa[water_y:, :, 3] = 0
-Image.fromarray(fa).save(os.path.join(HERE, 'boatfront3.png'))
+Image.fromarray(fa).save(os.path.join(HERE, 'subfront3.png'))
 print('deck fraction', deck_y / img.height, 'post bottom', (deck_y + 10) / img.height)
 print('sail x fraction', (300 - bb[0]) / img.width, (392 - bb[0]) / img.width)
 bg = Image.open(os.path.join(HERE, '..', '..', 'src/main/resources/textures/navy/background3.png')).convert('RGBA').resize((1280, 720))
