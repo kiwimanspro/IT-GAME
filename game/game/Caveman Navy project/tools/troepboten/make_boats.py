@@ -356,9 +356,28 @@ def pirate_sloop(cv, kind, top, bottom, W):
 
 
 def mini_ship(cv, kind, top, bottom, W):
-    """De echte romp van het piratenschip (alles onder de rand, uit boatfront2.png), in het klein."""
-    hull = Image.open(f'{dst}/boatfront2.png').convert('RGBA')
-    hull = hull.crop(hull.getbbox())
+    """De echte romp van het piratenschip (alles onder de rand, uit boatfront2.png), in het klein.
+    Alleen de kanonsloep (kind 2) houdt de geschutpoorten; bij de anderen komen daar planken."""
+    full = Image.open(f'{dst}/boatfront2.png').convert('RGBA')
+    bx0, by0, bx1, by1 = full.getbbox()
+    if kind != 2:
+        # geschutpoorten dichtmaken met planken van het schip, op ware grootte herhaald
+        W0, H0 = full.size
+        import numpy as np
+        x0p, x1p, y0p, y1p = int(.232 * W0), int(.648 * W0), int(.772 * H0), int(.880 * H0)
+        # schoon stukje planken vlak voor het vaandel, uitgerekt over de breedte
+        src_ = full.crop((int(.693 * W0), y0p, int(.712 * W0), int(.866 * H0)))
+        strip = np.array(src_.resize((x1p - x0p, y1p - y0p), Image.BICUBIC)).astype(float)
+        # kleur gelijk maken aan de romp er links en rechts naast
+        fa = np.array(full).astype(float)
+        around = np.concatenate([fa[y0p:y1p, x0p - 12:x0p - 2, :3].reshape(-1, 3), fa[y0p:y1p, x1p + 2:x1p + 12, :3].reshape(-1, 3)])
+        strip[:, :, :3] *= around.mean(0) / strip[:, :, :3].reshape(-1, 3).mean(0)
+        strip = np.clip(strip, 0, 255)
+        # zachte randen links en rechts
+        fade = np.minimum(1, np.minimum(np.arange(strip.shape[1]), np.arange(strip.shape[1])[::-1]) / 8.0)
+        strip[:, :, 3] *= fade[None, :]
+        full.alpha_composite(Image.fromarray(strip.astype('uint8')), (x0p, y0p))
+    hull = full.crop((bx0, by0, bx1, by1))
     hw = W * .98
     hh = hw * hull.height / hull.width
     x0 = (W - hw) / 2
