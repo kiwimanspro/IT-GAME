@@ -33,6 +33,8 @@ public final class TextureArt {
     /** Voorste stuk van elke boot (romp onder de rand, schilden): wordt over de turretpalen heen getekend. */
     private static final TextureRegion[] boatFront = new TextureRegion[5];
     private static final float BOAT_WIDTH = 210;
+    /** Hoeveel van de onderzeeer (thuisschip) onder water ligt. Moet gelijk zijn aan UNDER in tools/onderzeeer. */
+    private static final float SUB_UNDER = .38f;
     private static boolean loaded;
     /** De nieuwe troepplaatjes zijn breder dan het poppetje (de boot steekt uit), zodat de poppetjes even groot blijven. */
     private static final float NEW_BOAT_WIDEN = 1.16f;
@@ -556,7 +558,7 @@ public final class TextureArt {
 
     /** Onderkant van het boot-plaatje zelf (de onderzeeer steekt voor 30% onder water). */
     private static float spriteBottom(int era) {
-        return era == 3 ? boatBottom(3) - boatHeight(3) * .30f : boatBottom(era);
+        return era == 3 ? boatBottom(3) - boatHeight(3) * SUB_UNDER : boatBottom(era);
     }
 
     /** Waar de onderkant van de turretpalen zit (zonder deinen). */
@@ -575,7 +577,7 @@ public final class TextureArt {
         float x=t.isPlayer ? 113 : 1167;
         if (t.era == 3) {
             // Onderzeeer-schip: ligt half onder water
-            submerged(sprites[3][4], x, boatBottom(3)+bob, BOAT_WIDTH, t.isPlayer, .30f);
+            submerged(sprites[3][4], x, boatBottom(3)+bob, BOAT_WIDTH, t.isPlayer, SUB_UNDER);
             return;
         }
         sprite(sprites[t.era][4], x, boatBottom(t.era)+bob, BOAT_WIDTH, t.isPlayer);

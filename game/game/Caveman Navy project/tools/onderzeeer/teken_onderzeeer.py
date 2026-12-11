@@ -125,13 +125,46 @@ for ang in (45, 135, 225, 315):
 # glimlicht op de staartvin
 cv.line([(100, 156), (124, 156)], (200, 214, 228, 200), 3)
 img = cv.result()
+
+# ---- schilderstijl zoals de rest van de game: metaaltextuur van de oude onderzeeer,
+#      warm zonlicht van rechtsboven en koele schaduw onderaan
+import numpy as np
+sheet = Image.open(os.path.join(HERE, '..', '..', 'src/main/resources/textures/navy/era3.png')).convert('RGBA')
+old = sheet.crop((1570, 0, sheet.width, sheet.height)); old = old.crop(old.split()[3].point(lambda v: 255 if v > 90 else 0).getbbox())
+ow, oh = old.size
+patch = old.crop((int(.50 * ow), int(.79 * oh), int(.66 * ow), int(.86 * oh))).convert('RGB')
+tex = np.array(patch).astype(float).mean(2)
+tex = tex / tex.mean()
+th, tw = tex.shape
+full = np.ones((img.height + th, img.width + tw))
+for yy in range(0, img.height + 1, th):
+    for xx in range(0, img.width + 1, tw):
+        t_ = tex[:, ::-1] if (xx // tw + yy // th) % 2 else tex
+        full[yy:yy + th, xx:xx + tw] = t_
+full = full[:img.height, :img.width]
+arr = np.array(img).astype(float)
+rgb = arr[:, :, :3]
+sat = rgb.max(2) - rgb.min(2)
+steel = (sat < 45) & (rgb.max(2) > 40) & (arr[:, :, 3] > 0)
+k = 1 + 1.1 * (full - 1)                                    # textuur iets sterker dan het origineel
+rgb[steel] *= k[steel][:, None]
+# zonlicht (warm) van rechtsboven, schaduw (koel) onderaan
+yy, xx = np.mgrid[0:img.height, 0:img.width]
+light = np.clip(1 - yy / img.height * 1.4, 0, 1) * np.clip(xx / img.width, 0, 1)
+rgb += (light * 38)[:, :, None] * np.array([1.0, .62, .32])[None, None, :] * steel[:, :, None]
+shade = np.clip((yy / img.height - .45) * 1.6, 0, 1)
+rgb -= (shade * 40)[:, :, None] * np.array([.55, .45, .25])[None, None, :] * steel[:, :, None]
+arr[:, :, :3] = np.clip(rgb, 0, 255)
+img = Image.fromarray(arr.astype('uint8'))
 a = img.split()[3].point(lambda v: 255 if v > 90 else 0); img = img.crop(a.getbbox())
 bb = a.getbbox()
 img.save(os.path.join(HERE, 'base3.png')); print('size', img.size, 'bbox', bb)
 # voorgrond: alles onder de bovenkant van het loopdek (daar verdwijnen de turretpalen achter)
 deck_y = (top + 2) - bb[1]
 import numpy as np
-fa = np.array(img); fa[:deck_y, :, 3] = 0
+UNDER = .38   # deel van de hoogte onder water (moet gelijk zijn aan TextureArt.SUB_UNDER)
+water_y = int(img.height * (1 - UNDER))
+fa = np.array(img); fa[:deck_y, :, 3] = 0; fa[water_y:, :, 3] = 0
 Image.fromarray(fa).save(os.path.join(HERE, 'boatfront3.png'))
 print('deck fraction', deck_y / img.height, 'post bottom', (deck_y + 10) / img.height)
 print('sail x fraction', (300 - bb[0]) / img.width, (392 - bb[0]) / img.width)
@@ -140,7 +173,7 @@ w = 210; h = int(w * img.height / img.width)
 sub = img.resize((w, h), Image.LANCZOS)
 # zoals submerged(): onderste 30% blauwig en doorschijnend
 import numpy as np
-under = int(h * .30)
+under = int(h * .38)
 water_y = 720 - (235 - 4)
 tint = np.array(sub).astype(float); tint[:, :, 0] *= .35; tint[:, :, 1] *= .6; tint[:, :, 2] *= .75; tint[:, :, 3] *= .45
 bg.alpha_composite(Image.fromarray(tint.astype('uint8')), (8, water_y - (h - under)))
