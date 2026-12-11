@@ -955,9 +955,9 @@ public class GameScreen extends ScalableGameScreen {
         rafts.removeIf(r -> r.done);
     }
 
-    /** Het vlot breekt: 3 holbewoners gaan zwemmend verder vechten, de rest valt in het water. */
+    /** Het vlot breekt: 2 holbewoners gaan zwemmend verder vechten, de rest valt in het water. */
     private void breakRaft(AbilityRaft raft) {
-        int swimmersLeft = 3;
+        int swimmersLeft = 2;
         for (int i = 0; i < raft.present.length; i++) {
             if (!raft.present[i]) {
                 continue;
