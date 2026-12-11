@@ -46,7 +46,7 @@ public class Era {
     // UnitType(naam, soort, kosten, hp, damage, bereik, snelheid, aanvalsinterval, grootte, kleur)
     // TurretType(naam, kosten, damage, bereik, seconden tussen schoten, splash)
     //   Steenkatapult:   langzaam en zwak        (10 dmg / 2,2 s  =   5 dps)
-    //   Speerwerper:     sneller, lichte speren  (11 dmg / 1,0 s  =  11 dps)
+    //   Speerwerper:     sneller, verder         (25 dmg / 1,0 s  =  25 dps, range 380)
     //   Scheepskanon:    zware kogels, raakt ook troepen ernaast (42 dmg / 1,6 s = 26 dps + splash)
     //   Raketlanceerder: heel snel en sterk      (32 dmg / 0,6 s  =  53 dps)
     // ------------------------------------------------------------------
@@ -67,7 +67,7 @@ public class Era {
                             new UnitType("Bijlwerper", UnitType.RANGED, 60, 155, 20, 170, 42, 1.2f, 32, "body-green"),
                             new UnitType("Berserker", UnitType.TANK, 140, 380, 45, 14, 30, 1.3f, 44, "body-darkred"),
                     },
-                    new TurretType("Speerwerper", 250, 11, 300, 1.0f, 0),
+                    new TurretType("Speerwerper", 250, 25, 380, 1.0f, 0),
                     "Thors Hamer", AbilityHammer.FIRST_HIT_DAMAGE, "hammer",
                     "sky1", "sea1", "seadark1", "raft1", "audio/era1.mp3"),
 
