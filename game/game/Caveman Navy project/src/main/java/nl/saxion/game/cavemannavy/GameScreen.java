@@ -1398,8 +1398,10 @@ public class GameScreen extends ScalableGameScreen {
             UnitType t = era.units[i];
             float cx = UNIT_BTN_X[i] + UNIT_BTN_W / 2;
             GameApp.drawTextCentered("tiny", String.valueOf(i + 1), UNIT_BTN_X[i] + 16, BTN_Y + BTN_H - 16, "text-dark");
-            drawFitted(t.name, cx, midY + 6, topRowW(UNIT_BTN_W), "text-dark", "small", "tiny", "micro");
-            drawFitted(price(t.cost), cx, midY - 16, rowW(UNIT_BTN_W), "text-dark", "small", "tiny", "micro");
+            drawFitted(t.name, cx, midY + 13, topRowW(UNIT_BTN_W), "text-dark", "small", "tiny", "micro");
+            drawFitted(price(t.cost), cx, midY - 8, rowW(UNIT_BTN_W), "text-dark", "small", "tiny", "micro");
+            // hp en schade van de troep, net als bij de turretknop
+            drawFitted((int) t.maxHp + " hp / " + (int) t.damage + " dmg", cx, midY - 29, rowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
         }
 
         float tcx = TURRET_BTN_X + TURRET_BTN_W / 2;
