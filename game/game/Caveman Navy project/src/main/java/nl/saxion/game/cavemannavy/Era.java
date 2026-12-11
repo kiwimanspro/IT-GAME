@@ -48,7 +48,7 @@ public class Era {
     //   Steenkatapult:   langzaam                (18 dmg / 2,2 s  =   8 dps)
     //   Speerwerper:     sneller, verder         (25 dmg / 1,0 s  =  25 dps, range 375)
     //   Scheepskanon:    zware kogels, raakt ook troepen ernaast (42 dmg / 1,6 s = 26 dps + splash)
-    //   Raketlanceerder: heel snel en sterk      (32 dmg / 0,6 s  =  53 dps)
+    //   Raketlanceerder: heel snel en sterk      (50 dmg / 0,6 s  =  83 dps)
     // ------------------------------------------------------------------
     public static final Era[] ERAS = {
             new Era("Steentijd", 400,
@@ -85,9 +85,9 @@ public class Era {
                     new UnitType[]{
                             new UnitType("Duiker", UnitType.MELEE, 200, 600, 80, 12, 52, 1.0f, 32, "body-yellow"),
                             new UnitType("Torpedoboot", UnitType.RANGED, 300, 450, 110, 210, 46, 1.2f, 38, "body-steel"),
-                            new UnitType("Onderzeeer", UnitType.TANK, 650, 1800, 200, 70, 32, 1.6f, 54, "body-sub"),
+                            new UnitType("Onderzeeer", UnitType.TANK, 650, 1500, 200, 70, 32, 1.6f, 54, "body-sub"),
                     },
-                    new TurretType("Raketlanceerder", 1400, 32, 375, 0.6f, 0),
+                    new TurretType("Raketlanceerder", 1400, 50, 375, 0.6f, 0),
                     "Torpedosalvo", AbilityTorpedo.DAMAGE, "torpedo",
                     "sky3", "sea3", "seadark3", "raft3", "audio/era3.mp3"),
 
