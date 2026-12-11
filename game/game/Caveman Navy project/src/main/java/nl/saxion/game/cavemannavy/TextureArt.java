@@ -121,12 +121,6 @@ public final class TextureArt {
         sprites[4][4] = new TextureRegion(GameApp.getTexture("navy-base4"));
         boatFront[4] = sprites[4][4];
         String[][] modern = {{"troop31", "1"}, {"troop32", "2"}, {"turret3", "3"}};
-        // Toekomsttroepen (5e tijdperk): pak in plaats van huid en luipaardvel, geen vlaggen of botten
-        for (int i = 0; i < 3; i++) {
-            GameApp.addTexture("navy-troop4" + i, "textures/navy/troop4" + i + ".png");
-            GameApp.getTexture("navy-troop4" + i).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            sprites[4][i] = new TextureRegion(GameApp.getTexture("navy-troop4" + i));
-        }
         for (String[] m : modern) {
             GameApp.addTexture("navy-" + m[0], "textures/navy/" + m[0] + ".png");
             GameApp.getTexture("navy-" + m[0]).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
