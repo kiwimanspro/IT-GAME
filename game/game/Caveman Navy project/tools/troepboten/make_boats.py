@@ -360,23 +360,33 @@ def mini_ship(cv, kind, top, bottom, W):
     Alleen de kanonsloep (kind 2) houdt de geschutpoorten; bij de anderen komen daar planken."""
     full = Image.open(f'{dst}/boatfront2.png').convert('RGBA')
     bx0, by0, bx1, by1 = full.getbbox()
-    if kind != 2:
-        # geschutpoorten dichtmaken met planken van het schip, op ware grootte herhaald
-        W0, H0 = full.size
-        import numpy as np
-        x0p, x1p, y0p, y1p = int(.232 * W0), int(.648 * W0), int(.772 * H0), int(.880 * H0)
+    import numpy as np
+    W0, H0 = full.size
+
+    def cover(fx0, fx1):
+        """Een stuk van de geschutpoorten dichtmaken met planken uit de romp zelf."""
+        x0p, x1p, y0p, y1p = int(fx0 * W0), int(fx1 * W0), int(.772 * H0), int(.880 * H0)
         # schoon stukje planken vlak voor het vaandel, uitgerekt over de breedte
         src_ = full.crop((int(.693 * W0), y0p, int(.712 * W0), int(.866 * H0)))
         strip = np.array(src_.resize((x1p - x0p, y1p - y0p), Image.BICUBIC)).astype(float)
         # kleur gelijk maken aan de romp er links en rechts naast
         fa = np.array(full).astype(float)
-        around = np.concatenate([fa[y0p:y1p, x0p - 12:x0p - 2, :3].reshape(-1, 3), fa[y0p:y1p, x1p + 2:x1p + 12, :3].reshape(-1, 3)])
+        # altijd van schone romp naast de poorten (niet van een poort zelf)
+        cl, cr = int(.212 * W0), int(.650 * W0)
+        around = np.concatenate([fa[y0p:y1p, cl:cl + 10, :3].reshape(-1, 3), fa[y0p:y1p, cr:cr + 10, :3].reshape(-1, 3)])
         strip[:, :, :3] *= around.mean(0) / strip[:, :, :3].reshape(-1, 3).mean(0)
         strip = np.clip(strip, 0, 255)
         # zachte randen links en rechts
         fade = np.minimum(1, np.minimum(np.arange(strip.shape[1]), np.arange(strip.shape[1])[::-1]) / 8.0)
         strip[:, :, 3] *= fade[None, :]
         full.alpha_composite(Image.fromarray(strip.astype('uint8')), (x0p, y0p))
+
+    # Geschutpoorten per troep: matroos 1 (midden), musketier 2 (links en rechts), kanonsloep 3
+    LEFT, MID, RIGHT = (.232, .350), (.350, .482), (.482, .648)
+    if kind == 0:
+        cover(*LEFT); cover(*RIGHT)
+    elif kind == 1:
+        cover(*MID)
     hull = full.crop((bx0, by0, bx1, by1))
     hw = W * .98
     hh = hw * hull.height / hull.width
