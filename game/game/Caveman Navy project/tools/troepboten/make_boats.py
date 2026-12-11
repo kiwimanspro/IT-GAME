@@ -575,7 +575,7 @@ def mini_ship_v3(cv, kind, top, bottom, W):
     _stamp(cv, FIGURE, x0 + hw - fh * .55, y0 + hh * .02 - fh * .45, fh)
 
 
-DRAW = {0: stone_raft, 1: longship, 2: mini_ship_v3}
+DRAW = {0: stone_raft, 1: longship, 2: mini_ship}
 
 meta = {}
 for (e, k), sp in SPEC.items():
