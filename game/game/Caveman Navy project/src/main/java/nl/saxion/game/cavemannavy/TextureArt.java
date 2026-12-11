@@ -97,6 +97,10 @@ public final class TextureArt {
             tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             sprites[era][kind] = new TextureRegion(tex);
         }
+        // Bijlwerper met de bijl in zijn hand (in plaats van een vliegende bijl in de lucht)
+        GameApp.addTexture("navy-troop11", "textures/navy/troop11.png");
+        GameApp.getTexture("navy-troop11").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        sprites[1][1] = new TextureRegion(GameApp.getTexture("navy-troop11"));
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
