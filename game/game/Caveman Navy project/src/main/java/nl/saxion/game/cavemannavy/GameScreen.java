@@ -20,20 +20,20 @@ public class GameScreen extends ScalableGameScreen {
     private static final float BTN_Y = 14;
     private static final float OVERKILL_RADIUS = 40; // kleine aoe voor overgebleven schade
     private static final float BTN_H = 82;
-    private static final float[] UNIT_BTN_X = {15, 153, 291};
-    private static final float UNIT_BTN_W = 128;
-    private static final float TURRET_BTN_X = 434;
-    private static final float TURRET_BTN_W = 150;
-    private static final float UPGRADE_BTN_X = 599;
-    private static final float UPGRADE_BTN_W = 150;
-    private static final float ABILITY_BTN_X = 764;
-    private static final float ABILITY_BTN_W = 170;
-    private static final float EVOLVE_BTN_X = 949;
-    private static final float EVOLVE_BTN_W = 150;
+    private static final float[] UNIT_BTN_X = {15, 171, 327};
+    private static final float UNIT_BTN_W = 148;
+    private static final float TURRET_BTN_X = 483;
+    private static final float TURRET_BTN_W = 140;
+    private static final float UPGRADE_BTN_X = 631;
+    private static final float UPGRADE_BTN_W = 140;
+    private static final float ABILITY_BTN_X = 779;
+    private static final float ABILITY_BTN_W = 160;
+    private static final float EVOLVE_BTN_X = 947;
+    private static final float EVOLVE_BTN_W = 140;
     // Troepen doen extra schade aan een base, zodat een goede aanval het spel ook echt beslist
     private static final float BASE_DAMAGE_MULTIPLIER = 2f;
-    private static final float PAUSE_BTN_X = 1114;
-    private static final float PAUSE_BTN_W = 150;
+    private static final float PAUSE_BTN_X = 1124;
+    private static final float PAUSE_BTN_W = 140;
     // Knoppen in het pauzemenu
     private static final float MENU_BTN_X = 540;
     private static final float MENU_BTN_W = 200;
@@ -1445,16 +1445,16 @@ public class GameScreen extends ScalableGameScreen {
         for (int i = 0; i < 3; i++) {
             UnitType t = era.units[i];
             float cx = UNIT_BTN_X[i] + UNIT_BTN_W / 2;
-            GameApp.drawTextCentered("tiny", String.valueOf(i + 1), UNIT_BTN_X[i] + 16, BTN_Y + BTN_H - 16, "text-dark");
-            drawFitted(t.name, cx, midY + 15, topRowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
+            GameApp.drawTextCentered("micro", String.valueOf(i + 1), UNIT_BTN_X[i] + 12, BTN_Y + BTN_H - 12, "text-dark");
+            drawFitted(t.name, cx, midY + 13, rowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
             drawFitted(price(t.cost), cx, midY - 4, rowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
             // hp en schade van de troep, net als bij de turretknop
             drawFitted((int) t.maxHp + " hp / " + (int) t.damage + " dmg", cx, midY - 23, rowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
         }
 
         float tcx = TURRET_BTN_X + TURRET_BTN_W / 2;
-        GameApp.drawTextCentered("tiny", "4", TURRET_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
-        drawFitted(era.turret.name, tcx, midY + 15, topRowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
+        GameApp.drawTextCentered("micro", "4", TURRET_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
+        drawFitted(era.turret.name, tcx, midY + 13, rowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
         drawFitted(player.freeTurretSlot() < 0 ? "Alles vol" : price(era.turret.cost),
                 tcx, midY - 4, rowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
         String stats = (int) era.turret.damage + " dmg / " + String.format("%.1f", era.turret.interval) + " s";
@@ -1464,16 +1464,16 @@ public class GameScreen extends ScalableGameScreen {
         drawFitted(stats, tcx, midY - 23, rowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
 
         float ucx = UPGRADE_BTN_X + UPGRADE_BTN_W / 2;
-        GameApp.drawTextCentered("tiny", "5", UPGRADE_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
-        drawFitted("Schip upgraden", ucx, midY + 15, topRowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
+        GameApp.drawTextCentered("micro", "5", UPGRADE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
+        drawFitted("Schip upgraden", ucx, midY + 13, rowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
         drawFitted(player.canUpgradeShip() ? price(player.shipUpgradeCost()) : "Max",
                 ucx, midY - 4, rowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
         drawFitted("Turretplekken " + player.turretSlots + "/" + Team.MAX_TURRET_SLOTS,
                 ucx, midY - 23, rowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
 
         float acx = ABILITY_BTN_X + ABILITY_BTN_W / 2;
-        GameApp.drawTextCentered("tiny", "6", ABILITY_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
-        drawFitted(era.abilityName, acx, midY + 15, topRowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
+        GameApp.drawTextCentered("micro", "6", ABILITY_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
+        drawFitted(era.abilityName, acx, midY + 13, rowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
         String abilityStatus = player.abilityCooldown <= 0
                 ? "KLAAR!"
                 : "nog " + (int) Math.ceil(player.abilityCooldown) + " sec";
@@ -1481,7 +1481,7 @@ public class GameScreen extends ScalableGameScreen {
         drawFitted(abilityDamageText(player.era), acx, midY - 23, rowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
 
         float ecx = EVOLVE_BTN_X + EVOLVE_BTN_W / 2;
-        GameApp.drawTextCentered("tiny", "7", EVOLVE_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
+        GameApp.drawTextCentered("micro", "7", EVOLVE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted("Evolueren", ecx, midY + 12, topRowW(EVOLVE_BTN_W), "text-dark", "small", "tiny", "micro");
         String evolveStatus;
         if (era.isLast()) {
@@ -1495,7 +1495,7 @@ public class GameScreen extends ScalableGameScreen {
 
         // Uitleg rechtsonder
         float pcx = PAUSE_BTN_X + PAUSE_BTN_W / 2;
-        GameApp.drawTextCentered("tiny", "P", PAUSE_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
+        GameApp.drawTextCentered("micro", "P", PAUSE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted(paused ? "Verder" : "Pauze", pcx - 6, midY + 12, PAUSE_BTN_W - 80, "text-dark", "small", "tiny", "micro");
         drawFitted(Difficulty.current.label, pcx, midY - 14, rowW(PAUSE_BTN_W), "text-dark", "tiny", "micro");
         if (!player.queue.isEmpty()) {
