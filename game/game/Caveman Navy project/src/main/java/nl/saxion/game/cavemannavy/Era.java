@@ -55,7 +55,7 @@ public class Era {
                     new UnitType[]{
                             new UnitType("Holbewoner", UnitType.MELEE, 15, 55, 9, 12, 45, 1.0f, 30, "body-orange"),
                             new UnitType("Steengooier", UnitType.RANGED, 25, 40, 7, 160, 40, 1.2f, 30, "body-tan"),
-                            new UnitType("Knotsreus", UnitType.TANK, 60, 170, 22, 14, 28, 1.4f, 42, "body-brown"),
+                            new UnitType("Knotsreus", UnitType.TANK, 60, 100, 22, 14, 28, 1.4f, 42, "body-brown"),
                     },
                     new TurretType("Steenkatapult", 100, 10, 280, 2.2f, 0),
                     "Overvol Vlotje", 30, "stone",
