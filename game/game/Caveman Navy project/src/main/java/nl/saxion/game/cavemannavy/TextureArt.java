@@ -29,7 +29,7 @@ public final class TextureArt {
     private static final Texture[] turretPost = new Texture[5], turretPlatform = new Texture[5];
     // Waar de onderkant van een turretpaal zit (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
     // Dat punt ligt achter de voorgrond van de boot (boatfront), dus je ziet de paal achter de rand/schilden verdwijnen.
-    private static final float[] POST_BOTTOM = {.84f, .92f, .78f, .62f, .78f};
+    private static final float[] POST_BOTTOM = {.84f, .92f, .78f, .52f, .78f};
     /** Voorste stuk van elke boot (romp onder de rand, schilden): wordt over de turretpalen heen getekend. */
     private static final TextureRegion[] boatFront = new TextureRegion[5];
     private static final float BOAT_WIDTH = 210;
@@ -97,6 +97,10 @@ public final class TextureArt {
             tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             sprites[era][kind] = new TextureRegion(tex);
         }
+        // Moderne onderzeeer als thuisschip van de Onderzeeertijd (past bij de haven op de achtergrond)
+        GameApp.addTexture("navy-base3", "textures/navy/base3.png");
+        GameApp.getTexture("navy-base3").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        sprites[3][4] = new TextureRegion(GameApp.getTexture("navy-base3"));
         // Bijlwerper met de bijl in zijn hand (in plaats van een vliegende bijl in de lucht)
         GameApp.addTexture("navy-troop11", "textures/navy/troop11.png");
         GameApp.getTexture("navy-troop11").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
