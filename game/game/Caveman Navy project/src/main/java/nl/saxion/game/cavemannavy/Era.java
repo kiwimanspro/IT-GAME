@@ -45,8 +45,8 @@ public class Era {
     // Alle tijdperken: "From log to sub"
     // UnitType(naam, soort, kosten, hp, damage, bereik, snelheid, aanvalsinterval, grootte, kleur)
     // TurretType(naam, kosten, damage, bereik, seconden tussen schoten, splash)
-    //   Steenkatapult:   langzaam en zwak        (10 dmg / 2,2 s  =   5 dps)
-    //   Speerwerper:     sneller, verder         (25 dmg / 1,0 s  =  25 dps, range 380)
+    //   Steenkatapult:   langzaam                (20 dmg / 2,2 s  =   9 dps)
+    //   Speerwerper:     sneller, verder         (25 dmg / 1,0 s  =  25 dps, range 375)
     //   Scheepskanon:    zware kogels, raakt ook troepen ernaast (42 dmg / 1,6 s = 26 dps + splash)
     //   Raketlanceerder: heel snel en sterk      (32 dmg / 0,6 s  =  53 dps)
     // ------------------------------------------------------------------
@@ -57,7 +57,7 @@ public class Era {
                             new UnitType("Steengooier", UnitType.RANGED, 25, 40, 7, 160, 40, 1.2f, 30, "body-tan"),
                             new UnitType("Knotsreus", UnitType.TANK, 60, 100, 22, 14, 28, 1.4f, 42, "body-brown"),
                     },
-                    new TurretType("Steenkatapult", 100, 10, 280, 2.2f, 0),
+                    new TurretType("Steenkatapult", 100, 20, 375, 2.2f, 0),
                     "Overvol Vlotje", 30, "stone",
                     "sky0", "sea0", "seadark0", "raft0", "audio/era0.mp3"),
 
@@ -67,7 +67,7 @@ public class Era {
                             new UnitType("Bijlwerper", UnitType.RANGED, 60, 155, 20, 170, 42, 1.2f, 32, "body-green"),
                             new UnitType("Berserker", UnitType.TANK, 140, 380, 45, 14, 30, 1.3f, 44, "body-darkred"),
                     },
-                    new TurretType("Speerwerper", 250, 25, 380, 1.0f, 0),
+                    new TurretType("Speerwerper", 250, 25, 375, 1.0f, 0),
                     "Thors Hamer", AbilityHammer.FIRST_HIT_DAMAGE, "hammer",
                     "sky1", "sea1", "seadark1", "raft1", "audio/era1.mp3"),
 
@@ -77,7 +77,7 @@ public class Era {
                             new UnitType("Musketier", UnitType.RANGED, 130, 200, 32, 190, 44, 1.2f, 32, "body-navy"),
                             new UnitType("Kanonsloep", UnitType.TANK, 300, 800, 90, 60, 30, 1.6f, 48, "body-black"),
                     },
-                    new TurretType("Scheepskanon", 600, 42, 320, 1.6f, 45),
+                    new TurretType("Scheepskanon", 600, 42, 375, 1.6f, 45),
                     "Grote Kanon", AbilityCannon.CENTER_DAMAGE, "cannonball",
                     "sky2", "sea2", "seadark2", "raft2", "audio/era2.mp3"),
 
@@ -87,7 +87,7 @@ public class Era {
                             new UnitType("Torpedoboot", UnitType.RANGED, 300, 450, 110, 210, 46, 1.2f, 38, "body-steel"),
                             new UnitType("Onderzeeer", UnitType.TANK, 650, 1800, 200, 70, 32, 1.6f, 54, "body-sub"),
                     },
-                    new TurretType("Raketlanceerder", 1400, 32, 340, 0.6f, 0),
+                    new TurretType("Raketlanceerder", 1400, 32, 375, 0.6f, 0),
                     "Torpedosalvo", AbilityTorpedo.DAMAGE, "torpedo",
                     "sky3", "sea3", "seadark3", "raft3", "audio/era3.mp3"),
 
@@ -98,7 +98,7 @@ public class Era {
                             new UnitType("Raketboot", UnitType.RANGED, 450, 700, 105, 230, 50, 1.2f, 36, "body-steel"),
                             new UnitType("Hoveronderzeeer", UnitType.TANK, 950, 2700, 280, 80, 36, 1.6f, 58, "body-sub"),
                     },
-                    new TurretType("Lasertoren", 2000, 48, 360, 0.5f, 0),
+                    new TurretType("Lasertoren", 2000, 48, 375, 0.5f, 0),
                     "Orbitale Laser", AbilityLaser.DAMAGE, "laser",
                     "sky4", "sea4", "seadark4", "raft4", "audio/era3.mp3"),
     };
