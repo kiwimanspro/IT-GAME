@@ -364,19 +364,28 @@ def mini_ship(cv, kind, top, bottom, W):
     W0, H0 = full.size
 
     def cover(fx0, fx1):
-        """Een stuk van de geschutpoorten dichtmaken met echte planken uit de romp zelf."""
+        """Een geschutpoort dichtmaken. Elke rij krijgt de kleur van het hout er direct links en
+        rechts naast (op precies dezelfde hoogte, dus de naden lopen gelijk door), met een lichte
+        horizontale houtnerf. Geen gekopieerde kolommen, dus geen herhaald patroon."""
         x0p, x1p, y0p, y1p = int(fx0 * W0), int(fx1 * W0), int(.777 * H0), int(.884 * H0)
-        # schone planken rechts van de poorten (tussen klinknagel en vaandel), op ware grootte
-        src_ = full.crop((int(.643 * W0), int(.792 * H0), int(.711 * W0), int(.855 * H0)))   # boven het ijzer
-        src_ = src_.resize((src_.width, y1p - y0p), Image.BICUBIC)
-        strip = Image.new('RGBA', (x1p - x0p, y1p - y0p))
-        for n, xx in enumerate(range(0, strip.width, src_.width)):
-            tile = src_.transpose(Image.FLIP_LEFT_RIGHT) if n % 2 else src_   # om en om gespiegeld: geen naden
-            strip.alpha_composite(tile, (xx, 0))
-        st = np.array(strip).astype(float)
-        fade = np.minimum(1, np.minimum(np.arange(st.shape[1]), np.arange(st.shape[1])[::-1]) / 4.0)
-        st[:, :, 3] *= fade[None, :]
-        full.alpha_composite(Image.fromarray(st.astype('uint8')), (x0p, y0p))
+        fa = np.array(full)
+        k = 18
+        side = np.concatenate([fa[y0p:y1p, x0p - k:x0p], fa[y0p:y1p, x1p:x1p + k]], axis=1).astype(float)
+        rgb = side[:, :, :3]
+        grey = ((rgb.max(2) - rgb.min(2)) < 35) & (rgb.max(2) > 90)       # ijzer niet meetellen
+        rgb_masked = np.where(grey[:, :, None], np.nan, rgb)
+        row = np.nanmedian(rgb_masked, axis=1)                           # kleur per rij
+        row = np.where(np.isnan(row), np.nanmedian(rgb, axis=1), row)
+        w_ = x1p - x0p
+        rnd = np.random.RandomState(7 + x0p)
+        grain = rnd.normal(0, 1, (y1p - y0p, w_ + 40))
+        kern = np.exp(-np.linspace(-2, 2, 25) ** 2); kern /= kern.sum()
+        grain = np.apply_along_axis(lambda v: np.convolve(v, kern, 'same'), 1, grain)[:, 20:20 + w_]
+        grain = grain / (grain.std() + 1e-6) * .05                       # +-5% lichter/donkerder
+        out = np.clip(row[:, None, :] * (1 + grain[:, :, None]), 0, 255)
+        fa[y0p:y1p, x0p:x1p, :3] = out.astype(np.uint8)
+        fa[y0p:y1p, x0p:x1p, 3] = 255
+        full.paste(Image.fromarray(fa))
 
     # Geschutpoorten per troep: matroos 1 (midden), musketier 2 (links en rechts), kanonsloep 3
     # precies de lijst van elke poort (niet de gebogen randen of het ijzer eronder)
