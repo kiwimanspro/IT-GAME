@@ -1379,18 +1379,34 @@ public class GameScreen extends ScalableGameScreen {
      * Probeert de lettertypes van groot naar klein; past het dan nog niet, dan wordt de tekst afgekapt met "..".
      */
     static void drawFitted(String text, float cx, float y, float maxW, String color, String... fonts) {
+        // getTextWidth meet in schermpixels: bij een groter venster (of volledig scherm) is dat meer dan
+        // in spelcoordinaten. Daarom eerst omrekenen, anders wordt tekst afgekapt terwijl hij wel past.
+        float scale = textScale();
         String font = fonts[fonts.length - 1];
         for (String f : fonts) {
-            if (GameApp.getTextWidth(f, text) <= maxW) {
+            if (GameApp.getTextWidth(f, text) / scale <= maxW) {
                 font = f;
                 break;
             }
         }
         String t = text;
-        while (t.length() > 1 && GameApp.getTextWidth(font, t) > maxW) {
+        while (t.length() > 1 && GameApp.getTextWidth(font, t) / scale > maxW) {
             t = t.substring(0, t.endsWith("..") ? t.length() - 3 : t.length() - 1) + "..";
         }
         GameApp.drawTextCentered(font, t, cx, y, color);
+    }
+
+    /**
+     * Hoeveel breder getTextWidth meet dan de tekst in spelcoordinaten echt is.
+     * Gemeten met een vaste zin in het "micro"-lettertype (11 px), die in spelcoordinaten 128 breed is.
+     */
+    private static float textScale() {
+        try {
+            float measured = GameApp.getTextWidth("micro", "abcdefghijklmnopqrstuvwxyz");
+            return Math.max(0.8f, measured / 128f);
+        } catch (RuntimeException e) {
+            return 1f; // "micro" nog niet geladen (bijvoorbeeld in het hoofdmenu)
+        }
     }
 
     // Ruimte voor tekst in een knop: de bovenste regel deelt de knop met het sneltoets-cijfer, dus daar minder breed.
