@@ -364,22 +364,19 @@ def mini_ship(cv, kind, top, bottom, W):
     W0, H0 = full.size
 
     def cover(fx0, fx1):
-        """Een stuk van de geschutpoorten dichtmaken met planken uit de romp zelf."""
-        x0p, x1p, y0p, y1p = int(fx0 * W0), int(fx1 * W0), int(.772 * H0), int(.880 * H0)
-        # schoon stukje planken vlak voor het vaandel, uitgerekt over de breedte
-        src_ = full.crop((int(.693 * W0), y0p, int(.712 * W0), int(.866 * H0)))
-        strip = np.array(src_.resize((x1p - x0p, y1p - y0p), Image.BICUBIC)).astype(float)
-        # kleur gelijk maken aan de romp er links en rechts naast
-        fa = np.array(full).astype(float)
-        # altijd van schone romp naast de poorten (niet van een poort zelf)
-        cl, cr = int(.212 * W0), int(.650 * W0)
-        around = np.concatenate([fa[y0p:y1p, cl:cl + 10, :3].reshape(-1, 3), fa[y0p:y1p, cr:cr + 10, :3].reshape(-1, 3)])
-        strip[:, :, :3] *= around.mean(0) / strip[:, :, :3].reshape(-1, 3).mean(0)
-        strip = np.clip(strip, 0, 255)
-        # zachte randen links en rechts
-        fade = np.minimum(1, np.minimum(np.arange(strip.shape[1]), np.arange(strip.shape[1])[::-1]) / 8.0)
-        strip[:, :, 3] *= fade[None, :]
-        full.alpha_composite(Image.fromarray(strip.astype('uint8')), (x0p, y0p))
+        """Een stuk van de geschutpoorten dichtmaken met echte planken uit de romp zelf."""
+        x0p, x1p, y0p, y1p = int(fx0 * W0), int(fx1 * W0), int(.776 * H0), int(.880 * H0)
+        # schone planken rechts van de poorten (tussen klinknagel en vaandel), op ware grootte
+        src_ = full.crop((int(.643 * W0), int(.792 * H0), int(.711 * W0), int(.866 * H0)))
+        src_ = src_.resize((src_.width, y1p - y0p), Image.BICUBIC)
+        strip = Image.new('RGBA', (x1p - x0p, y1p - y0p))
+        for n, xx in enumerate(range(0, strip.width, src_.width)):
+            tile = src_.transpose(Image.FLIP_LEFT_RIGHT) if n % 2 else src_   # om en om gespiegeld: geen naden
+            strip.alpha_composite(tile, (xx, 0))
+        st = np.array(strip).astype(float)
+        fade = np.minimum(1, np.minimum(np.arange(st.shape[1]), np.arange(st.shape[1])[::-1]) / 4.0)
+        st[:, :, 3] *= fade[None, :]
+        full.alpha_composite(Image.fromarray(st.astype('uint8')), (x0p, y0p))
 
     # Geschutpoorten per troep: matroos 1 (midden), musketier 2 (links en rechts), kanonsloep 3
     LEFT, MID, RIGHT = (.232, .350), (.350, .482), (.482, .648)
