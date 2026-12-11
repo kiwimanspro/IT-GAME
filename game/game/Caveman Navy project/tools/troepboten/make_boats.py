@@ -365,9 +365,9 @@ def mini_ship(cv, kind, top, bottom, W):
 
     def cover(fx0, fx1):
         """Een stuk van de geschutpoorten dichtmaken met echte planken uit de romp zelf."""
-        x0p, x1p, y0p, y1p = int(fx0 * W0), int(fx1 * W0), int(.776 * H0), int(.880 * H0)
+        x0p, x1p, y0p, y1p = int(fx0 * W0), int(fx1 * W0), int(.777 * H0), int(.884 * H0)
         # schone planken rechts van de poorten (tussen klinknagel en vaandel), op ware grootte
-        src_ = full.crop((int(.643 * W0), int(.792 * H0), int(.711 * W0), int(.866 * H0)))
+        src_ = full.crop((int(.643 * W0), int(.792 * H0), int(.711 * W0), int(.855 * H0)))   # boven het ijzer
         src_ = src_.resize((src_.width, y1p - y0p), Image.BICUBIC)
         strip = Image.new('RGBA', (x1p - x0p, y1p - y0p))
         for n, xx in enumerate(range(0, strip.width, src_.width)):
@@ -379,7 +379,8 @@ def mini_ship(cv, kind, top, bottom, W):
         full.alpha_composite(Image.fromarray(st.astype('uint8')), (x0p, y0p))
 
     # Geschutpoorten per troep: matroos 1 (midden), musketier 2 (links en rechts), kanonsloep 3
-    LEFT, MID, RIGHT = (.232, .350), (.350, .482), (.482, .648)
+    # precies de lijst van elke poort (niet de gebogen randen of het ijzer eronder)
+    LEFT, MID, RIGHT = (.251, .367), (.389, .505), (.533, .649)
     if kind == 0:
         cover(*LEFT); cover(*RIGHT)
     elif kind == 1:
