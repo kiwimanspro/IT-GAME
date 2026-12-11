@@ -10,8 +10,6 @@ public class AbilityTorpedo {
     public static final int COUNT = 3;                 // aantal torpedo's per salvo
     public static final float DELAY_BETWEEN = 0.3f;    // seconden tussen twee torpedo's
     public static final float DAMAGE = 600;            // schade aan de vijand die geraakt wordt (Duiker heeft 600 hp)
-    // Splash: de schade die overblijft nadat het doelwit dood is, gaat naar vijanden vlak in de buurt
-    public static final float SPLASH_RADIUS = 40;      // kleine aoe
     public static final float SPEED = 430;
     public static final float EXPLOSION_TIME = 0.6f;
     public static final float WIDTH = 54;              // hoe groot de torpedo getekend wordt (zonder spoor)

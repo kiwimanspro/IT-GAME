@@ -18,6 +18,7 @@ public class GameScreen extends ScalableGameScreen {
 
     // Knoppen onderin het scherm
     private static final float BTN_Y = 14;
+    private static final float OVERKILL_RADIUS = 40; // kleine aoe voor overgebleven schade
     private static final float BTN_H = 82;
     private static final float[] UNIT_BTN_X = {15, 153, 291};
     private static final float UNIT_BTN_W = 128;
@@ -868,20 +869,12 @@ public class GameScreen extends ScalableGameScreen {
             boolean atShip = t.dir * (other.baseFrontX() - t.x) <= 20; // het schip zelf krijgt geen schade
             if (target != null || atShip) {
                 t.exploded = true;
-                // Schade die over is (de torpedo doet meer schade dan het doelwit nog hp heeft)
-                // gaat als splash naar vijanden vlak in de buurt. Voorbeeld: Torpedoboot 450 hp -> 150 splash.
-                float leftover = target != null ? Math.max(0, AbilityTorpedo.DAMAGE - target.hp) : 0;
-                for (Unit u : other.units) {
-                    if (!u.isAlive()) continue;
-                    float damage = 0;
-                    if (u == target) damage = AbilityTorpedo.DAMAGE;
-                    else if (leftover > 0 && Math.abs(u.x - t.x) <= AbilityTorpedo.SPLASH_RADIUS + u.halfWidth()) damage = leftover;
-                    if (damage > 0) {
-                        damageUnit(u, damage, t.owner);
-                        if (t.owner.isPlayer) {
-                            floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(damage), "cream"));
-                        }
+                // Overgebleven schade (bijv. Torpedoboot 450 hp -> 150) gaat via damageUnit als splash naar de buren
+                if (target != null) {
+                    if (t.owner.isPlayer) {
+                        floatingTexts.add(new FloatingText(target.x, Drawing.WATER_Y + 95, "-" + Math.round(AbilityTorpedo.DAMAGE), "cream"));
                     }
+                    damageUnit(target, AbilityTorpedo.DAMAGE, t.owner);
                 }
             }
         }
@@ -1056,9 +1049,11 @@ public class GameScreen extends ScalableGameScreen {
         if (!u.isAlive()) {
             return;
         }
+        float overkill = damage - u.hp; // schade die over is als de troep doodgaat
         u.hp -= damage;
         u.lastHitTime = time; // voor de rode flits
         if (!u.isAlive()) {
+            if (overkill > 0) splashOverkill(u, overkill, attacker);
             int gold = u.type.goldReward();
             int xp = u.type.xpReward();
             if (attacker.isPlayer) {
@@ -1072,6 +1067,23 @@ public class GameScreen extends ScalableGameScreen {
             attacker.xp += xp;
             if (attacker.isPlayer) {
                 floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 70, "+" + gold, "gold"));
+            }
+        }
+    }
+
+    /**
+     * Overkill: de schade die over is nadat een troep doodging, gaat als splash naar zijn
+     * teamgenoten vlak ernaast (kleine aoe). Gaat daar ook eentje dood, dan gaat de rest weer verder.
+     */
+    private void splashOverkill(Unit dead, float overkill, Team attacker) {
+        Team victims = (attacker == player) ? enemy : player;
+        for (Unit n : new ArrayList<>(victims.units)) {
+            if (n == dead || !n.isAlive()) continue;
+            if (Math.abs(n.x - dead.x) <= OVERKILL_RADIUS + n.halfWidth()) {
+                if (attacker.isPlayer) {
+                    floatingTexts.add(new FloatingText(n.x, Drawing.WATER_Y + 95, "-" + Math.round(overkill), "cream"));
+                }
+                damageUnit(n, overkill, attacker);
             }
         }
     }
