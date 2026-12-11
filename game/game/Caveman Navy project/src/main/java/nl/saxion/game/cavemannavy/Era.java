@@ -98,7 +98,7 @@ public class Era {
                             new UnitType("Raketboot", UnitType.RANGED, 450, 700, 105, 230, 50, 1.2f, 36, "body-steel"),
                             new UnitType("Hoveronderzeeer", UnitType.TANK, 950, 2700, 280, 80, 36, 1.6f, 58, "body-sub"),
                     },
-                    new TurretType("Lasertoren", 2000, 48, 375, 0.5f, 0),
+                    new TurretType("Lasertoren", 2000, 65, 375, 0.5f, 0),
                     "Orbitale Laser", AbilityLaser.DAMAGE, "laser",
                     "sky4", "sea4", "seadark4", "raft4", "audio/era3.mp3"),
     };

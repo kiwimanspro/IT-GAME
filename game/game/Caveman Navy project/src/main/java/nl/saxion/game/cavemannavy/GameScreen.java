@@ -1430,39 +1430,39 @@ public class GameScreen extends ScalableGameScreen {
             UnitType t = era.units[i];
             float cx = UNIT_BTN_X[i] + UNIT_BTN_W / 2;
             GameApp.drawTextCentered("tiny", String.valueOf(i + 1), UNIT_BTN_X[i] + 16, BTN_Y + BTN_H - 16, "text-dark");
-            drawFitted(t.name, cx, midY + 13, topRowW(UNIT_BTN_W), "text-dark", "small", "tiny", "micro");
-            drawFitted(price(t.cost), cx, midY - 8, rowW(UNIT_BTN_W), "text-dark", "small", "tiny", "micro");
+            drawFitted(t.name, cx, midY + 15, topRowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
+            drawFitted(price(t.cost), cx, midY - 4, rowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
             // hp en schade van de troep, net als bij de turretknop
-            drawFitted((int) t.maxHp + " hp / " + (int) t.damage + " dmg", cx, midY - 29, rowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
+            drawFitted((int) t.maxHp + " hp / " + (int) t.damage + " dmg", cx, midY - 23, rowW(UNIT_BTN_W), "text-dark", "tiny", "micro");
         }
 
         float tcx = TURRET_BTN_X + TURRET_BTN_W / 2;
         GameApp.drawTextCentered("tiny", "4", TURRET_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
-        drawFitted(era.turret.name, tcx, midY + 13, topRowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
+        drawFitted(era.turret.name, tcx, midY + 15, topRowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
         drawFitted(player.freeTurretSlot() < 0 ? "Alles vol" : price(era.turret.cost),
-                tcx, midY - 8, rowW(TURRET_BTN_W), "text-dark", "small", "tiny", "micro");
+                tcx, midY - 4, rowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
         String stats = (int) era.turret.damage + " dmg / " + String.format("%.1f", era.turret.interval) + " s";
         if (era.turret.splash > 0) {
             stats += " +";
         }
-        drawFitted(stats, tcx, midY - 29, rowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
+        drawFitted(stats, tcx, midY - 23, rowW(TURRET_BTN_W), "text-dark", "tiny", "micro");
 
         float ucx = UPGRADE_BTN_X + UPGRADE_BTN_W / 2;
         GameApp.drawTextCentered("tiny", "5", UPGRADE_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
-        drawFitted("Schip upgraden", ucx, midY + 13, topRowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
+        drawFitted("Schip upgraden", ucx, midY + 15, topRowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
         drawFitted(player.canUpgradeShip() ? price(player.shipUpgradeCost()) : "Max",
-                ucx, midY - 8, rowW(UPGRADE_BTN_W), "text-dark", "small", "tiny", "micro");
+                ucx, midY - 4, rowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
         drawFitted("Turretplekken " + player.turretSlots + "/" + Team.MAX_TURRET_SLOTS,
-                ucx, midY - 29, rowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
+                ucx, midY - 23, rowW(UPGRADE_BTN_W), "text-dark", "tiny", "micro");
 
         float acx = ABILITY_BTN_X + ABILITY_BTN_W / 2;
         GameApp.drawTextCentered("tiny", "6", ABILITY_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
-        drawFitted(era.abilityName, acx, midY + 13, topRowW(ABILITY_BTN_W), "text-dark", "small", "tiny", "micro");
+        drawFitted(era.abilityName, acx, midY + 15, topRowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
         String abilityStatus = player.abilityCooldown <= 0
                 ? "KLAAR!"
                 : "nog " + (int) Math.ceil(player.abilityCooldown) + " sec";
-        drawFitted(abilityStatus, acx, midY - 8, rowW(ABILITY_BTN_W), "text-dark", "small", "tiny", "micro");
-        drawFitted(abilityDamageText(player.era), acx, midY - 29, rowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
+        drawFitted(abilityStatus, acx, midY - 4, rowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
+        drawFitted(abilityDamageText(player.era), acx, midY - 23, rowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
 
         float ecx = EVOLVE_BTN_X + EVOLVE_BTN_W / 2;
         GameApp.drawTextCentered("tiny", "7", EVOLVE_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
