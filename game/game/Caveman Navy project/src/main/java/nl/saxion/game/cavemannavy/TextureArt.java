@@ -107,6 +107,10 @@ public final class TextureArt {
         GameApp.addTexture("navy-troop11", "textures/navy/troop11.png");
         GameApp.getTexture("navy-troop11").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         sprites[1][1] = new TextureRegion(GameApp.getTexture("navy-troop11"));
+        // Duiker van nu: duikpak, gele fles, speergun en zwemvliezen (zonder vlotje, dus 270 hoog)
+        GameApp.addTexture("navy-troop30", "textures/navy/troop30.png");
+        GameApp.getTexture("navy-troop30").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        sprites[3][0] = new TextureRegion(GameApp.getTexture("navy-troop30"));
         GameApp.addTexture("navy-gold", "textures/navy/gold.png");
         GameApp.addTexture("navy-splash", "textures/navy/splash.png");
         GameApp.addTexture("navy-hammer", "textures/navy/hammer.png");
@@ -651,7 +655,7 @@ public final class TextureArt {
         if (u.era == 3 && u.type.kind == UnitType.TANK) {
             submerged(sprites[3][2], u.x, Drawing.WATER_Y - 1 - t * 30, width, player, .33f + t * .5f);
         } else if (u.era == 3 && u.type.kind == UnitType.MELEE) {
-            swim(sprites[3][0], u.x, Drawing.WATER_Y - 1 - t * 26, width, player, .70f, Math.max(.05f, .56f - t * .5f), -t * 20);
+            swim(sprites[3][0], u.x, Drawing.WATER_Y - 1 - t * 26, width, player, 1f, Math.max(.05f, .72f - t * .65f), -t * 20);
         } else {
             pose(sprites[u.era][u.type.kind], u.x, y, width, player, -t * 28, 1);
         }
@@ -718,7 +722,7 @@ public final class TextureArt {
             submerged(sprites[3][2], drawX, Drawing.WATER_Y-1+bob(u,time)+lift*.5f, width, player, .33f);
         } else if (u.era == 3 && u.type.kind == UnitType.MELEE) {
             // Duiker: zwemt in het water in plaats van op een vlotje
-            swim(sprites[3][0], drawX, Drawing.WATER_Y-1+bob(u,time)+lift, width, player, .70f, .56f, angle);
+            swim(sprites[3][0], drawX, Drawing.WATER_Y-1+bob(u,time)+lift, width, player, 1f, .72f, angle);
         } else {
             pose(sprites[u.era][u.type.kind],drawX,Drawing.WATER_Y-7+bob(u,time)+lift,width,player,angle,stretch);
         }
