@@ -63,9 +63,9 @@ public class Era {
 
             new Era("Vikingtijd", 1500,
                     new UnitType[]{
-                            new UnitType("Viking", UnitType.MELEE, 40, 180, 22, 12, 48, 1.0f, 32, "body-red"),
-                            new UnitType("Bijlwerper", UnitType.RANGED, 60, 155, 20, 170, 42, 1.2f, 32, "body-green"),
-                            new UnitType("Berserker", UnitType.TANK, 140, 380, 45, 14, 30, 1.3f, 44, "body-darkred"),
+                            new UnitType("Viking", UnitType.MELEE, 40, 155, 22, 12, 48, 1.0f, 32, "body-red"),
+                            new UnitType("Bijlwerper", UnitType.RANGED, 60, 135, 20, 170, 42, 1.2f, 32, "body-green"),
+                            new UnitType("Berserker", UnitType.TANK, 140, 360, 45, 14, 30, 1.3f, 44, "body-darkred"),
                     },
                     new TurretType("Speerwerper", 250, 25, 375, 1.0f, 0),
                     "Thors Hamer", AbilityHammer.FIRST_HIT_DAMAGE, "hammer",
