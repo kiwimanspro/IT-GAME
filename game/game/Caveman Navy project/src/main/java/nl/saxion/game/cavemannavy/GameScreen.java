@@ -1337,6 +1337,18 @@ public class GameScreen extends ScalableGameScreen {
         }
     }
 
+    /** Korte tekst met de schade van de special van dit tijdperk, voor op de knop. */
+    private static String abilityDamageText(int era) {
+        return switch (era) {
+            case 0 -> (int) Swimmer.DAMAGE + " dmg per klap";
+            case 1 -> (int) AbilityHammer.FIRST_HIT_DAMAGE + " dmg, daarna minder";
+            case 2 -> (int) AbilityCannon.EDGE_DAMAGE + "-" + (int) AbilityCannon.CENTER_DAMAGE + " dmg";
+            case 3 -> AbilityTorpedo.COUNT + "x " + (int) AbilityTorpedo.DAMAGE + " dmg";
+            case 4 -> "halve hp eraf";
+            default -> "";
+        };
+    }
+
     private void drawButtonShape(float x, float w, String color) {
         GameApp.drawRoundedRect(x, BTN_Y, w, BTN_H, 14, "outline");
         GameApp.drawRoundedRect(x + 4, BTN_Y + 4, w - 8, BTN_H - 8, 11, color);
@@ -1425,11 +1437,12 @@ public class GameScreen extends ScalableGameScreen {
 
         float acx = ABILITY_BTN_X + ABILITY_BTN_W / 2;
         GameApp.drawTextCentered("tiny", "6", ABILITY_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
-        drawFitted(era.abilityName, acx, midY + 12, topRowW(ABILITY_BTN_W), "text-dark", "small", "tiny", "micro");
+        drawFitted(era.abilityName, acx, midY + 13, topRowW(ABILITY_BTN_W), "text-dark", "small", "tiny", "micro");
         String abilityStatus = player.abilityCooldown <= 0
                 ? "KLAAR!"
                 : "nog " + (int) Math.ceil(player.abilityCooldown) + " sec";
-        drawFitted(abilityStatus, acx, midY - 14, rowW(ABILITY_BTN_W), "text-dark", "small", "tiny", "micro");
+        drawFitted(abilityStatus, acx, midY - 8, rowW(ABILITY_BTN_W), "text-dark", "small", "tiny", "micro");
+        drawFitted(abilityDamageText(player.era), acx, midY - 29, rowW(ABILITY_BTN_W), "text-dark", "tiny", "micro");
 
         float ecx = EVOLVE_BTN_X + EVOLVE_BTN_W / 2;
         GameApp.drawTextCentered("tiny", "7", EVOLVE_BTN_X + 16, BTN_Y + BTN_H - 16, "text-dark");
