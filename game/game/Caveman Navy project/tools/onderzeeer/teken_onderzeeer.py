@@ -98,12 +98,10 @@ cv.ellipse(sx0 + 56, sy - 72, 4, 4, hexc('#ff5a3a'), OUT, 2)
 cv.line([(sx1 - 16, sy), (sx1 - 16, sy - 20)], OUT, 6); cv.line([(sx1 - 16, sy), (sx1 - 16, sy - 20)], hexc('#8a96a3'), 3)
 cv.ellipse(sx1 - 16, sy - 28, 11, 9, hexc('#e8edf2'), OUT, 3)
 cv.line([(sx1 - 24, sy - 30), (sx1 - 8, sy - 30)], (150, 165, 180, 255), 1.5)
-# oranje teamvlaggetje met bot aan de antenne
+# modern oranje-wit teamvlaggetje aan de antenne (geen bot: dat hoort bij de oude tijdperken)
 fx, fy = sx0 + 58, sy - 66
-cv.poly([(fx, fy), (fx + 34, fy + 3), (fx + 30, fy + 11), (fx + 34, fy + 19), (fx, fy + 18)], hexc('#f07a2a'), OUT, 3)
-cv.line([(fx + 8, fy + 9), (fx + 24, fy + 10)], hexc('#f6ecd2'), 3)
-for p in ((fx + 8, fy + 9), (fx + 24, fy + 10)):
-    for o in (-1, 1): cv.ellipse(p[0], p[1] + o * 2.2, 2.2, 2.2, hexc('#f6ecd2'), None, 0)
+cv.poly([(fx, fy), (fx + 32, fy), (fx + 32, fy + 18), (fx, fy + 18)], hexc('#f07a2a'), OUT, 3)
+cv.poly([(fx + 1.5, fy + 6.5), (fx + 30.5, fy + 6.5), (fx + 30.5, fy + 11.5), (fx + 1.5, fy + 11.5)], hexc('#f6f6f6'), None, 0)
 # schaduw onder het loopdek
 lay = cv.layer(); cv.line([(158, top + 6), (544, top + 6)], (10, 14, 18, 110), 6, layer=lay); cv.paste(lay, cv.mask(hull))
 # glimrand bovenop de romp (licht van de zon)
