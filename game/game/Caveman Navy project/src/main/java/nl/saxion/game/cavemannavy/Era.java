@@ -45,7 +45,7 @@ public class Era {
     // Alle tijdperken: "From log to sub"
     // UnitType(naam, soort, kosten, hp, damage, bereik, snelheid, aanvalsinterval, grootte, kleur)
     // TurretType(naam, kosten, damage, bereik, seconden tussen schoten, splash)
-    //   Steenkatapult:   langzaam                (20 dmg / 2,2 s  =   9 dps)
+    //   Steenkatapult:   langzaam                (18 dmg / 2,2 s  =   8 dps)
     //   Speerwerper:     sneller, verder         (25 dmg / 1,0 s  =  25 dps, range 375)
     //   Scheepskanon:    zware kogels, raakt ook troepen ernaast (42 dmg / 1,6 s = 26 dps + splash)
     //   Raketlanceerder: heel snel en sterk      (32 dmg / 0,6 s  =  53 dps)
@@ -57,7 +57,7 @@ public class Era {
                             new UnitType("Steengooier", UnitType.RANGED, 25, 40, 7, 160, 40, 1.2f, 30, "body-tan"),
                             new UnitType("Knotsreus", UnitType.TANK, 60, 100, 22, 14, 28, 1.4f, 42, "body-brown"),
                     },
-                    new TurretType("Steenkatapult", 100, 20, 375, 2.2f, 0),
+                    new TurretType("Steenkatapult", 100, 18, 375, 2.2f, 0),
                     "Overvol Vlotje", 30, "stone",
                     "sky0", "sea0", "seadark0", "raft0", "audio/era0.mp3"),
 
