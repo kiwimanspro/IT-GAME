@@ -31,7 +31,7 @@ public class Team {
             {40, 112, 76},
             {37, 98, 69},
             {40, 112, 76},
-            {62, 127, 90},   // onderzeeer: eerste paal 22 naar rechts, rechter paal op de lage dekrand
+            {40, 150, 76},   // onderzeeer: rechter (laagste) paal verder naar rechts, voorbij de toren
             {38, 112, 76},   // toekomstschip: palen achter de brede dekrand
     };
     private static final float[] SLOT_HEIGHT = {175, 140, 250};
