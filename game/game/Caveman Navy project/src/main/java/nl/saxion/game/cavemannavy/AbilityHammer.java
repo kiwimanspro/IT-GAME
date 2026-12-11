@@ -9,7 +9,7 @@ import java.util.HashSet;
  * (genoeg om een Berserker te doden), en elke volgende vijand krijgt minder schade.
  */
 public class AbilityHammer {
-    public static final float FIRST_HIT_DAMAGE = 400;  // Berserker heeft 380 hp
+    public static final float FIRST_HIT_DAMAGE = 400;  // Berserker heeft 360 hp
     public static final float DAMAGE_FALLOFF = 0.65f;  // elke volgende klap doet 35% minder
     public static final float MIN_DAMAGE = 25;
     public static final float SPEED = 520;
