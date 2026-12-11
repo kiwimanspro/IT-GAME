@@ -355,7 +355,21 @@ def pirate_sloop(cv, kind, top, bottom, W):
     _stamp(cv, FIGURE, xe - fh * .25, gun(xe) - fh * .55, fh)
 
 
-DRAW = {0: stone_raft, 1: longship, 2: pirate_sloop}
+def mini_ship(cv, kind, top, bottom, W):
+    """De echte romp van het piratenschip (alles onder de rand, uit boatfront2.png), in het klein."""
+    hull = Image.open(f'{dst}/boatfront2.png').convert('RGBA')
+    hull = hull.crop(hull.getbbox())
+    hw = W * .98
+    hh = hw * hull.height / hull.width
+    x0 = (W - hw) / 2
+    y0 = top - hh * .10          # de hoge achterkant steekt iets boven de snijlijn uit
+    cv.img.alpha_composite(hull.resize((int(hw * S), int(hh * S)), Image.LANCZOS), (int(x0 * S), int(y0 * S)))
+    # bot met schedel op de boeg, net als bij het grote schip
+    fh = hh * .62
+    _stamp(cv, FIGURE, x0 + hw - fh * .55, y0 + hh * .02 - fh * .45, fh)
+
+
+DRAW = {0: stone_raft, 1: longship, 2: mini_ship}
 
 meta = {}
 for (e, k), sp in SPEC.items():
