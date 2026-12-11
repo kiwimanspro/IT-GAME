@@ -42,6 +42,8 @@ public final class TextureArt {
     /** Tekenbreedte van een troep, inclusief de bredere boot in de piratentijd. */
     private static float troopWidth(Unit u) {
         float w = u.type.size * 1.48f * u.visualScale;
+        // Het Bijlwerper-plaatje heeft meer lege ruimte en een kleiner mannetje dan de Viking: iets breder tekenen
+        if (u.era == 1 && u.type.kind == UnitType.RANGED) w *= 1.18f;
         return u.era == 2 ? w * NEW_BOAT_WIDEN : w;
     }
 
