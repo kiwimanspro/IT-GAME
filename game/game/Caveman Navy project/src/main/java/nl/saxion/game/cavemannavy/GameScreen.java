@@ -1046,6 +1046,11 @@ public class GameScreen extends ScalableGameScreen {
 
     /** Schade aan een troep. Als hij doodgaat krijgt de aanvaller goud en xp. */
     private void damageUnit(Unit u, float damage, Team attacker) {
+        damageUnit(u, damage, attacker, true);
+    }
+
+    /** @param canSplash false voor splash-schade zelf: die geeft geen nieuwe splash */
+    private void damageUnit(Unit u, float damage, Team attacker, boolean canSplash) {
         if (!u.isAlive()) {
             return;
         }
@@ -1053,7 +1058,7 @@ public class GameScreen extends ScalableGameScreen {
         u.hp -= damage;
         u.lastHitTime = time; // voor de rode flits
         if (!u.isAlive()) {
-            if (overkill > 0) splashOverkill(u, overkill, attacker);
+            if (overkill > 0 && canSplash) splashOverkill(u, overkill, attacker);
             int gold = u.type.goldReward();
             int xp = u.type.xpReward();
             if (attacker.isPlayer) {
@@ -1073,7 +1078,7 @@ public class GameScreen extends ScalableGameScreen {
 
     /**
      * Overkill: de schade die over is nadat een troep doodging, gaat als splash naar zijn
-     * teamgenoten vlak ernaast (kleine aoe). Gaat daar ook eentje dood, dan gaat de rest weer verder.
+     * teamgenoten vlak ernaast (kleine aoe). Dit gebeurt maar 1 keer: splash geeft zelf geen nieuwe splash.
      */
     private void splashOverkill(Unit dead, float overkill, Team attacker) {
         Team victims = (attacker == player) ? enemy : player;
@@ -1083,7 +1088,7 @@ public class GameScreen extends ScalableGameScreen {
                 if (attacker.isPlayer) {
                     floatingTexts.add(new FloatingText(n.x, Drawing.WATER_Y + 95, "-" + Math.round(overkill), "cream"));
                 }
-                damageUnit(n, overkill, attacker);
+                damageUnit(n, overkill, attacker, false);
             }
         }
     }
