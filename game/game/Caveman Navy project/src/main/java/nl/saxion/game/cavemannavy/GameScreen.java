@@ -1,5 +1,6 @@
 package nl.saxion.game.cavemannavy;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import nl.saxion.gameapp.GameApp;
 import nl.saxion.gameapp.screens.ScalableGameScreen;
@@ -46,6 +47,10 @@ public class GameScreen extends ScalableGameScreen {
     private static final float SB_BTN_W = 100;
     private static final float SB_BTN_GAP = 6;
     private static final float SB_FIRST_X = 640 - (6 * SB_BTN_W + 5 * SB_BTN_GAP) / 2;
+
+    static boolean localVersus;
+    private static final String[] LEFT_UNIT_KEYS = {"A", "W", "D"};
+    private static final String[] RIGHT_UNIT_KEYS = {"Links", "Omhoog", "Rechts"};
 
     private Team player;
     private Team enemy;
@@ -116,7 +121,7 @@ public class GameScreen extends ScalableGameScreen {
     private void resetGame() {
         player = new Team(true, 20, 170);
         enemy = new Team(false, 1110, 1260);
-        ai = new EnemyAI();
+        ai = localVersus ? null : new EnemyAI();
         impacts.clear();
         projectiles.clear();
         abilityShots.clear();
@@ -193,6 +198,12 @@ public class GameScreen extends ScalableGameScreen {
             return; // tijdens de pauze kun je niks kopen
         }
 
+        if (localVersus) {
+            handleVersusKeys(player, Input.Keys.A, Input.Keys.W, Input.Keys.D, Input.Keys.S, Input.Keys.SHIFT_LEFT);
+            handleVersusKeys(enemy, Input.Keys.LEFT, Input.Keys.UP, Input.Keys.RIGHT, Input.Keys.DOWN, Input.Keys.SHIFT_RIGHT);
+            return;
+        }
+
         // Muis: eigen turret aanklikken en verkopen
         handleTurretClick(clicked, mouseX, mouseY);
 
@@ -226,7 +237,21 @@ public class GameScreen extends ScalableGameScreen {
     }
 
     // ==================================================================
-    // ACTIES (gebruikt door de speler én door de AI)
+    private void handleVersusKeys(Team team, int left, int up, int right, int down, int shift) {
+        if (Gdx.input.isKeyPressed(shift)) {
+            if (GameApp.isKeyJustPressed(left)) upgradeShip(team);
+            if (GameApp.isKeyJustPressed(up)) useAbility(team);
+            if (GameApp.isKeyJustPressed(right)) evolve(team);
+        } else {
+            if (GameApp.isKeyJustPressed(left)) buyUnit(team, 0);
+            if (GameApp.isKeyJustPressed(up)) buyUnit(team, 1);
+            if (GameApp.isKeyJustPressed(right)) buyUnit(team, 2);
+            if (GameApp.isKeyJustPressed(down)) buyTurret(team);
+        }
+    }
+
+    // ==================================================================
+    // ACTIES (gebruikt door spelers en door de AI)
     // ==================================================================
 
     // ==================================================================
@@ -537,12 +562,13 @@ public class GameScreen extends ScalableGameScreen {
         // Een klein beetje goud vanzelf, zodat je nooit helemaal vastloopt
         Difficulty diff = Difficulty.current;
         player.gold += dt * 3 * (player.era + 1) * diff.playerIncomeMultiplier;
-        enemy.gold += dt * 3.5f * (enemy.era + 1) * diff.aiIncomeMultiplier;
+        float enemyIncome = localVersus ? 3 * diff.playerIncomeMultiplier : 3.5f * diff.aiIncomeMultiplier;
+        enemy.gold += dt * (enemy.era + 1) * enemyIncome;
 
         player.abilityCooldown = Math.max(0, player.abilityCooldown - dt);
         enemy.abilityCooldown = Math.max(0, enemy.abilityCooldown - dt);
 
-        if (aiEnabled || !sandbox()) {
+        if (!localVersus && (aiEnabled || !sandbox())) {
             ai.update(dt, enemy, player, this);
         }
 
@@ -1062,7 +1088,7 @@ public class GameScreen extends ScalableGameScreen {
             if (overkill > 0 && canSplash) splashOverkill(u, overkill, attacker);
             int gold = u.type.goldReward();
             int xp = u.type.xpReward();
-            if (attacker.isPlayer) {
+            if (attacker.isPlayer || localVersus) {
                 // De moeilijkheid bepaalt hoeveel goud en xp de speler krijgt
                 gold = Math.round(gold * Difficulty.current.playerGoldMultiplier);
                 xp = Math.round(xp * Difficulty.current.playerXpMultiplier);
@@ -1071,7 +1097,7 @@ public class GameScreen extends ScalableGameScreen {
             }
             attacker.gold += gold;
             attacker.xp += xp;
-            if (attacker.isPlayer) {
+            if (attacker.isPlayer || localVersus) {
                 floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 70, "+" + gold, "gold"));
             }
         }
@@ -1287,6 +1313,10 @@ public class GameScreen extends ScalableGameScreen {
         // Bovenin: hp-balken en goud
         Drawing.drawBar(20, 650, 320, 26, player.baseHp / player.baseMaxHp, "hp-green");
         Drawing.drawBar(940, 650, 320, 26, enemy.baseHp / enemy.baseMaxHp, "hp-red");
+        if (localVersus) {
+            GameApp.drawRoundedRect(924, 481, 336, 160, 12, "outline");
+            GameApp.drawRoundedRect(928, 485, 328, 152, 9, "panel-dark");
+        }
 
         GameApp.drawRoundedRect(536, 652, 208, 50, 14, "outline");
         GameApp.drawRoundedRect(540, 656, 200, 42, 12, "cream");
@@ -1404,9 +1434,9 @@ public class GameScreen extends ScalableGameScreen {
         float midY = BTN_Y + BTN_H / 2;
 
         // Bovenin
-        GameApp.drawTextVerticallyCentered("medium", "Jouw stam", 20, 698, "text-dark");
+        GameApp.drawTextVerticallyCentered("medium", localVersus ? "Speler 1 - WASD" : "Jouw stam", 20, 698, "text-dark");
         GameApp.drawTextCentered("small", (int) player.baseHp + " / " + (int) player.baseMaxHp, 180, 663, "cream");
-        String enemyLabel = "Computer - " + enemy.getEra().name;
+        String enemyLabel = (localVersus ? "Speler 2 - " : "Computer - ") + enemy.getEra().name;
         float w = GameApp.getTextWidth("medium", enemyLabel);
         GameApp.drawTextVerticallyCentered("medium", enemyLabel, 1260 - w, 698, "text-dark");
         GameApp.drawTextCentered("small", (int) enemy.baseHp + " / " + (int) enemy.baseMaxHp, 1100, 663, "cream");
@@ -1427,11 +1457,17 @@ public class GameScreen extends ScalableGameScreen {
             drawFitted(value > 0 ? "+" + value + " goud" : "gratis", cx, y + 12, SELL_BTN_W - 14, "text-dark", "small", "tiny", "micro", "nano");
         }
 
+        if (localVersus) {
+            drawSecondPlayerHud();
+            drawFitted("Speler 1: houd linker Shift ingedrukt voor +A, +W en +D", 640,
+                    Drawing.HUD_HEIGHT + 14, 800, "cream", "small", "tiny");
+        }
+
         // Knoppen
         for (int i = 0; i < 3; i++) {
             UnitType t = era.units[i];
             float cx = UNIT_BTN_X[i] + UNIT_BTN_W / 2;
-            GameApp.drawTextCentered("micro", String.valueOf(i + 1), UNIT_BTN_X[i] + 12, BTN_Y + BTN_H - 12, "text-dark");
+            GameApp.drawTextCentered("micro", localVersus ? LEFT_UNIT_KEYS[i] : String.valueOf(i + 1), UNIT_BTN_X[i] + 12, BTN_Y + BTN_H - 12, "text-dark");
             drawFitted(t.name, cx, midY + 13, rowW(UNIT_BTN_W), "text-dark", "micro", "nano");
             drawFitted(price(t.cost), cx, midY - 4, rowW(UNIT_BTN_W), "text-dark", "micro", "nano");
             // hp en schade van de troep, net als bij de turretknop
@@ -1439,7 +1475,7 @@ public class GameScreen extends ScalableGameScreen {
         }
 
         float tcx = TURRET_BTN_X + TURRET_BTN_W / 2;
-        GameApp.drawTextCentered("micro", "4", TURRET_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
+        GameApp.drawTextCentered("micro", localVersus ? "S" : "4", TURRET_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted(era.turret.name, tcx, midY + 13, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
         drawFitted(player.freeTurretSlot() < 0 ? "Alles vol" : price(era.turret.cost),
                 tcx, midY - 4, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
@@ -1450,7 +1486,7 @@ public class GameScreen extends ScalableGameScreen {
         drawFitted(stats, tcx, midY - 23, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
 
         float ucx = UPGRADE_BTN_X + UPGRADE_BTN_W / 2;
-        GameApp.drawTextCentered("micro", "5", UPGRADE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
+        GameApp.drawTextCentered("micro", localVersus ? "+A" : "5", UPGRADE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted("Schip upgraden", ucx, midY + 13, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
         drawFitted(player.canUpgradeShip() ? price(player.shipUpgradeCost()) : "Max",
                 ucx, midY - 4, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
@@ -1458,7 +1494,7 @@ public class GameScreen extends ScalableGameScreen {
                 ucx, midY - 23, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
 
         float acx = ABILITY_BTN_X + ABILITY_BTN_W / 2;
-        GameApp.drawTextCentered("micro", "6", ABILITY_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
+        GameApp.drawTextCentered("micro", localVersus ? "+W" : "6", ABILITY_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted(era.abilityName, acx, midY + 13, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
         String abilityStatus = player.abilityCooldown <= 0
                 ? "KLAAR!"
@@ -1467,7 +1503,7 @@ public class GameScreen extends ScalableGameScreen {
         drawFitted(abilityDamageText(player.era), acx, midY - 23, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
 
         float ecx = EVOLVE_BTN_X + EVOLVE_BTN_W / 2;
-        GameApp.drawTextCentered("micro", "7", EVOLVE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
+        GameApp.drawTextCentered("micro", localVersus ? "+D" : "7", EVOLVE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted("Evolueren", ecx, midY + 12, topRowW(EVOLVE_BTN_W), "text-dark", "small", "tiny", "micro", "nano");
         String evolveStatus;
         if (era.isLast()) {
@@ -1483,7 +1519,7 @@ public class GameScreen extends ScalableGameScreen {
         float pcx = PAUSE_BTN_X + PAUSE_BTN_W / 2;
         GameApp.drawTextCentered("micro", "P", PAUSE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted(paused ? "Verder" : "Pauze", pcx - 6, midY + 12, PAUSE_BTN_W - 80, "text-dark", "small", "tiny", "micro", "nano");
-        drawFitted(Difficulty.current.label, pcx, midY - 14, rowW(PAUSE_BTN_W), "text-dark", "tiny", "micro", "nano");
+        drawFitted(Difficulty.current.label + (localVersus ? " 1v1" : ""), pcx, midY - 14, rowW(PAUSE_BTN_W), "text-dark", "tiny", "micro", "nano");
         if (!player.queue.isEmpty()) {
             GameApp.drawTextCentered("small", "Wachtrij: " + player.queue.size(), 100, Drawing.HUD_HEIGHT + 14, "cream");
         }
@@ -1510,6 +1546,27 @@ public class GameScreen extends ScalableGameScreen {
             drawFitted(bottom[i], cx, SB_BTN_Y + 12, SB_BTN_W - 12, "text-dark", "tiny", "micro");
         }
         GameApp.drawTextCentered("tiny", "SANDBOX - alles is gratis en niemand kan zinken", 640, SB_BTN_Y - 12, "text-dark");
+    }
+
+    private void drawSecondPlayerHud() {
+        Era era = enemy.getEra();
+        String xp = era.isLast() ? "Max. tijdperk" : "XP " + enemy.xp + "/" + era.xpToEvolve;
+        drawFitted((int) enemy.gold + " goud  |  " + xp + "  |  Wachtrij " + enemy.queue.size(),
+                1092, 624, 308, "button-gold", "small", "tiny");
+        for (int i = 0; i < RIGHT_UNIT_KEYS.length; i++) {
+            UnitType unit = era.units[i];
+            drawFitted(RIGHT_UNIT_KEYS[i] + ": " + unit.name + " (" + unit.cost + ")",
+                    1092, 605 - 17 * i, 308, "cream", "tiny", "micro");
+        }
+        String turret = enemy.freeTurretSlot() < 0 ? "Alles vol" : era.turret.cost + " goud";
+        drawFitted("Omlaag: Turret (" + turret + ")", 1092, 554, 308, "cream", "tiny", "micro");
+
+        String upgrade = enemy.canUpgradeShip() ? enemy.shipUpgradeCost() + " goud" : "Max";
+        String cooldown = enemy.abilityCooldown <= 0 ? "klaar" : (int) Math.ceil(enemy.abilityCooldown) + " s";
+        drawFitted("Houd rechter Shift ingedrukt voor:", 1092, 534, 308, "button-gold", "tiny", "micro");
+        drawFitted("Links: Schip (" + upgrade + ")  |  Omhoog: Special (" + cooldown + ")",
+                1092, 516, 308, "cream", "tiny", "micro");
+        drawFitted("Rechts: Evolueren", 1092, 499, 308, "cream", "tiny", "micro");
     }
 
     private void drawPauseMenu() {
@@ -1542,11 +1599,12 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.disableTransparency();
 
         GameApp.startSpriteRendering();
-        GameApp.drawTextCentered("big", playerWon ? "GEWONNEN!" : "VERLOREN!", 640, 420,
-                playerWon ? "gold" : "hp-red");
-        GameApp.drawTextCentered("medium", playerWon
-                        ? "De Grijze stam is gezonken!"
-                        : "Je base is gezonken...", 640, 340, "cream");
+        String title = localVersus ? "SPELER " + (playerWon ? "1" : "2") + " WINT!"
+                : playerWon ? "GEWONNEN!" : "VERLOREN!";
+        String message = localVersus ? "De basis van speler " + (playerWon ? "2" : "1") + " is gezonken."
+                : playerWon ? "De Grijze stam is gezonken!" : "Je base is gezonken...";
+        GameApp.drawTextCentered("big", title, 640, 420, localVersus || playerWon ? "gold" : "hp-red");
+        GameApp.drawTextCentered("medium", message, 640, 340, "cream");
         GameApp.drawTextCentered("medium", "ENTER = opnieuw spelen    ESC = menu", 640, 280, "cream");
         GameApp.endSpriteRendering();
     }
