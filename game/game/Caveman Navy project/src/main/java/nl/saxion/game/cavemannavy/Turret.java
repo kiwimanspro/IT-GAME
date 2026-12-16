@@ -5,7 +5,7 @@ public class Turret {
     public final TurretType type;
     public final int era;
     public float x;           // kan veranderen als het schip evolueert
-    public final float y;
+    public float y;
     public float timer;
     public int paid = 0;      // hoeveel goud ervoor betaald is (verkopen geeft de helft terug)
 
