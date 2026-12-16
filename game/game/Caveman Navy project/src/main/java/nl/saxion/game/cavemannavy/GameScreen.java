@@ -46,7 +46,8 @@ public class GameScreen extends ScalableGameScreen {
     private static final float SB_BTN_H = 40;
     private static final float SB_BTN_W = 100;
     private static final float SB_BTN_GAP = 6;
-    private static final float SB_FIRST_X = 640 - (6 * SB_BTN_W + 5 * SB_BTN_GAP) / 2;
+    private static final int SB_BUTTONS = 7;
+    private static final float SB_FIRST_X = 640 - (SB_BUTTONS * SB_BTN_W + (SB_BUTTONS - 1) * SB_BTN_GAP) / 2;
 
     static boolean localVersus;
     private static final String[] LEFT_UNIT_KEYS = {"A", "W", "D"};
@@ -295,9 +296,9 @@ public class GameScreen extends ScalableGameScreen {
      * T = computer (AI) aan/uit, R = alles resetten. Je kunt ook op de knoppen klikken.
      */
     private void handleSandboxInput(boolean clicked, float mx, float my) {
-        boolean[] hit = new boolean[6];
+        boolean[] hit = new boolean[SB_BUTTONS];
         if (clicked) {
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < SB_BUTTONS; i++) {
                 hit[i] = GameApp.pointInRect(mx, my, sandboxBtnX(i), SB_BTN_Y, SB_BTN_W, SB_BTN_H);
             }
         }
@@ -316,7 +317,7 @@ public class GameScreen extends ScalableGameScreen {
             resetBattlefield();
         }
         // V: meteen een random event van het huidige tijdperk (om te testen)
-        if (GameApp.isKeyJustPressed(Input.Keys.V) && event == null) {
+        if ((GameApp.isKeyJustPressed(Input.Keys.V) || hit[6]) && event == null) {
             startEvent();
         }
     }
@@ -1529,8 +1530,9 @@ public class GameScreen extends ScalableGameScreen {
                 "button-gold",
                 aiEnabled ? "button" : "button-gold",
                 "button",
+                event == null ? "button-gold" : "button-off",
         };
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < SB_BUTTONS; i++) {
             float x = sandboxBtnX(i);
             GameApp.drawRoundedRect(x, SB_BTN_Y, SB_BTN_W, SB_BTN_H, 10, "outline");
             GameApp.drawRoundedRect(x + 3, SB_BTN_Y + 3, SB_BTN_W - 6, SB_BTN_H - 6, 8, colors[i]);
@@ -1677,8 +1679,8 @@ public class GameScreen extends ScalableGameScreen {
     /** Tekst op de knoppen van het sandbox-paneel. */
     private void drawSandboxText() {
         Era enemyEra = enemy.getEra();
-        String[] keys = {"Q", "W", "E", "A", "T", "R"};
-        String[] top = {"Enemy", "Enemy", "Enemy", "Enemy", "Computer", "Reset"};
+        String[] keys = {"Q", "W", "E", "A", "T", "R", "V"};
+        String[] top = {"Enemy", "Enemy", "Enemy", "Enemy", "Computer", "Reset", "Event"};
         String[] bottom = {
                 enemyEra.units[0].name,
                 enemyEra.units[1].name,
@@ -1686,8 +1688,9 @@ public class GameScreen extends ScalableGameScreen {
                 "Special",
                 aiEnabled ? "plays itself" : "off (you)",
                 "everything",
+                event == null ? "random" : "busy...",
         };
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < SB_BUTTONS; i++) {
             float x = sandboxBtnX(i);
             float cx = x + SB_BTN_W / 2;
             GameApp.drawTextCentered("micro", keys[i], x + 11, SB_BTN_Y + SB_BTN_H - 11, "text-dark");
