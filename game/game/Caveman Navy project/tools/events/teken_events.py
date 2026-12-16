@@ -4,7 +4,7 @@ import sys, os, math, random
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'troepboten'))
 from boatlib import *
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageDraw, ImageChops
 OUTDIR = sys.argv[1] if len(sys.argv) > 1 else HERE
 import numpy as np
 # Schilderstijl zoals de rest van de game: textuur van een bestaand plaatje, licht van rechtsboven,
@@ -77,9 +77,6 @@ for k in (2, 5):                                                     # zijtakken
     cv.line([a, b], hexc('#a8d8ff'), 4); cv.line([a, b], hexc('#ffffff'), 1.6)
 save(glow(cv.result(), 8, (120, 180, 255, 220)), 'event_lightning.png', paint=False)
 
-# ---- tentakel (van onder naar boven, gekruld bovenaan)
-cv = Canvas(110, 260)
-spine = bez((55, 258), (80, 180), (20, 110), (62, 40), 40) + bez((62, 40), (80, 12), (40, 6), (36, 26), 12)[1:]
 def offset(pts, w0, w1):
     L, R = [], []
     for i in range(len(pts)):
@@ -90,30 +87,181 @@ def offset(pts, w0, w1):
         w = w0 + (w1 - w0) * i / (len(pts) - 1)
         L.append((p[0] + nx * w, p[1] + ny * w)); R.append((p[0] - nx * w, p[1] - ny * w))
     return L + R[::-1]
-body = offset(spine, 22, 3)
-cv.vgrad(body, hexc('#b04a8a'), hexc('#5a1f5a'), 0, 260)
-cv.line(body + [body[0]], OUT, 5)
-for i in range(4, len(spine) - 8, 4):                                 # zuignappen
-    p = spine[i]; r = max(2.5, 9 - i * .16)
-    cv.ellipse(p[0] + 6, p[1], r, r * .8, hexc('#f2c2d8'), OUT, 2)
-    cv.ellipse(p[0] + 6, p[1], r * .45, r * .35, hexc('#c27aa0'), None, 0)
-save(cv.result(), 'event_tentacle.png')
 
-# ---- kraken-kop (komt half uit het water)
-cv = Canvas(260, 200)
-head = bez((30, 200), (10, 90), (70, 10), (130, 10), 30) + bez((130, 10), (190, 10), (250, 90), (230, 200), 30)[1:]
-cv.vgrad(head, hexc('#c05a9a'), hexc('#5a1f5a'), 10, 200)
-cv.line(head + [head[0]], OUT, 6)
+def resample(sp, step=2.0):
+    out = [sp[0]]
+    for q in sp[1:]:
+        p0 = out[-1]; d = math.hypot(q[0] - p0[0], q[1] - p0[1])
+        n = int(d // step)
+        for k in range(1, n + 1):
+            out.append((p0[0] + (q[0] - p0[0]) * k / max(n, 1), p0[1] + (q[1] - p0[1]) * k / max(n, 1)))
+        if n == 0: out.append(q)
+    return out
+
+def arm(sp, w0, w1, side, sucker_side=1):
+    """Ronde tentakel: buis met schaduw aan de zuignapkant, glanslijn, rimpels en zuignappen in twee rijen."""
+    sp = resample(sp, 1.5)
+    n = len(sp)
+    rad = [w0 + (w1 - w0) * i / (n - 1) for i in range(n)]
+    def normal(i):
+        q0 = sp[max(0, i - 1)]; q1 = sp[min(n - 1, i + 1)]
+        dx, dy = q1[0] - q0[0], q1[1] - q0[1]; L = math.hypot(dx, dy) or 1
+        return -dy / L * sucker_side, dx / L * sucker_side
+    # omlijning en basiskleur
+    for i in range(n):
+        cv.ellipse(sp[i][0], sp[i][1], rad[i] + 2.6, rad[i] + 2.6, OUT, None, 0)
+    m = Image.new('L', cv.img.size, 0); md = ImageDraw.Draw(m)
+    for i in range(n):
+        x, y, r = sp[i][0] * S, sp[i][1] * S, rad[i] * S
+        md.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    lay = cv.layer()
+    for i in range(n):
+        cv.ellipse(sp[i][0], sp[i][1], rad[i], rad[i], SKIN, None, 0, layer=lay)
+    for i in range(n):                                                   # schaduw aan de onderkant
+        nx, ny = normal(i)
+        cv.ellipse(sp[i][0] + nx * rad[i] * .45, sp[i][1] + ny * rad[i] * .45, rad[i] * .7, rad[i] * .7, hexc('#5e1c56', 255), None, 0, layer=lay)
+    for i in range(n):                                                   # lichte bovenkant
+        nx, ny = normal(i)
+        cv.ellipse(sp[i][0] - nx * rad[i] * .45, sp[i][1] - ny * rad[i] * .45, rad[i] * .42, rad[i] * .42, hexc('#de86ba', 255), None, 0, layer=lay)
+    glans = [(sp[i][0] - normal(i)[0] * rad[i] * .55, sp[i][1] - normal(i)[1] * rad[i] * .55) for i in range(0, n - 6)]
+    cv.line(glans, hexc('#ffd6ec', 170), max(1.4, w0 * .14), layer=lay)
+    for i in range(6, n - 6, 9):                                         # rimpels dwars over de tentakel
+        nx, ny = normal(i); r = rad[i]
+        a = (sp[i][0] - nx * r * .9, sp[i][1] - ny * r * .9); b = (sp[i][0] + nx * r * .2, sp[i][1] + ny * r * .2)
+        cv.line([a, b], hexc('#4e1848', 110), 1.3, layer=lay)
+    lay.putalpha(ImageChops.multiply(lay.split()[3], m)); cv.img.alpha_composite(lay)
+    # zuignappen: twee rijen, groot bij de basis en klein bij de punt
+    k = 0
+    for i in range(4, n - 4, 7):
+        nx, ny = normal(i); r = rad[i]
+        off = .62 if k % 2 == 0 else .3
+        x, y = sp[i][0] + nx * r * off, sp[i][1] + ny * r * off
+        sr = max(1.6, r * .32)
+        cv.ellipse(x, y, sr, sr * .85, hexc('#f6d2e4'), OUT, 1.6)
+        cv.ellipse(x, y + sr * .1, sr * .55, sr * .45, hexc('#9a4a7a'), None, 0)
+        cv.ellipse(x - sr * .35, y - sr * .35, sr * .22, sr * .18, hexc('#ffffff'), None, 0)
+        k += 1
+
+# ---- tentakel (van onder naar boven, gekruld bovenaan): zelfde ronde tentakel als bij de kraken
+SKIN_L, SKIN, SKIN_D = hexc('#d06aa8'), hexc('#9a3c80'), hexc('#4e1848')
+cv = Canvas(110, 260)
+spine = bez((55, 258), (80, 180), (20, 110), (62, 40), 40) + bez((62, 40), (80, 12), (40, 6), (36, 26), 12)[1:]
+arm(spine, 20, 4, 1, 1)
+save(cv.result(), 'event_tentacle.png', strength=.5)
+
+# ---- kraken: kop met ogen, daaronder het lijf met de bek en de aanzet van de tentakels
+cv = Canvas(360, 400)
+rnd = random.Random(11)
+SKIN_L, SKIN, SKIN_D = hexc('#d06aa8'), hexc('#9a3c80'), hexc('#4e1848')
+# lange tentakels achter het lijf, aan beide kanten omhoog gekruld
+for side in (-1, 1):
+    bx = 180 + side * 70
+    sp = bez((bx, 400), (bx + side * 90, 330), (bx + side * 110, 200), (bx + side * 70, 150), 26)
+    sp += bez((bx + side * 70, 150), (bx + side * 50, 120), (bx + side * 80, 100), (bx + side * 92, 120), 10)[1:]
+    arm(sp, 20, 3.5, side, -side)
+# twee armen uit de flanken (achter het lijf), naar buiten en dan naar beneden het water in
+for side in (-1, 1):
+    bx = 180 + side * 80
+    sp = bez((bx, 250), (bx + side * 62, 236), (bx + side * 86, 300), (bx + side * 72, 356), 22)
+    sp += bez((bx + side * 72, 356), (bx + side * 64, 388), (bx + side * 82, 398), (bx + side * 88, 382), 8)[1:]
+    arm(sp, 17, 4, side, -side)
+# lijf (breder onderaan) met kop
+body = bez((70, 400), (48, 300), (70, 200), (82, 150), 20) + bez((82, 150), (96, 40), (150, 18), (180, 18), 24)[1:] \
+     + bez((180, 18), (210, 18), (264, 40), (278, 150), 24)[1:] + bez((278, 150), (290, 200), (312, 300), (290, 400), 20)[1:]
+cv.vgrad(body, SKIN_L, SKIN_D, 18, 400)
 lay = cv.layer()
-for x, y, r in ((70, 60, 9), (180, 70, 7), (120, 40, 6), (200, 120, 8), (55, 130, 7)):
-    cv.ellipse(x, y, r, r * .8, hexc('#e8a8c8', 170), None, 0, layer=lay)
-cv.paste(lay)
-for ex in (92, 168):                                                   # ogen
-    cv.ellipse(ex, 130, 24, 22, hexc('#ffe45a'), OUT, 5)
-    cv.ellipse(ex, 132, 6, 18, hexc('#1a0a10'), None, 0)
-    cv.ellipse(ex - 7, 122, 5, 4, hexc('#ffffff'), None, 0)
-cv.line([(70, 104), (110, 114)], OUT, 6); cv.line([(190, 104), (150, 114)], OUT, 6)   # boze wenkbrauwen
-save(cv.result(), 'event_kraken.png')
+# rond lijf: zijkanten donkerder, midden lichter
+for k in range(28):
+    t = k / 27
+    xl = 50 + t * 60; xr = 310 - t * 60
+    a = int(200 * (1 - t) ** 1.6)
+    cv.line([(xl, 0), (xl, 400)], hexc('#3a0e38', a), 2.6, layer=lay)
+    cv.line([(xr, 0), (xr, 400)], hexc('#3a0e38', int(a * .7)), 2.6, layer=lay)
+# lichtere buik onder de ogen
+for k in range(10):
+    cv.ellipse(180, 320, 74 - k * 6, 70 - k * 5, hexc('#f0a8d0', 14), None, 0, layer=lay)
+# zachte, gebogen plooien bovenop de kop (in plaats van rechte strepen)
+for k in range(6):
+    xx = 112 + k * 27
+    c = bez((xx, 44 + abs(k - 2.5) * 8), (xx - 10, 76), (xx + 8, 108), (xx - 4, 138), 18)
+    cv.line(c, hexc('#4e1848', 80), 3.5, layer=lay)
+    cv.line([(x + 3.5, y + 1) for x, y in c], hexc('#f6b8dc', 80), 1.8, layer=lay)
+# adertjes
+for _ in range(9):
+    x, y = rnd.uniform(90, 270), rnd.uniform(60, 330)
+    pts = [(x, y)]
+    for _ in range(5):
+        x += rnd.uniform(-9, 9); y += rnd.uniform(6, 14); pts.append((x, y))
+    cv.line(pts, hexc('#5a1a52', 70), 1.4, layer=lay)
+# vlekken met donker hart (kleurcellen), groot en klein
+for _ in range(46):
+    x, y = rnd.uniform(86, 274), rnd.uniform(36, 384)
+    r = rnd.uniform(2.5, 8)
+    cv.ellipse(x, y, r, r * .8, hexc('#eca6cc', 140), None, 0, layer=lay)
+    cv.ellipse(x + r * .2, y + r * .2, r * .5, r * .4, hexc('#6e2260', 140), None, 0, layer=lay)
+for _ in range(500):
+    x, y = rnd.uniform(70, 290), rnd.uniform(24, 398)
+    cv.ellipse(x, y, .9, .9, hexc('#2e0a2a', 70) if rnd.random() < .6 else hexc('#ffd0ea', 70), None, 0, layer=lay)
+# wratjes met een glimlichtje
+for _ in range(22):
+    x, y = rnd.uniform(96, 264), rnd.uniform(40, 140)
+    r = rnd.uniform(2.2, 4)
+    cv.ellipse(x + 1, y + 1, r, r, hexc('#5e1c56', 140), None, 0, layer=lay)
+    cv.ellipse(x, y, r, r, hexc('#c060a0', 255), None, 0, layer=lay)
+    cv.ellipse(x - r * .35, y - r * .35, r * .35, r * .35, hexc('#ffe0f0', 230), None, 0, layer=lay)
+# oude littekens
+for x0, y0, x1, y1 in ((228, 86, 256, 122), (100, 230, 118, 262)):
+    cv.line([(x0, y0), (x1, y1)], hexc('#f8cce4', 200), 2.4, layer=lay)
+    for k in range(1, 4):
+        mx, my = x0 + (x1 - x0) * k / 4, y0 + (y1 - y0) * k / 4
+        cv.line([(mx - 4, my + 3), (mx + 4, my - 3)], hexc('#f8cce4', 170), 1.4, layer=lay)
+# wallen onder de ogen
+for ex in (132, 228):
+    cv.line(bez((ex - 26, 210), (ex - 12, 222), (ex + 12, 222), (ex + 26, 210), 14), hexc('#4e1848', 150), 3, layer=lay)
+    cv.line(bez((ex - 20, 218), (ex - 8, 228), (ex + 8, 228), (ex + 20, 218), 14), hexc('#f6b8dc', 110), 2, layer=lay)
+# warm licht op de rand rechtsboven, glans op de kop
+cv.line([(x - 5, y + 3) for x, y in body[25:60]], hexc('#ffd6ec', 150), 5, layer=lay)
+cv.line(bez((106, 60), (130, 34), (180, 26), (220, 30), 20), hexc('#ffe0f0', 170), 6, layer=lay)
+cv.paste(lay, cv.mask(body))
+cv.line(body + [body[0]], OUT, 6)
+# ogen met boze oogleden
+for ex, tilt in ((132, -1), (228, 1)):
+    cv.ellipse(ex, 178, 30, 26, hexc('#3a0e30'), OUT, 5)
+    cv.ellipse(ex, 180, 24, 21, hexc('#ffe45a'), None, 0)
+    cv.ellipse(ex + 3, 184, 15, 13, hexc('#ffb01a'), None, 0)
+    cv.ellipse(ex, 181, 5, 17, hexc('#140608'), None, 0)
+    cv.ellipse(ex - 8, 171, 6, 5, hexc('#ffffff'), None, 0)
+    cv.ellipse(ex + 8, 190, 2.5, 2, hexc('#ffffff'), None, 0)
+    lid = [(ex - 34, 166 + tilt * 8), (ex + 34, 166 - tilt * 8), (ex + 30, 150 - tilt * 6), (ex - 30, 150 + tilt * 6)]
+    cv.poly(lid, SKIN, OUT, 4)
+# bek (snavel) tussen de ogen en de tentakels
+cv.ellipse(180, 252, 26, 20, hexc('#3a0e30'), OUT, 4)
+cv.poly([(162, 240), (198, 240), (180, 272)], hexc('#2a1a14'), OUT, 3)
+cv.line([(166, 244), (180, 262)], hexc('#6a5040'), 2)
+# vier tentakels voor het lijf, verspreid van links naar rechts, krullen naar het water toe
+# (samen met de 2 lange en de 2 flankarmen: 8 tentakels)
+for i, (bx, out) in enumerate(((116, 52), (152, 22), (208, 22), (244, 52))):
+    side = -1 if bx < 180 else 1
+    sp = bez((bx, 282), (bx + side * 4, 330), (bx + side * out * .4, 380), (bx + side * out, 396), 18)
+    sp += bez((bx + side * out, 396), (bx + side * (out + 18), 400), (bx + side * (out + 24), 386), (bx + side * (out + 14), 378), 8)[1:]
+    arm(sp, 15, 4, side, -side)
+save(cv.result(), 'event_kraken.png', strength=.5)
+
+# ---- lus van een tentakel die om een troep heen zit (voorkant van de lus)
+cv = Canvas(200, 90)
+band = bez((8, 46), (40, 86), (160, 86), (192, 46), 30)
+t = offset(band, 13, 13)
+cv.vgrad(t, SKIN_L, SKIN_D, 30, 90)
+cv.line(t + [t[0]], OUT, 5)
+for i in range(3, len(band) - 2, 4):
+    q = band[i]
+    cv.ellipse(q[0], q[1] - 3, 5, 4, hexc('#f4c8dc'), OUT, 1.8)
+    cv.ellipse(q[0], q[1] - 3, 2.2, 1.7, hexc('#b86a96'), None, 0)
+cv.line([(x, y - 9) for x, y in band[4:-4]], hexc('#ffe0f0', 170), 2.5)
+# eind van de tentakel krult omhoog
+tip = bez((192, 46), (204, 30), (196, 8), (180, 14), 12)
+cv.line(tip, OUT, 16); cv.line(tip, SKIN, 10)
+save(cv.result(), 'event_coil.png')
 
 # ---- atoombom (valt van boven, punt naar beneden)
 cv = Canvas(90, 200)

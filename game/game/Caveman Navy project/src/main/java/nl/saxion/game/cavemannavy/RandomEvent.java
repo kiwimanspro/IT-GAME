@@ -25,20 +25,24 @@ public class RandomEvent {
     public static final int FIREBALLS = 3;
     public static final float FIREBALL_DELAY = 0.5f;   // tijd tussen twee vuurballen
     public static final float FIREBALL_FALL = 1.0f;    // zo lang valt een vuurbal
-    public static final float FIREBALL_DAMAGE = 90;
-    public static final float FIREBALL_RADIUS = 70;
+    public static final float FIREBALL_DAMAGE = 90;    // midden van de inslag
+    public static final float FIREBALL_EDGE_DAMAGE = 45; // rand van de explosie
+    public static final float FIREBALL_RADIUS = 130;     // grote aoe
+    public static final float FIREBALL_SIZE = 130;       // hoe groot de vuurbal getekend wordt
 
     // Bliksem
     public static final float LIGHTNING_STRIKE = 0.6f; // moment van inslaan
     public static final float LIGHTNING_SHOW = 0.5f;   // zo lang zie je de schicht
     public static final float LIGHTNING_DAMAGE = 140;
     public static final float LIGHTNING_CHAIN_DAMAGE = 70;
-    public static final float LIGHTNING_CHAIN_RADIUS = 120;
+    public static final float LIGHTNING_CHAIN_GAP = 70;   // max ruimte tussen twee troepen (rand tot rand)
 
     // Kraken
     public static final int KRAKEN_GRABS = 8;
-    public static final float KRAKEN_GRAB = 1.4f;      // moment dat de troepen onder water getrokken worden
-    public static final float KRAKEN_TIME = 4f;
+    public static final float KRAKEN_GRAB = 0.9f;      // tentakels hebben de troepen vast
+    public static final float KRAKEN_LIFT = 1.4f;      // troepen worden even omhoog getild
+    public static final float KRAKEN_PULL = 2.5f;      // en daarna onder water getrokken
+    public static final float KRAKEN_TIME = 3.6f;
 
     // Nuke
     public static final float NUKE_FALL = 1.5f;
@@ -62,6 +66,7 @@ public class RandomEvent {
     public final ArrayList<float[]> chain = new ArrayList<>();  // bliksem: sprongen van de stroom {van x, naar x}
     public final ArrayList<Unit> grabbed = new ArrayList<>();   // kraken: gepakte troepen
     public final ArrayList<Float> grabX = new ArrayList<>();
+    public final ArrayList<Boolean> grabbedPlayer = new ArrayList<>(); // van wie de gepakte troep was
     public float shotTimer = 0;                          // alien
     public final ArrayList<float[]> beams = new ArrayList<>();  // alien: {x, leeftijd}
 
@@ -94,6 +99,11 @@ public class RandomEvent {
         float in = Math.min(1, time / ALIEN_ENTER);
         float out = Math.max(0, (time - ALIEN_ENTER - ALIEN_ATTACK) / ALIEN_ENTER);
         return hover + (1 - in) * (1 - in) * 320 + out * out * 320;
+    }
+
+    /** Hoogte van het groene licht onder de ufo (waar de lasers uit komen). */
+    public float ufoLightY() {
+        return ufoY() + 12;
     }
 
     public boolean alienFiring() {
