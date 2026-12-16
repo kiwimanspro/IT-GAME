@@ -1625,64 +1625,85 @@ public class GameScreen extends ScalableGameScreen {
         drawStatsPanel();
     }
 
-    // Plek van het statistieken-paneel op het eindscherm
-    private static final float STATS_X = 330, STATS_Y = 190, STATS_W = 620, STATS_H = 300;
+    // Statistieken-paneel op het eindscherm
+    private static final float STATS_TOP = 500;      // bovenkant van het paneel
+    private static final float STATS_ROW_H = 62;     // hoogte van een rij
+    private static final float STATS_HEADER_H = 40;  // hoogte van de rij "Speler 1 | Speler 2"
 
-    /** Statistieken op het eindscherm: tijd (alleen als je wint), schade aan het schip en goud. */
+    /**
+     * Statistieken op het eindscherm: tijd (alleen als je wint), schade aan het schip en goud.
+     * Bij twee spelers staan er twee kolommen met een lijn ertussen.
+     */
     private void drawStatsPanel() {
         boolean showTime = localVersus || playerWon; // verloren = geen tijd
-        int rows = showTime ? 4 : 3;
-        float panelH = 60 + rows * 62;
-        float panelY = STATS_Y + (STATS_H - panelH) / 2;
+        float w = localVersus ? 760 : 620;
+        float x = 640 - w / 2;
+        float h = 30 + (showTime ? STATS_ROW_H : 0) + (localVersus ? STATS_HEADER_H : 0) + 3 * STATS_ROW_H;
+        float y = STATS_TOP - h;
+
+        // Midden (y) van elke rij, van boven naar beneden
+        float cursor = STATS_TOP - 15;
+        float timeY = cursor - STATS_ROW_H / 2;
+        if (showTime) cursor -= STATS_ROW_H;
+        float headerY = cursor - STATS_HEADER_H / 2;
+        if (localVersus) cursor -= STATS_HEADER_H;
+        float[] rowY = new float[3];
+        for (int i = 0; i < 3; i++) {
+            rowY[i] = cursor - STATS_ROW_H / 2 - i * STATS_ROW_H;
+        }
+
+        // Kolommen voor de getallen
+        float col1 = localVersus ? x + w - 235 : x + w - 120; // speler 1 (of jij)
+        float col2 = x + w - 85;                                // speler 2
+        float divider = (col1 + col2) / 2;
 
         GameApp.startShapeRenderingFilled();
-        GameApp.drawRoundedRect(STATS_X, panelY, STATS_W, panelH, 18, "outline");
-        GameApp.drawRoundedRect(STATS_X + 5, panelY + 5, STATS_W - 10, panelH - 10, 14, "panel");
-        for (int row = 1; row < rows; row++) {
-            GameApp.drawRect(STATS_X + 24, statRowY(panelY, panelH, row) + 30, STATS_W - 48, 2, "panel-dark");
+        GameApp.drawRoundedRect(x, y, w, h, 18, "outline");
+        GameApp.drawRoundedRect(x + 5, y + 5, w - 10, h - 10, 14, "panel");
+        // horizontale lijnen tussen de rijen
+        if (showTime) {
+            GameApp.drawRect(x + 24, timeY - STATS_ROW_H / 2 - 1, w - 48, 2, "outline");
+        }
+        if (localVersus) {
+            GameApp.drawRect(x + 24, headerY - STATS_HEADER_H / 2 - 1, w - 48, 2, "outline");
+        }
+        for (int i = 0; i < 2; i++) {
+            GameApp.drawRect(x + 24, rowY[i] - STATS_ROW_H / 2 - 1, w - 48, 2, "outline");
+        }
+        // verticale lijn tussen speler 1 en speler 2
+        if (localVersus) {
+            float lineTop = headerY + STATS_HEADER_H / 2;
+            float lineBottom = rowY[2] - STATS_ROW_H / 2 + 8;
+            GameApp.drawRect(divider - 2, lineBottom, 4, lineTop - lineBottom, "outline");
         }
         GameApp.endShapeRendering();
 
         GameApp.startSpriteRendering();
-        String[] labels = showTime
-                ? new String[]{localVersus ? "Duur van het potje" : "Vijand verslagen in",
-                               "Schade aan vijandelijk schip", "Goud verdiend", "Goud uitgegeven"}
-                : new String[]{"Schade aan vijandelijk schip", "Goud verdiend", "Goud uitgegeven"};
-        for (int row = 0; row < rows; row++) {
-            GameApp.drawTextVerticallyCentered("small", labels[row], STATS_X + 30, statRowY(panelY, panelH, row), "text-dark");
+        float labelX = x + 30;
+        if (showTime) {
+            GameApp.drawTextVerticallyCentered("small", localVersus ? "Duur van het potje" : "Vijand verslagen in", labelX, timeY, "cream");
+            GameApp.drawTextCentered("medium", formatTime(endTime), localVersus ? divider : col1, timeY, "white");
         }
-
-        int first = showTime ? 1 : 0; // rij waar de schade staat
         if (localVersus) {
-            // Twee kolommen: speler 1 en speler 2
-            float[] colX = {STATS_X + STATS_W - 210, STATS_X + STATS_W - 80};
-            Team[] teams = {player, enemy};
-            GameApp.drawTextCentered("tiny", "Speler 1", colX[0], panelY + panelH - 22, "text-dark");
-            GameApp.drawTextCentered("tiny", "Speler 2", colX[1], panelY + panelH - 22, "text-dark");
-            GameApp.drawTextCentered("medium", formatTime(endTime), (colX[0] + colX[1]) / 2, statRowY(panelY, panelH, 0), "text-dark");
-            for (int i = 0; i < 2; i++) {
-                drawStatValues(teams[i], colX[i], panelY, panelH, first);
-            }
-        } else {
-            float valueX = STATS_X + STATS_W - 110;
-            if (showTime) {
-                GameApp.drawTextCentered("medium", formatTime(endTime), valueX, statRowY(panelY, panelH, 0), "text-dark");
-            }
-            drawStatValues(player, valueX, panelY, panelH, first);
+            GameApp.drawTextCentered("small", "Speler 1", col1, headerY, "cream");
+            GameApp.drawTextCentered("small", "Speler 2", col2, headerY, "cream");
+        }
+        String[] labels = {"Schade aan vijandelijk schip", "Goud verdiend", "Goud uitgegeven"};
+        for (int i = 0; i < 3; i++) {
+            GameApp.drawTextVerticallyCentered("small", labels[i], labelX, rowY[i], "cream");
+        }
+        drawStatValues(player, col1, rowY);
+        if (localVersus) {
+            drawStatValues(enemy, col2, rowY);
         }
         GameApp.endSpriteRendering();
     }
 
-    /** De drie getallen (schade, verdiend, uitgegeven) van een team onder elkaar, vanaf rij 'first'. */
-    private void drawStatValues(Team team, float x, float panelY, float panelH, int first) {
-        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statBaseDamage)), x, statRowY(panelY, panelH, first), "text-dark");
-        GameApp.drawTextCentered("medium", Math.round(team.statGoldEarned) + " goud", x, statRowY(panelY, panelH, first + 1), "gold-dark");
-        GameApp.drawTextCentered("medium", Math.round(team.statGoldSpent) + " goud", x, statRowY(panelY, panelH, first + 2), "gold-dark");
-    }
-
-    /** Hoogte (midden van de regel) van een rij in het statistieken-paneel. */
-    private static float statRowY(float panelY, float panelH, int row) {
-        return panelY + panelH - 60 - row * 62;
+    /** De drie getallen (schade, verdiend, uitgegeven) van een team onder elkaar. */
+    private void drawStatValues(Team team, float x, float[] rowY) {
+        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statBaseDamage)), x, rowY[0], "white");
+        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldEarned)), x, rowY[1], "gold");
+        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldSpent)), x, rowY[2], "gold");
     }
 
     /** Seconden als minuten:seconden, bijvoorbeeld 462 -> "7:42". */
