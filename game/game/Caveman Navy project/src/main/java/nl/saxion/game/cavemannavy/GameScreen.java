@@ -1432,8 +1432,8 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.endShapeRendering();
         GameApp.startSpriteRendering();
         float bob = TextureArt.baseBob(time);
-        for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t,false,bob);
-        for (Turret t : player.turrets) if(t!=null) TextureArt.turret(t,true,bob);
+        for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t,enemy,bob);
+        for (Turret t : player.turrets) if(t!=null) TextureArt.turret(t,player,bob);
         for (Unit u : sinking) TextureArt.sinking(u,time);
         for (Unit u : enemy.units) TextureArt.unit(u,false,time);
         for (Unit u : player.units) TextureArt.unit(u,true,time);
@@ -1446,7 +1446,7 @@ public class GameScreen extends ScalableGameScreen {
         for(AbilityHammer h:hammers) TextureArt.hammer(h);
         for(AbilityCannon c:cannons) TextureArt.bigCannon(c, time);
         for(AbilityTorpedo t:torpedoes) TextureArt.torpedo(t);
-        for(AbilityLaser l:lasers) TextureArt.laser(l, time);
+        for(AbilityLaser l:lasers) TextureArt.laser(l);
         if (event != null) TextureArt.randomEvent(event, time);
         for(float[] hit:impacts) TextureArt.impact(hit);
         GameApp.endSpriteRendering();
