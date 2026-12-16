@@ -31,10 +31,9 @@ public class Team {
     public static final int MAX_TURRET_SLOTS = 3;
     public static final int[] SLOT_UPGRADE_COST = {0, 300, 800}; // prijs om plek 2 en plek 3 vrij te spelen
     // Plek op het schip: afstand vanaf de achterkant (per tijdperk) en hoogte boven het water.
-    // Bij de Vikingboot staan de palen precies achter de drie schilden.
     private static final float[][] SLOT_OFFSET = {
             {40, 112, 76},
-            {37, 98, 69},
+            {25, 113, 69},   // vikingboot: palen verder uit elkaar
             {40, 112, 76},
             {40, 158, 76},   // onderzeeer: rechter paal voorbij de toren, zodat de turret de toren niet bedekt
             {38, 112, 76},   // toekomstschip: palen achter de brede dekrand
@@ -45,7 +44,7 @@ public class Team {
     // Toekomstschip: de middelste turret staat boven de vlag.
     private static final float[][] SLOT_HEIGHT = {
             {145, 120, 212},
-            {145, 120, 200},
+            {150, 115, 205},
             {145, 120, 216},
             {55, 77, 137},
             {105, 175, 262},
