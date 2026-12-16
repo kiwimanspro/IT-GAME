@@ -33,7 +33,7 @@ public class RandomEvent {
     public static final float LIGHTNING_SHOW = 0.5f;   // zo lang zie je de schicht
     public static final float LIGHTNING_DAMAGE = 140;
     public static final float LIGHTNING_CHAIN_DAMAGE = 70;
-    public static final float LIGHTNING_CHAIN_RADIUS = 120;
+    public static final float LIGHTNING_CHAIN_GAP = 70;   // max ruimte tussen twee troepen (rand tot rand)
 
     // Kraken
     public static final int KRAKEN_GRABS = 8;

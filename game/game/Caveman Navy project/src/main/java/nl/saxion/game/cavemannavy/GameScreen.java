@@ -1218,14 +1218,16 @@ public class GameScreen extends ScalableGameScreen {
                         Unit target = all.get((int) (Math.random() * all.size()));
                         e.x = target.x;
                         // De stroom springt steeds door naar troepen die dicht bij een troep met stroom staan,
-                        // dus zolang de troepen dicht bij elkaar staan gaat het door.
+                        // dus zolang de troepen dicht bij elkaar staan gaat het door. Het maakt niet uit van wie
+                        // de troepen zijn: de stroom springt ook van jouw troepen naar die van de vijand (en terug).
                         ArrayList<Unit> shocked = new ArrayList<>();
                         shocked.add(target);
                         for (int k = 0; k < shocked.size(); k++) {
                             Unit from = shocked.get(k);
                             for (Unit u : all) {
                                 if (shocked.contains(u)) continue;
-                                if (Math.abs(u.x - from.x) <= RandomEvent.LIGHTNING_CHAIN_RADIUS) {
+                                float gap = Math.abs(u.x - from.x) - u.halfWidth() - from.halfWidth();
+                                if (gap <= RandomEvent.LIGHTNING_CHAIN_GAP) {
                                     shocked.add(u);
                                     e.chain.add(new float[]{from.x, u.x});
                                 }
