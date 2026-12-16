@@ -159,6 +159,12 @@ for side in (-1, 1):
     sp = bez((bx, 400), (bx + side * 90, 330), (bx + side * 110, 200), (bx + side * 70, 150), 26)
     sp += bez((bx + side * 70, 150), (bx + side * 50, 120), (bx + side * 80, 100), (bx + side * 92, 120), 10)[1:]
     arm(sp, 20, 3.5, side, -side)
+# twee armen uit de flanken (achter het lijf), naar buiten en dan naar beneden het water in
+for side in (-1, 1):
+    bx = 180 + side * 80
+    sp = bez((bx, 250), (bx + side * 62, 236), (bx + side * 86, 300), (bx + side * 72, 356), 22)
+    sp += bez((bx + side * 72, 356), (bx + side * 64, 388), (bx + side * 82, 398), (bx + side * 88, 382), 8)[1:]
+    arm(sp, 17, 4, side, -side)
 # lijf (breder onderaan) met kop
 body = bez((70, 400), (48, 300), (70, 200), (82, 150), 20) + bez((82, 150), (96, 40), (150, 18), (180, 18), 24)[1:] \
      + bez((180, 18), (210, 18), (264, 40), (278, 150), 24)[1:] + bez((278, 150), (290, 200), (312, 300), (290, 400), 20)[1:]
@@ -192,8 +198,9 @@ for ex, tilt in ((132, -1), (228, 1)):
 cv.ellipse(180, 252, 26, 20, hexc('#3a0e30'), OUT, 4)
 cv.poly([(162, 240), (198, 240), (180, 272)], hexc('#2a1a14'), OUT, 3)
 cv.line([(166, 244), (180, 262)], hexc('#6a5040'), 2)
-# korte dikke tentakels voor het lijf, die naar het water toe krullen
-for i, (bx, out) in enumerate(((150, 70), (128, 40), (210, 70), (232, 40))):
+# vier tentakels voor het lijf, verspreid van links naar rechts, krullen naar het water toe
+# (samen met de 2 lange en de 2 flankarmen: 8 tentakels)
+for i, (bx, out) in enumerate(((116, 52), (152, 22), (208, 22), (244, 52))):
     side = -1 if bx < 180 else 1
     sp = bez((bx, 282), (bx + side * 4, 330), (bx + side * out * .4, 380), (bx + side * out, 396), 18)
     sp += bez((bx + side * out, 396), (bx + side * (out + 18), 400), (bx + side * (out + 24), 386), (bx + side * (out + 14), 378), 8)[1:]
