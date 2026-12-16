@@ -36,18 +36,18 @@ public class Team {
             {25, 113, 69},   // vikingboot: palen verder uit elkaar
             {40, 112, 76},
             {40, 158, 76},   // onderzeeer: rechter paal voorbij de toren, zodat de turret de toren niet bedekt
-            {38, 112, 76},   // toekomstschip: palen achter de brede dekrand
+            {39, 148, 92},   // slagschip: midden van beide dekplaten en de koepel
     };
     // Hoogte van de turrets boven het water, per tijdperk: altijd 1 laag, 1 in het midden en 1 hoog.
     // De hoogste staat zo hoog dat hij niet tegen de turrets eronder aan komt.
     // Onderzeeer: palen half zo lang, maar de turrets blijven boven de reling, de toren en de masten.
-    // Toekomstschip: de middelste turret staat boven de vlag.
+    // Slagschip: de turretvoeten sluiten aan op de montagepunten van de romp.
     private static final float[][] SLOT_HEIGHT = {
             {145, 120, 212},
             {150, 115, 205},
             {145, 120, 216},
             {55, 77, 137},
-            {105, 175, 262},
+            {64, 63, 76},
     };
     public int turretSlots = 1;
     public final Turret[] turrets = new Turret[MAX_TURRET_SLOTS];

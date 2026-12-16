@@ -1127,8 +1127,13 @@ public final class TextureArt {
         return turretWidth(shipEra) * region.getRegionHeight() / region.getRegionWidth();
     }
 
+    static float turretSpriteX(Turret turret, Team team) {
+        // De loop steekt uit, waardoor de voet links van het midden van de sprite zit.
+        return team.era == 4 && turret.era == 4 ? turret.x + team.dir * 6.5f : turret.x;
+    }
+
     public static void turret(Turret t, Team team, float bob) {
-        sprite(teamSprite(t.era, 3, team.isPlayer), t.x, t.y - 8 + bob,
+        sprite(teamSprite(t.era, 3, team.isPlayer), turretSpriteX(t, team), t.y - 8 + bob,
                 turretWidth(team.era), team.isPlayer, t.era != 4);
     }
     public static void projectile(Projectile p) {

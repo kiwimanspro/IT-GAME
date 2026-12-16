@@ -41,12 +41,14 @@ public class GameScreen extends ScalableGameScreen {
     private static final float MENU_BTN_H = 60;
     private static final float RESUME_BTN_Y = 330;
     private static final float QUIT_BTN_Y = 250;
-    // Sandbox-paneel bovenin: 6 kleine knoppen om de vijand te besturen en alles te resetten
+    // Sandbox-paneel bovenin: rechterkant besturen, events starten en slagveld resetten.
     private static final float SB_BTN_Y = 528;
-    private static final float SB_BTN_H = 40;
-    private static final float SB_BTN_W = 100;
-    private static final float SB_BTN_GAP = 6;
-    private static final int SB_BUTTONS = 7;
+    private static final float SB_BTN_H = 46;
+    private static final float SB_BTN_W = 128;
+    private static final float SB_BTN_GAP = 8;
+    private static final int SB_BUTTONS = 9;
+    private static final int SB_RIGHT_UPGRADE = 7;
+    private static final int SB_RIGHT_TURRET = 8;
     private static final float SB_FIRST_X = 640 - (SB_BUTTONS * SB_BTN_W + (SB_BUTTONS - 1) * SB_BTN_GAP) / 2;
 
     static boolean localVersus;
@@ -233,8 +235,10 @@ public class GameScreen extends ScalableGameScreen {
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_1)) buyUnit(player, 0);
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_2)) buyUnit(player, 1);
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_3)) buyUnit(player, 2);
-        if (GameApp.isKeyJustPressed(Input.Keys.NUM_4)) buyTurret(player);
-        if (GameApp.isKeyJustPressed(Input.Keys.NUM_5)) upgradeShip(player);
+        boolean turretClicked = clicked && GameApp.pointInRect(mouseX, mouseY, TURRET_BTN_X, BTN_Y, TURRET_BTN_W, BTN_H);
+        boolean upgradeClicked = clicked && GameApp.pointInRect(mouseX, mouseY, UPGRADE_BTN_X, BTN_Y, UPGRADE_BTN_W, BTN_H);
+        if (turretClicked || GameApp.isKeyJustPressed(Input.Keys.NUM_4)) buyTurret(player);
+        if (upgradeClicked || GameApp.isKeyJustPressed(Input.Keys.NUM_5)) upgradeShip(player);
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_6)) useAbility(player);
         if (GameApp.isKeyJustPressed(Input.Keys.NUM_7)) evolve(player);
 
@@ -251,8 +255,6 @@ public class GameScreen extends ScalableGameScreen {
                     buyUnit(player, i);
                 }
             }
-            if (GameApp.pointInRect(mx, my, TURRET_BTN_X, BTN_Y, TURRET_BTN_W, BTN_H)) buyTurret(player);
-            if (GameApp.pointInRect(mx, my, UPGRADE_BTN_X, BTN_Y, UPGRADE_BTN_W, BTN_H)) upgradeShip(player);
             if (GameApp.pointInRect(mx, my, ABILITY_BTN_X, BTN_Y, ABILITY_BTN_W, BTN_H)) useAbility(player);
             if (GameApp.pointInRect(mx, my, EVOLVE_BTN_X, BTN_Y, EVOLVE_BTN_W, BTN_H)) evolve(player);
         }
@@ -289,6 +291,10 @@ public class GameScreen extends ScalableGameScreen {
         return team.isPlayer && sandbox();
     }
 
+    private boolean sandboxControlsRight(Team team) {
+        return sandbox() && team == enemy && !aiEnabled;
+    }
+
     /** Tekst op een knop: de prijs, of "Gratis" in de sandbox. */
     private String price(int cost) {
         return sandbox() ? "Free" : cost + " gold";
@@ -299,7 +305,7 @@ public class GameScreen extends ScalableGameScreen {
         return isFree(team) ? !team.getEra().isLast() : team.canEvolve();
     }
 
-    /** X-positie van sandbox-knop 0 t/m 5. */
+    /** X-positie van een sandbox-knop. */
     private static float sandboxBtnX(int i) {
         return SB_FIRST_X + i * (SB_BTN_W + SB_BTN_GAP);
     }
@@ -307,7 +313,7 @@ public class GameScreen extends ScalableGameScreen {
     /**
      * Sandbox-besturing van de vijand.
      * Q / W / E = vijandelijke troep spawnen, A = vijandelijke special,
-     * T = computer (AI) aan/uit, R = alles resetten. Je kunt ook op de knoppen klikken.
+     * T = AI aan/uit, R = reset, V = event, U = schip rechts upgraden, I = turret rechts kopen.
      */
     private void handleSandboxInput(boolean clicked, float mx, float my) {
         boolean[] hit = new boolean[SB_BUTTONS];
@@ -333,6 +339,10 @@ public class GameScreen extends ScalableGameScreen {
         // V: meteen een random event van het huidige tijdperk (om te testen)
         if ((GameApp.isKeyJustPressed(Input.Keys.V) || hit[6]) && event == null) {
             startEvent();
+        }
+        if (!aiEnabled) {
+            if (GameApp.isKeyJustPressed(Input.Keys.U) || hit[SB_RIGHT_UPGRADE]) upgradeShip(enemy);
+            if (GameApp.isKeyJustPressed(Input.Keys.I) || hit[SB_RIGHT_TURRET]) buyTurret(enemy);
         }
     }
 
@@ -394,15 +404,16 @@ public class GameScreen extends ScalableGameScreen {
     public boolean buyTurret(Team team) {
         TurretType type = team.getEra().turret;
         int slot = team.freeTurretSlot();
-        if (slot < 0 || (!isFree(team) && team.gold < type.cost)) {
+        boolean free = isFree(team) || sandboxControlsRight(team);
+        if (slot < 0 || (!free && team.gold < type.cost)) {
             return false;
         }
-        if (!isFree(team)) {
+        if (!free) {
             team.gold -= type.cost;
             team.statGoldSpent += type.cost;
         }
         team.turrets[slot] = new Turret(type, team.era, team.turretSlotX(slot), team.turretSlotY(slot));
-        team.turrets[slot].paid = isFree(team) ? 0 : type.cost;
+        team.turrets[slot].paid = free ? 0 : type.cost;
         if (team.isPlayer && slot == selectedTurret) {
             selectedTurret = -1;
         }
@@ -435,8 +446,20 @@ public class GameScreen extends ScalableGameScreen {
         return Math.max(8, t.x - SELL_BTN_W / 2);
     }
 
-    private static float sellBtnY(Turret t) {
+    private float sellBtnY(Turret t) {
+        if (player.era == 4) return t.y + TextureArt.turretHeight(t, player.era) + TextureArt.baseBob(time);
         return t.y + 62;
+    }
+
+    private boolean clickedTurret(Turret turret, float mx, float my) {
+        if (player.era != 4) {
+            return GameApp.pointInRect(mx, my, turret.x - 36, turret.y - 20, 72, 78);
+        }
+        float width = TextureArt.turretWidth(player.era) + 8;
+        float height = TextureArt.turretHeight(turret, player.era) + 8;
+        float bottom = turret.y - 12 + TextureArt.baseBob(time);
+        float center = TextureArt.turretSpriteX(turret, player);
+        return GameApp.pointInRect(mx, my, center - width / 2, bottom, width, height);
     }
 
     /**
@@ -457,7 +480,7 @@ public class GameScreen extends ScalableGameScreen {
         }
         for (int i = 0; i < player.turretSlots; i++) {
             Turret t = player.turrets[i];
-            if (t != null && GameApp.pointInRect(mx, my, t.x - 36, t.y - 20, 72, 78)) {
+            if (t != null && clickedTurret(t, mx, my)) {
                 selectedTurret = (selectedTurret == i) ? -1 : i;
                 return;
             }
@@ -467,16 +490,17 @@ public class GameScreen extends ScalableGameScreen {
 
     /** Schip upgraden: geeft een extra plek voor een turret. */
     public boolean upgradeShip(Team team) {
-        if (!team.canUpgradeShip() || (!isFree(team) && team.gold < team.shipUpgradeCost())) {
+        boolean free = isFree(team) || sandboxControlsRight(team);
+        if (!team.canUpgradeShip() || (!free && team.gold < team.shipUpgradeCost())) {
             return false;
         }
-        if (!isFree(team)) {
+        if (!free) {
             team.statGoldSpent += team.shipUpgradeCost();
             team.gold -= team.shipUpgradeCost();
         }
         team.turretSlots++;
-        if (team.isPlayer) {
-            floatingTexts.add(new FloatingText(team.baseCenterX() + 60, 470, "New turret slot!", "cream"));
+        if (team.isPlayer || free) {
+            floatingTexts.add(new FloatingText(team.baseCenterX() + team.dir * 60, 470, "New turret slot!", "cream"));
         }
         return true;
     }
@@ -1516,6 +1540,7 @@ public class GameScreen extends ScalableGameScreen {
 
     /** Palen van de turretplekken: staan in de boot (achter de rand) en deinen mee. */
     private void drawTurretPosts(Team team) {
+        if (team.era == 4) return;
         float bob = TextureArt.baseBob(time);
         float deck = TextureArt.postBottomY(team.era) + bob;
         for (int i = 0; i < team.turretSlots; i++) {
@@ -1527,6 +1552,7 @@ public class GameScreen extends ScalableGameScreen {
 
     /** Platforms bovenop de palen, waar de turrets op staan. */
     private void drawTurretPlatforms(Team team) {
+        if (team.era == 4) return;
         for (int i = 0; i < team.turretSlots; i++) {
             float cx = team.turrets[i] != null ? team.turrets[i].x : team.turretSlotX(i);
             float cy = team.turrets[i] != null ? team.turrets[i].y : team.turretSlotY(i);
@@ -1617,6 +1643,8 @@ public class GameScreen extends ScalableGameScreen {
                 aiEnabled ? "button" : "button-gold",
                 "button",
                 event == null ? "button-gold" : "button-off",
+                !aiEnabled && enemy.canUpgradeShip() ? "button-gold" : "button-off",
+                !aiEnabled && enemy.freeTurretSlot() >= 0 ? "button-gold" : "button-off",
         };
         for (int i = 0; i < SB_BUTTONS; i++) {
             float x = sandboxBtnX(i);
@@ -1724,7 +1752,7 @@ public class GameScreen extends ScalableGameScreen {
 
         float ucx = UPGRADE_BTN_X + UPGRADE_BTN_W / 2;
         GameApp.drawTextCentered("micro", localVersus ? "+A" : "5", UPGRADE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
-        drawFitted("Upgrade ship", ucx, midY + 13, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
+        drawFitted(sandbox() ? "Upgrade left ship" : "Upgrade ship", ucx, midY + 13, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
         drawFitted(player.canUpgradeShip() ? price(player.shipUpgradeCost()) : "Max",
                 ucx, midY - 4, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
         drawFitted("Turret slots " + player.turretSlots + "/" + Team.MAX_TURRET_SLOTS,
@@ -1765,8 +1793,11 @@ public class GameScreen extends ScalableGameScreen {
     /** Tekst op de knoppen van het sandbox-paneel. */
     private void drawSandboxText() {
         Era enemyEra = enemy.getEra();
-        String[] keys = {"Q", "W", "E", "A", "T", "R", "V"};
-        String[] top = {"Enemy", "Enemy", "Enemy", "Enemy", "Computer", "Reset", "Event"};
+        String[] keys = {"Q", "W", "E", "A", "T", "R", "V", "U", "I"};
+        String[] top = {"Enemy", "Enemy", "Enemy", "Enemy", "Computer", "Reset", "Event", "Right ship", "Right turret"};
+        int turretSlot = enemy.freeTurretSlot();
+        String turretAction = turretSlot < 0 ? "Slots full"
+                : enemy.turrets[turretSlot] == null ? "Buy free" : "Replace free";
         String[] bottom = {
                 enemyEra.units[0].name,
                 enemyEra.units[1].name,
@@ -1775,13 +1806,15 @@ public class GameScreen extends ScalableGameScreen {
                 aiEnabled ? "plays itself" : "off (you)",
                 "everything",
                 event == null ? "random" : "busy...",
+                aiEnabled ? "Turn AI off" : enemy.canUpgradeShip() ? "Upgrade free" : "Max slots",
+                aiEnabled ? "Turn AI off" : turretAction,
         };
         for (int i = 0; i < SB_BUTTONS; i++) {
             float x = sandboxBtnX(i);
             float cx = x + SB_BTN_W / 2;
-            GameApp.drawTextCentered("micro", keys[i], x + 11, SB_BTN_Y + SB_BTN_H - 11, "text-dark");
-            drawFitted(top[i], cx + 4, SB_BTN_Y + SB_BTN_H - 12, SB_BTN_W - 30, "text-dark", "tiny", "micro");
-            drawFitted(bottom[i], cx, SB_BTN_Y + 12, SB_BTN_W - 12, "text-dark", "tiny", "micro");
+            GameApp.drawTextCentered("micro", keys[i], x + 13, SB_BTN_Y + 32, "text-dark");
+            drawFitted(top[i], cx + 4, SB_BTN_Y + 32, SB_BTN_W - 42, "text-dark", "tiny", "micro", "nano");
+            drawFitted(bottom[i], cx, SB_BTN_Y + 14, SB_BTN_W - 22, "text-dark", "tiny", "micro", "nano");
         }
         GameApp.drawTextCentered("tiny", "SANDBOX - everything is free and nobody can sink", 640, SB_BTN_Y - 12, "text-dark");
     }
