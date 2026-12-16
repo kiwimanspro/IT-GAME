@@ -94,9 +94,9 @@ public class Era {
             // Voorlopige toekomstera: de boten en balans kunnen later verder worden aangepast.
             new Era("Future Age", -1,
                     new UnitType[]{
-                            new UnitType("Hover Diver", UnitType.MELEE, 300, 900, 120, 12, 56, 1.0f, 34, "body-yellow"),
-                            new UnitType("Rocket Boat", UnitType.RANGED, 450, 700, 105, 230, 50, 1.2f, 36, "body-steel"),
-                            new UnitType("Hover Sub", UnitType.TANK, 950, 2700, 280, 80, 36, 1.6f, 58, "body-sub"),
+                            new UnitType("Xeno Lancer", UnitType.MELEE, 300, 900, 120, 12, 56, 1.0f, 34, "body-yellow"),
+                            new UnitType("Void Gunner", UnitType.RANGED, 450, 700, 105, 230, 50, 1.2f, 36, "body-steel"),
+                            new UnitType("Rift Warden", UnitType.TANK, 950, 2700, 280, 80, 36, 1.6f, 58, "body-sub"),
                     },
                     new TurretType("Laser Tower", 2000, 65, 375, 0.5f, 0),
                     "Orbital Laser", AbilityLaser.DAMAGE, "laser",
