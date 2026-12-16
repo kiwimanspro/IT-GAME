@@ -68,7 +68,7 @@ public class Era {
                             new UnitType("Berserker", UnitType.TANK, 140, 360, 45, 14, 30, 1.3f, 44, "body-darkred"),
                     },
                     new TurretType("Spear Thrower", 250, 25, 375, 1.0f, 0),
-                    "Thor's Hammer", AbilityHammer.FIRST_HIT_DAMAGE, "hammer",
+                    "Mjolnir", AbilityHammer.FIRST_HIT_DAMAGE, "hammer",
                     "sky1", "sea1", "seadark1", "raft1", "audio/era1.mp3"),
 
             new Era("Pirate Age", 4000,
