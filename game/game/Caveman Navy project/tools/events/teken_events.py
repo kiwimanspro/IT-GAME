@@ -318,3 +318,51 @@ save(glow(painterly(cv.result()), 6, (120, 255, 160, 150)), 'event_ufo.png', pai
 
 # ---- wit vlak voor schermflitsen
 save(Image.new('RGBA', (8, 8), (255, 255, 255, 255)), 'event_flash.png', paint=False)
+
+# ---- vulkaan die uit de zee komt (achtergrond van de steentijd)
+cv = Canvas(320, 270)
+rnd = random.Random(21)
+ROCK_L, ROCK, ROCK_D = hexc('#8a7666'), hexc('#5e4c42'), hexc('#2e2420')
+cone = [(4, 270)] + bez((4, 270), (60, 200), (100, 110), (122, 62), 20)[1:] + [(140, 54), (160, 60), (182, 54)] \
+     + bez((198, 62), (220, 110), (262, 200), (316, 270), 20)
+cv.vgrad(cone, ROCK_L, ROCK_D, 54, 270)
+lay = cv.layer()
+for k in range(20):                                                   # rondere vorm: rechts licht, links donker
+    t = k / 19
+    cv.line([(10 + t * 110, 0), (10 + t * 110, 270)], hexc('#1a1210', int(120 * (1 - t) ** 1.5)), 6, layer=lay)
+    cv.line([(310 - t * 90, 0), (310 - t * 90, 270)], hexc('#d8c0a8', int(70 * (1 - t) ** 1.5)), 5, layer=lay)
+for _ in range(16):                                                   # rotsblokken en richels
+    x, y = rnd.uniform(40, 280), rnd.uniform(100, 260)
+    w = rnd.uniform(14, 30)
+    cv.line(bez((x - w, y), (x - w / 2, y - 6), (x + w / 2, y - 6), (x + w, y), 8), hexc('#1e1612', 160), 2.4, layer=lay)
+    cv.line(bez((x - w, y - 3), (x - w / 2, y - 9), (x + w / 2, y - 9), (x + w, y - 3), 8), hexc('#b8a090', 90), 1.6, layer=lay)
+for start, end in (((140, 64), (96, 200)), ((176, 64), (236, 220)), ((158, 70), (170, 180))):   # lavastromen
+    pts = [start]
+    for k in range(1, 9):
+        t = k / 8
+        pts.append((start[0] + (end[0] - start[0]) * t + rnd.uniform(-6, 6), start[1] + (end[1] - start[1]) * t))
+    cv.line(pts, hexc('#ff4a10', 220), 9, layer=lay)
+    cv.line(pts, hexc('#ffb02a', 240), 4.5, layer=lay)
+    cv.line(pts[:5], hexc('#fff08a', 230), 1.8, layer=lay)
+for _ in range(10):                                                   # gloeiende scheuren
+    x, y = rnd.uniform(70, 250), rnd.uniform(120, 250)
+    pts = [(x, y)]
+    for _ in range(3):
+        x += rnd.uniform(-8, 8); y += rnd.uniform(5, 10); pts.append((x, y))
+    cv.line(pts, hexc('#ff7a1a', 200), 2, layer=lay)
+cv.paste(lay, cv.mask(cone))
+cv.line(cone, OUT, 6)
+cv.ellipse(160, 58, 40, 10, hexc('#ff5a12'), OUT, 4)                   # krater met lava
+cv.ellipse(160, 57, 30, 6, hexc('#ffb02a'), None, 0)
+cv.ellipse(154, 56, 14, 3, hexc('#fff08a'), None, 0)
+save(glow(painterly(cv.result(), .8), 5, (255, 110, 30, 120)), 'event_volcano.png', paint=False)
+
+# ---- rookwolkje (stijgt op uit de vulkaan): zacht grijs, dunne omlijning
+cv = Canvas(140, 110)
+for x, y, r, c in ((48, 70, 30, '#8c8580'), (92, 66, 32, '#8c8580'), (70, 44, 34, '#a29b94'), (40, 52, 22, '#b0a8a0'), (100, 44, 22, '#b0a8a0')):
+    cv.ellipse(x, y, r, r * .85, hexc(c), hexc('#5a504a'), 2)
+lay = cv.layer()
+for x, y, r in ((62, 32, 16), (88, 34, 10), (34, 44, 9)):
+    cv.ellipse(x, y, r, r * .7, hexc('#d8d2cc', 160), None, 0, layer=lay)
+cv.paste(lay)
+save(cv.result(), 'event_smoke.png', strength=.5)

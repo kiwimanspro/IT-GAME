@@ -142,6 +142,7 @@ public class GameScreen extends ScalableGameScreen {
         event = null;
         eventTimer = GameApp.random(RandomEvent.FIRST_DELAY_MIN, RandomEvent.FIRST_DELAY_MAX);
         TextureArt.nukedEra = -1;
+        TextureArt.volcanoEra = -1;
         sinking.clear();
         fallers.clear();
         time = 0;
@@ -1167,6 +1168,7 @@ public class GameScreen extends ScalableGameScreen {
         int level = Math.max(player.era, enemy.era);
         event = new RandomEvent(Math.min(level, RandomEvent.NAMES.length - 1));
         floatingTexts.add(new FloatingText(640, 560, RandomEvent.NAMES[event.type], "gold"));
+        if (event.type == 0) TextureArt.startVolcano(player.era, time); // blijft staan tot het volgende tijdperk
         eventTimer = GameApp.random(RandomEvent.DELAY_MIN, RandomEvent.DELAY_MAX);
     }
 
@@ -1199,7 +1201,7 @@ public class GameScreen extends ScalableGameScreen {
         switch (e.type) {
             case 0 -> { // vulkaan: vuurballen landen een voor een
                 for (int i = 0; i < RandomEvent.FIREBALLS; i++) {
-                    if (!e.landed[i] && e.time >= i * RandomEvent.FIREBALL_DELAY + RandomEvent.FIREBALL_FALL) {
+                    if (!e.landed[i] && e.time >= RandomEvent.landTime(i)) {
                         e.landed[i] = true;
                         // een grote plons over de hele explosie (5e getal = hoe groot)
                         impacts.add(new float[]{e.targetX[i], Drawing.WATER_Y, 0, 1, 4.5f});
@@ -1382,6 +1384,7 @@ public class GameScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         TextureArt.background(player.era);
+        TextureArt.volcano(player.era, time); // achter het eiland
         TextureArt.islandReflection(player.era, time);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();

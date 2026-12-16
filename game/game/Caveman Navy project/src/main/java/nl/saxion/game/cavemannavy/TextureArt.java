@@ -140,7 +140,7 @@ public final class TextureArt {
         GameApp.getTexture("navy-torpedo").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-bubble").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (String name : new String[]{"event_fireball", "event_lightning", "event_tentacle", "event_kraken",
-                "event_nuke", "event_mushroom", "event_ufo", "event_flash", "event_coil"}) {
+                "event_nuke", "event_mushroom", "event_ufo", "event_flash", "event_coil", "event_volcano", "event_smoke"}) {
             GameApp.addTexture("navy-" + name, "textures/navy/" + name + ".png");
             GameApp.getTexture("navy-" + name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         }
@@ -541,16 +541,18 @@ public final class TextureArt {
         switch (e.type) {
             case 0 -> { // vuurballen vallen schuin uit de lucht (van de vulkaan links achter)
                 for (int i = 0; i < RandomEvent.FIREBALLS; i++) {
-                    float t = (e.time - i * RandomEvent.FIREBALL_DELAY) / RandomEvent.FIREBALL_FALL;
-                    if (t < 0) continue;
-                    if (t <= 1) {
-                        float x = e.targetX[i] - (1 - t) * 300;
-                        float y = water + (1 - t) * 520;
-                        float size = RandomEvent.FIREBALL_SIZE;
+                    float launch = RandomEvent.launchTime(i), land = RandomEvent.landTime(i);
+                    if (e.time < launch) continue;
+                    if (e.time <= land) {
+                        // boog van de krater (ver weg, klein) naar de inslag (dichtbij, groot)
+                        float t = (e.time - launch) / (land - launch);
+                        float x = VOLCANO_X + (e.targetX[i] - VOLCANO_X) * t;
+                        float y = volcanoCraterY() + (water - volcanoCraterY()) * t + 300 * 4 * t * (1 - t);
+                        float size = RandomEvent.FIREBALL_SIZE * (.25f + .75f * t * t);
                         drawCentered("navy-event_fireball", x - size * .2f, y - size * .3f, size, 1, 0);
                     } else {
                         // gloed van de inslag
-                        float k = Math.min(1, (t - 1) * RandomEvent.FIREBALL_FALL / 0.6f);
+                        float k = Math.min(1, (e.time - land) / 0.6f);
                         Texture glow = GameApp.getTexture("navy-laserglow");
                         float gs = RandomEvent.FIREBALL_RADIUS * 2.4f * (0.6f + k);
                         batch.setColor(1f, .55f, .2f, 1 - k);
@@ -666,6 +668,57 @@ public final class TextureArt {
             TextureRegion top = new TextureRegion(t, 0, 0, t.getWidth(), rows);
             batch.setColor(Color.WHITE);
             batch.draw(top, cx - width / 2, bottom + h - aboveH, width, aboveH);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    // Vulkaan achter het eiland (vulkaan-event): blijft staan tot het volgende tijdperk
+    public static int volcanoEra = -1;
+    public static float volcanoSince;
+    private static final float VOLCANO_X = 650, VOLCANO_BASE = 446, VOLCANO_W = 260;
+
+    public static void startVolcano(int era, float time) {
+        if (volcanoEra == era) return; // staat er al
+        volcanoEra = era;
+        volcanoSince = time;
+    }
+
+    private static float volcanoHeight() {
+        Texture t = GameApp.getTexture("navy-event_volcano");
+        return VOLCANO_W * t.getHeight() / t.getWidth();
+    }
+
+    /** Hoogte van de krater als de vulkaan helemaal boven water staat. */
+    private static float volcanoCraterY() {
+        return VOLCANO_BASE + volcanoHeight() * (1 - 58f / 270f);
+    }
+
+    public static void volcano(int era, float time) {
+        if (era != volcanoEra) return;
+        Texture t = GameApp.getTexture("navy-event_volcano");
+        float h = volcanoHeight();
+        float rise = Math.min(1, (time - volcanoSince) / RandomEvent.VOLCANO_RISE);
+        rise = 1 - (1 - rise) * (1 - rise);
+        float shake = rise < 1 ? (float) Math.sin(time * 60) * 2 : 0;
+        float visible = h * rise;                       // alleen het deel boven water tekenen
+        int rows = Math.max(1, Math.round(t.getHeight() * visible / h));
+        var batch = GameApp.getSpriteBatch();
+        batch.draw(new TextureRegion(t, 0, 0, t.getWidth(), rows), VOLCANO_X - VOLCANO_W / 2 + shake, VOLCANO_BASE, VOLCANO_W, visible);
+        if (rise < 1) return;
+        // gloeiende krater en rook die blijft opstijgen
+        float craterY = volcanoCraterY();
+        Texture glow = GameApp.getTexture("navy-laserglow");
+        float pulse = .7f + .3f * (float) Math.sin(time * 3);
+        batch.setColor(1f, .5f, .15f, .8f * pulse);
+        batch.draw(glow, VOLCANO_X - 50, craterY - 16, 100, 44);
+        Texture smoke = GameApp.getTexture("navy-event_smoke");
+        for (int k = 0; k < 5; k++) {
+            float phase = ((time - volcanoSince) * .22f + k / 5f) % 1;
+            float size = 40 + phase * 70;
+            float sx = VOLCANO_X + phase * 40 + (float) Math.sin(phase * 6 + k) * 8;
+            float sy = craterY + phase * 150;
+            batch.setColor(1, 1, 1, .85f * (1 - phase) * Math.min(1, phase * 6));
+            batch.draw(smoke, sx - size / 2, sy, size, size * smoke.getHeight() / smoke.getWidth());
         }
         batch.setColor(Color.WHITE);
     }

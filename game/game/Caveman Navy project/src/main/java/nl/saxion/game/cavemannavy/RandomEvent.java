@@ -5,7 +5,8 @@ import java.util.ArrayList;
 /**
  * Random event: gebeurt af en toe vanzelf en raakt troepen van BEIDE kanten.
  * Welk event het is hangt af van het tijdperk (level):
- *  0 Steentijd      - vulkaanuitbarsting: 3 vuurballen op willekeurige plekken
+ *  0 Steentijd      - een vulkaan komt achter het eiland uit de zee en schiet 3 vuurballen;
+ *                    de vulkaan blijft staan tot het volgende tijdperk
  *  1 Vikingtijd     - bliksem van Thor: raakt een troep, de stroom springt door naar elke troep
  *                    die dicht bij een troep met stroom staat (zo ver als de rij reikt)
  *  2 Piratentijd    - de kraken komt ergens boven en pakt 8 willekeurige troepen
@@ -23,8 +24,10 @@ public class RandomEvent {
 
     // Vulkaan
     public static final int FIREBALLS = 3;
-    public static final float FIREBALL_DELAY = 0.5f;   // tijd tussen twee vuurballen
-    public static final float FIREBALL_FALL = 1.0f;    // zo lang valt een vuurbal
+    public static final float VOLCANO_RISE = 1.5f;     // zo lang duurt het voordat de vulkaan boven water staat
+    public static final float FIREBALL_DELAY = 0.5f;   // tijd tussen het wegschieten van twee vuurballen
+    public static final float FIRST_LANDING = 0.9f;    // pas als de 3e vuurbal weg is, landt (zoveel later) de 1e
+    public static final float LANDING_DELAY = 0.35f;   // tijd tussen het landen van twee vuurballen
     public static final float FIREBALL_DAMAGE = 90;    // midden van de inslag
     public static final float FIREBALL_EDGE_DAMAGE = 45; // rand van de explosie
     public static final float FIREBALL_RADIUS = 130;     // grote aoe
@@ -80,12 +83,22 @@ public class RandomEvent {
 
     public float duration() {
         return switch (type) {
-            case 0 -> FIREBALLS * FIREBALL_DELAY + FIREBALL_FALL + 0.8f;
+            case 0 -> landTime(FIREBALLS - 1) + 0.8f;
             case 1 -> LIGHTNING_STRIKE + LIGHTNING_SHOW + 0.4f;
             case 2 -> KRAKEN_TIME;
             case 3 -> NUKE_TIME;
             default -> ALIEN_ENTER * 2 + ALIEN_ATTACK;
         };
+    }
+
+    /** Moment dat vuurbal i uit de vulkaan schiet. */
+    public static float launchTime(int i) {
+        return VOLCANO_RISE + i * FIREBALL_DELAY;
+    }
+
+    /** Moment dat vuurbal i in het water landt: pas nadat de laatste vuurbal de vulkaan verlaten heeft. */
+    public static float landTime(int i) {
+        return launchTime(FIREBALLS - 1) + FIRST_LANDING + i * LANDING_DELAY;
     }
 
     /** Waar de ufo nu is (x). */
