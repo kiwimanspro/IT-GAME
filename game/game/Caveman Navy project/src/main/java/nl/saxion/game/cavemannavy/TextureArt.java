@@ -633,12 +633,15 @@ public final class TextureArt {
                     float a = 1 - b[1] / RandomEvent.ALIEN_BEAM_TIME;
                     Texture beam = GameApp.getTexture("navy-laserbeam");
                     batch.setColor(.4f, 1f, .5f, a);
-                    batch.draw(beam, b[0] - 14, water - 6, 28, e.ufoY() - water + 10);
+                    // de straal hangt aan het groene licht onder de ufo en gaat recht naar beneden
+                    float bx = e.ufoX();
+                    batch.draw(beam, bx - 14, water - 6, 28, e.ufoLightY() - water + 6);
                     Texture glow = GameApp.getTexture("navy-laserglow");
-                    batch.draw(glow, b[0] - 40, water - 18, 80, 48);
+                    batch.draw(glow, bx - 40, water - 18, 80, 48);
+                    batch.draw(glow, bx - 26, e.ufoLightY() - 14, 52, 28);
                     batch.setColor(Color.WHITE);
                 }
-                drawCentered("navy-event_ufo", e.ufoX(), e.ufoY(), 170, 1, (float) Math.sin(time * 1.5f) * 4);
+                drawCentered("navy-event_ufo", e.ufoX(), e.ufoY(), 170, 1, (float) Math.sin(time * 1.5f) * 1.5f);
             }
         }
     }

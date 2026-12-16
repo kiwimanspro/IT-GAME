@@ -1306,7 +1306,7 @@ public class GameScreen extends ScalableGameScreen {
                     e.shotTimer -= dt;
                     if (e.shotTimer <= 0) {
                         e.shotTimer = RandomEvent.ALIEN_SHOT_INTERVAL;
-                        float bx = e.ufoX() + GameApp.random(-70, 70);
+                        float bx = e.ufoX(); // recht naar beneden uit het groene licht onder de ufo
                         e.beams.add(new float[]{bx, 0});
                         impacts.add(new float[]{bx, Drawing.WATER_Y, 0, 0});
                         for (Unit u : allUnits()) {

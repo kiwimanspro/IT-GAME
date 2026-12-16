@@ -101,6 +101,11 @@ public class RandomEvent {
         return hover + (1 - in) * (1 - in) * 320 + out * out * 320;
     }
 
+    /** Hoogte van het groene licht onder de ufo (waar de lasers uit komen). */
+    public float ufoLightY() {
+        return ufoY() + 12;
+    }
+
     public boolean alienFiring() {
         return type == 4 && time > ALIEN_ENTER && time < ALIEN_ENTER + ALIEN_ATTACK;
     }
