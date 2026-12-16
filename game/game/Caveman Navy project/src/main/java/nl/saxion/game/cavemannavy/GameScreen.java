@@ -1217,14 +1217,23 @@ public class GameScreen extends ScalableGameScreen {
                         // niet GameApp.randomInt: die crasht als min en max gelijk zijn (bij 1 troep op het water)
                         Unit target = all.get((int) (Math.random() * all.size()));
                         e.x = target.x;
-                        for (Unit u : all) {
-                            if (u == target) continue;
-                            if (Math.abs(u.x - target.x) <= RandomEvent.LIGHTNING_CHAIN_RADIUS) {
-                                e.chainX.add(u.x);
-                                eventDamage(u, RandomEvent.LIGHTNING_CHAIN_DAMAGE);
+                        // De stroom springt steeds door naar troepen die dicht bij een troep met stroom staan,
+                        // dus zolang de troepen dicht bij elkaar staan gaat het door.
+                        ArrayList<Unit> shocked = new ArrayList<>();
+                        shocked.add(target);
+                        for (int k = 0; k < shocked.size(); k++) {
+                            Unit from = shocked.get(k);
+                            for (Unit u : all) {
+                                if (shocked.contains(u)) continue;
+                                if (Math.abs(u.x - from.x) <= RandomEvent.LIGHTNING_CHAIN_RADIUS) {
+                                    shocked.add(u);
+                                    e.chain.add(new float[]{from.x, u.x});
+                                }
                             }
                         }
-                        eventDamage(target, RandomEvent.LIGHTNING_DAMAGE);
+                        for (Unit u : shocked) {
+                            eventDamage(u, u == target ? RandomEvent.LIGHTNING_DAMAGE : RandomEvent.LIGHTNING_CHAIN_DAMAGE);
+                        }
                     }
                     impacts.add(new float[]{e.x, Drawing.WATER_Y, 0, 0});
                 }

@@ -546,10 +546,10 @@ public final class TextureArt {
                     Texture bolt = GameApp.getTexture("navy-event_lightning");
                     batch.setColor(1, 1, 1, a);
                     batch.draw(bolt, e.x - 30, water - 4, 60, 720 - water + 4);
-                    for (float cx : e.chainX) {
-                        float dx = cx - e.x, len = Math.abs(dx) + 20;
+                    for (float[] jump : e.chain) {
+                        float fromX = jump[0], dx = jump[1] - jump[0], len = Math.abs(dx) + 20;
                         // de schicht staat rechtop in het plaatje: een kwartslag draaien naar de troep toe
-                        batch.draw(new TextureRegion(bolt), e.x - 10, water + 22, 10, 0, 20, len, 1, 1,
+                        batch.draw(new TextureRegion(bolt), fromX - 10, water + 22, 10, 0, 20, len, 1, 1,
                                 dx >= 0 ? -90 : 90);
                     }
                     batch.setColor(Color.WHITE);

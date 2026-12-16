@@ -6,7 +6,8 @@ import java.util.ArrayList;
  * Random event: gebeurt af en toe vanzelf en raakt troepen van BEIDE kanten.
  * Welk event het is hangt af van het tijdperk (level):
  *  0 Steentijd      - vulkaanuitbarsting: 3 vuurballen op willekeurige plekken
- *  1 Vikingtijd     - bliksem van Thor: raakt een troep, troepen dichtbij krijgen ook stroom
+ *  1 Vikingtijd     - bliksem van Thor: raakt een troep, de stroom springt door naar elke troep
+ *                    die dicht bij een troep met stroom staat (zo ver als de rij reikt)
  *  2 Piratentijd    - de kraken komt ergens boven en pakt 8 willekeurige troepen
  *  3 Onderzeeertijd - nuke: het hele bord wordt leeggeveegd
  *  4 Toekomsttijd   - een alien met een ufo schiet 15 seconden lasers naar beneden
@@ -58,7 +59,7 @@ public class RandomEvent {
     public final float[] targetX = new float[FIREBALLS]; // vulkaan: waar de vuurballen landen
     public final boolean[] landed = new boolean[FIREBALLS];
     public boolean struck = false;                       // bliksem / kraken / nuke al uitgevoerd
-    public final ArrayList<Float> chainX = new ArrayList<>();   // bliksem: troepen die stroom kregen
+    public final ArrayList<float[]> chain = new ArrayList<>();  // bliksem: sprongen van de stroom {van x, naar x}
     public final ArrayList<Unit> grabbed = new ArrayList<>();   // kraken: gepakte troepen
     public final ArrayList<Float> grabX = new ArrayList<>();
     public float shotTimer = 0;                          // alien
