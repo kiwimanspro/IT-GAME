@@ -71,7 +71,10 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<AbilityLaser> lasers = new ArrayList<>();
     // Random events (vulkaan, bliksem, kraken, nuke, alien): raken beide kanten
     private RandomEvent event;
-    private float eventTimer;
+    private int eventRolledLevel = -1;   // voor welk level (tijdperk) er al gegooid is
+    private boolean eventPending;        // komt er in dit tijdperk nog een event?
+    private float eventXpTarget;         // bij deze xp gebeurt het
+    private float eventTimeTarget;       // (laatste tijdperk) op dit moment gebeurt het
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
@@ -142,7 +145,8 @@ public class GameScreen extends ScalableGameScreen {
         torpedoes.clear();
         lasers.clear();
         event = null;
-        eventTimer = GameApp.random(RandomEvent.FIRST_DELAY_MIN, RandomEvent.FIRST_DELAY_MAX);
+        eventRolledLevel = -1;
+        eventPending = false;
         TextureArt.nukedEra = -1;
         TextureArt.volcanoEra = -1;
         sinking.clear();
@@ -1193,7 +1197,6 @@ public class GameScreen extends ScalableGameScreen {
         event = new RandomEvent(Math.min(level, RandomEvent.NAMES.length - 1));
         floatingTexts.add(new FloatingText(640, 560, RandomEvent.NAMES[event.type], "gold"));
         if (event.type == 0) TextureArt.startVolcano(player.era, time); // blijft staan tot het volgende tijdperk
-        eventTimer = GameApp.random(RandomEvent.DELAY_MIN, RandomEvent.DELAY_MAX);
     }
 
     /** Schade van een event: van niemand, dus niemand krijgt er goud of xp voor. */
@@ -1216,8 +1219,28 @@ public class GameScreen extends ScalableGameScreen {
             return; // tutorial: tijdens de uitleg geen vulkanen, bliksem of kraken
         }
         if (event == null) {
-            eventTimer -= dt;
-            if (eventTimer <= 0) startEvent();
+            // Nieuw tijdperk (het hoogste van de twee teams)? Dan 25% kans op een event in dit tijdperk.
+            int level = Math.max(player.era, enemy.era);
+            if (level != eventRolledLevel) {
+                eventRolledLevel = level;
+                eventPending = GameApp.random(0f, 1f) < RandomEvent.CHANCE_PER_ERA;
+                Era era = player.getEra();
+                if (!era.isLast()) {
+                    // ergens tussen nu en het moment dat je kunt evolueren
+                    float start = player.xp;
+                    eventXpTarget = start + GameApp.random(RandomEvent.XP_MIN, RandomEvent.XP_MAX)
+                            * Math.max(0, era.xpToEvolve - start);
+                } else {
+                    eventTimeTarget = time + GameApp.random(RandomEvent.LAST_ERA_MIN, RandomEvent.LAST_ERA_MAX);
+                }
+            }
+            if (eventPending) {
+                boolean now = player.getEra().isLast() ? time >= eventTimeTarget : player.xp >= eventXpTarget;
+                if (now) {
+                    eventPending = false;
+                    startEvent();
+                }
+            }
             return;
         }
         RandomEvent e = event;
@@ -1336,7 +1359,7 @@ public class GameScreen extends ScalableGameScreen {
                         impacts.add(new float[]{bx, Drawing.WATER_Y, 0, 0});
                         for (Unit u : allUnits()) {
                             if (Math.abs(u.x - bx) <= RandomEvent.ALIEN_BEAM_RADIUS + u.halfWidth()) {
-                                eventDamage(u, RandomEvent.ALIEN_DAMAGE);
+                                eventDamage(u, u.hp); // de alienlaser doodt in 1 keer
                             }
                         }
                     }

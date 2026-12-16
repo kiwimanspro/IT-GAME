@@ -11,16 +11,19 @@ import java.util.ArrayList;
  *                    die dicht bij een troep met stroom staat (zo ver als de rij reikt)
  *  2 Piratentijd    - de kraken komt ergens boven en pakt 8 willekeurige troepen
  *  3 Onderzeeertijd - nuke: het hele bord wordt leeggeveegd
- *  4 Toekomsttijd   - een alien met een ufo schiet 15 seconden lasers naar beneden
+ *  4 Toekomsttijd   - een alien met een ufo schiet 15 seconden lasers naar beneden: elke laser doodt in 1 keer
  */
 public class RandomEvent {
     public static final String[] NAMES = {
             "VOLCANO ERUPTION!", "THOR'S LIGHTNING!", "THE KRAKEN!", "NUKE!", "ALIEN ATTACK!"
     };
 
-    // Wanneer events gebeuren (seconden)
-    public static final float FIRST_DELAY_MIN = 60, FIRST_DELAY_MAX = 90;
-    public static final float DELAY_MIN = 60, DELAY_MAX = 100;
+    // Per tijdperk 25% kans op een event. Als het gebeurt, dan op een willekeurig moment
+    // voordat je genoeg xp hebt om te evolueren (tussen 10% en 90% van de xp die nog nodig is).
+    public static final float CHANCE_PER_ERA = 0.25f;
+    public static final float XP_MIN = 0.10f, XP_MAX = 0.90f;
+    // In het laatste tijdperk kun je niet evolueren: dan op een willekeurig moment (seconden)
+    public static final float LAST_ERA_MIN = 30, LAST_ERA_MAX = 180;
 
     // Vulkaan
     public static final int FIREBALLS = 3;
@@ -56,7 +59,6 @@ public class RandomEvent {
     public static final float ALIEN_ATTACK = 15f;
     public static final float ALIEN_SHOT_INTERVAL = 0.7f;
     public static final float ALIEN_BEAM_TIME = 0.35f;
-    public static final float ALIEN_DAMAGE = 110;
     public static final float ALIEN_BEAM_RADIUS = 35;
 
     public final int type;
