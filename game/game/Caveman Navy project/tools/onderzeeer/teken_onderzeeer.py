@@ -48,8 +48,45 @@ cv.line([(120, cy - 6), (600, cy - 6)], (20, 26, 32, 90), 2, layer=lay)
 for i in range(4):
     yy = WL - 10 - i * 14
     cv.line([(586, yy), (598, yy)], (235, 240, 245, 230), 3, layer=lay)
+# ---- extra details op de romp
+import random
+rnd = random.Random(7)
+# rubberen tegels (zoals op een echte onderzeeer): zacht raster
+for ty in range(top + 34, WL - 8, 13):
+    off = 0 if ((ty - top) // 13) % 2 else 9
+    for tx in range(60 + off, 625, 18):
+        v = rnd.randint(0, 22)
+        cv.line([(tx, ty), (tx + 17, ty)], (18, 24, 30, 50), 1.2, layer=lay)
+        cv.line([(tx, ty), (tx, ty + 12)], (18, 24, 30, 40), 1.2, layer=lay)
+        cv.line([(tx + 1, ty + 1.6), (tx + 16, ty + 1.6)], (220, 230, 240, 22 + v), 1, layer=lay)
+# zwarte band rond de waterlijn met een dun wit lijntje
+cv.line([(0, WL - 4), (W, WL - 4)], (22, 24, 28, 235), 7, layer=lay)
+cv.line([(0, WL - 8.5), (W, WL - 8.5)], (210, 216, 222, 150), 1.6, layer=lay)
+# klinknagels langs de naden
+for x in (200, 290, 420, 500):
+    for yy in range(top + 30, WL - 14, 11):
+        cv.ellipse(x - 5, yy, 1.5, 1.5, (26, 30, 36, 220), None, 0, layer=lay)
+        cv.ellipse(x - 5.5, yy - .5, .7, .7, (215, 224, 232, 220), None, 0, layer=lay)
+# vuil- en roestsporen onder de spatgaten
+for x in range(180, 520, 26):
+    ln = rnd.randint(14, 40)
+    col = (110, 62, 34, 80) if rnd.random() < .45 else (20, 24, 30, 75)
+    cv.line([(x + 6, top + 31), (x + 6 + rnd.uniform(-1.5, 1.5), top + 31 + ln)], col, rnd.uniform(2, 4), layer=lay)
+# torpedobuisdeuren bij de boeg
+for ty in (cy - 16, cy + 10):
+    cv.ellipse(598, ty, 9, 6, (30, 36, 44, 255), None, 0, layer=lay)
+    cv.ellipse(597, ty - 1, 6.5, 3.8, (78, 88, 100, 255), None, 0, layer=lay)
+cv.line([(560, top + 20), (604, top + 24)], (24, 30, 38, 120), 2, layer=lay)
+# zeepokken en algen net onder de waterlijn
+for _ in range(110):
+    x = rnd.uniform(60, 620); y = rnd.uniform(WL + 2, WL + 20)
+    col = (60, 96, 50, rnd.randint(110, 180)) if rnd.random() < .6 else (196, 186, 164, 160)
+    cv.ellipse(x, y, rnd.uniform(.8, 2.2), rnd.uniform(.6, 1.6), col, None, 0, layer=lay)
 cv.paste(lay, cv.mask(hull))
 cv.line(hull + [hull[0]], OUT, 6)
+# voorste duikroer bij de boeg
+cv.poly([(522, top + 40), (572, top + 36), (578, top + 44), (522, top + 50)], STEEL, OUT, 4)
+cv.line([(528, top + 42), (568, top + 39)], (200, 214, 228, 170), 2)
 # ---- loopdek bovenop met reling
 deck = [(160, top - 10), (540, top - 10), (548, top + 2), (152, top + 2)]
 cv.poly(deck, hexc('#66737f'), OUT, 4)
@@ -124,8 +161,35 @@ cv.ellipse(sx1 - 24, sy + 40, 4.5, 4.5, STEEL, OUT, 2)
 for ang in (45, 135, 225, 315):
     xx = sx1 - 24 + 7 * math.cos(math.radians(ang)); yy = sy + 40 + 7 * math.sin(math.radians(ang))
     cv.ellipse(xx, yy, 2.4, 2.4, hexc('#f6f6f6'), None, 0)
-# glimlicht op de staartvin
+# staartvin: glans, naad, klinknagels en een witte punt
 cv.line([(100, 156), (124, 156)], (200, 214, 228, 200), 3)
+cv.line([(84, 180), (128, 180)], (24, 30, 38, 150), 2)
+for x in range(92, 126, 8): cv.ellipse(x, 186, 1.6, 1.6, (214, 222, 230, 255), (26, 30, 36, 255), 1)
+cv.poly([(97, 151), (129, 151), (129, 158), (99, 158)], hexc('#e9edf1'), OUT, 2)
+# pump-jet: ribben en glans
+for yy in range(int(cy - 20), int(cy + 22), 8):
+    cv.line([(16, yy), (46, yy - 1)], (90, 102, 114, 200), 1.5)
+cv.line([(18, cy - 22), (44, cy - 29)], (190, 202, 214, 160), 2)
+# toren: naden, klinknagels, glans, navigatielichten en een deurtje
+lay = cv.layer()
+for yy in (sy + 34, sy + 66):
+    cv.line([(sx0, yy), (sx1 + 6, yy)], (22, 28, 34, 130), 2, layer=lay)
+    for x in range(sx0 + 6, sx1, 9):
+        cv.ellipse(x, yy + 4, 1.3, 1.3, (214, 222, 230, 220), None, 0, layer=lay)
+cv.line([(sx0 + 10, sy + 8), (sx0 + 10, top - 12)], (230, 238, 246, 70), 3, layer=lay)
+for x in range(sx0 + 14, sx1, 22):
+    cv.line([(x, sy + 70), (x + rnd.uniform(-1, 1), sy + 70 + rnd.randint(10, 24))], (100, 58, 34, 70), 2.5, layer=lay)
+cv.paste(lay, cv.mask(sail))
+cv.ellipse(sx0 + 6, sy + 30, 3, 3, hexc('#ff4b3a'), OUT, 1.5)
+cv.ellipse(sx1 + 3, sy + 30, 3, 3, hexc('#3dff8a'), OUT, 1.5)
+# klampen op het dek
+for x in (200, 470, 520):
+    cv.poly([(x - 6, top - 13), (x + 6, top - 13), (x + 4, top - 10), (x - 4, top - 10)], hexc('#9aa6b1'), OUT, 1.5)
+# antislip-streepjes op het dek
+lay = cv.layer()
+for x in range(166, 540, 6):
+    cv.line([(x, top - 6), (x + 3, top - 3)], (190, 200, 210, 60), 1, layer=lay)
+cv.paste(lay, cv.mask(deck))
 img = cv.result()
 
 # ---- schilderstijl zoals de rest van de game: metaaltextuur van de oude onderzeeer,
