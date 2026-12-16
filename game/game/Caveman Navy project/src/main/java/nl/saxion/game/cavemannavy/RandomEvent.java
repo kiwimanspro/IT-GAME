@@ -1,0 +1,101 @@
+package nl.saxion.game.cavemannavy;
+
+import java.util.ArrayList;
+
+/**
+ * Random event: gebeurt af en toe vanzelf en raakt troepen van BEIDE kanten.
+ * Welk event het is hangt af van het tijdperk (level):
+ *  0 Steentijd      - vulkaanuitbarsting: 3 vuurballen op willekeurige plekken
+ *  1 Vikingtijd     - bliksem van Thor: raakt een troep, troepen dichtbij krijgen ook stroom
+ *  2 Piratentijd    - de kraken komt ergens boven en pakt 8 willekeurige troepen
+ *  3 Onderzeeertijd - nuke: het hele bord wordt leeggeveegd
+ *  4 Toekomsttijd   - een alien met een ufo schiet 15 seconden lasers naar beneden
+ */
+public class RandomEvent {
+    public static final String[] NAMES = {
+            "VOLCANO ERUPTION!", "THOR'S LIGHTNING!", "THE KRAKEN!", "NUKE!", "ALIEN ATTACK!"
+    };
+
+    // Wanneer events gebeuren (seconden)
+    public static final float FIRST_DELAY_MIN = 60, FIRST_DELAY_MAX = 90;
+    public static final float DELAY_MIN = 60, DELAY_MAX = 100;
+
+    // Vulkaan
+    public static final int FIREBALLS = 3;
+    public static final float FIREBALL_DELAY = 0.5f;   // tijd tussen twee vuurballen
+    public static final float FIREBALL_FALL = 1.0f;    // zo lang valt een vuurbal
+    public static final float FIREBALL_DAMAGE = 90;
+    public static final float FIREBALL_RADIUS = 70;
+
+    // Bliksem
+    public static final float LIGHTNING_STRIKE = 0.6f; // moment van inslaan
+    public static final float LIGHTNING_SHOW = 0.5f;   // zo lang zie je de schicht
+    public static final float LIGHTNING_DAMAGE = 140;
+    public static final float LIGHTNING_CHAIN_DAMAGE = 70;
+    public static final float LIGHTNING_CHAIN_RADIUS = 120;
+
+    // Kraken
+    public static final int KRAKEN_GRABS = 8;
+    public static final float KRAKEN_GRAB = 1.4f;      // moment dat de troepen onder water getrokken worden
+    public static final float KRAKEN_TIME = 4f;
+
+    // Nuke
+    public static final float NUKE_FALL = 1.5f;
+    public static final float NUKE_TIME = 5f;
+
+    // Alien
+    public static final float ALIEN_ENTER = 1.5f;
+    public static final float ALIEN_ATTACK = 15f;
+    public static final float ALIEN_SHOT_INTERVAL = 0.7f;
+    public static final float ALIEN_BEAM_TIME = 0.35f;
+    public static final float ALIEN_DAMAGE = 110;
+    public static final float ALIEN_BEAM_RADIUS = 35;
+
+    public final int type;
+    public float time = 0;
+    public boolean done = false;
+    public float x;                                     // kraken: waar de kop bovenkomt; bliksem: inslag
+    public final float[] targetX = new float[FIREBALLS]; // vulkaan: waar de vuurballen landen
+    public final boolean[] landed = new boolean[FIREBALLS];
+    public boolean struck = false;                       // bliksem / kraken / nuke al uitgevoerd
+    public final ArrayList<Float> chainX = new ArrayList<>();   // bliksem: troepen die stroom kregen
+    public final ArrayList<Unit> grabbed = new ArrayList<>();   // kraken: gepakte troepen
+    public final ArrayList<Float> grabX = new ArrayList<>();
+    public float shotTimer = 0;                          // alien
+    public final ArrayList<float[]> beams = new ArrayList<>();  // alien: {x, leeftijd}
+
+    public RandomEvent(int type) {
+        this.type = type;
+        for (int i = 0; i < FIREBALLS; i++) {
+            targetX[i] = (float) (220 + Math.random() * 840);
+        }
+        x = (float) (260 + Math.random() * 760);
+    }
+
+    public float duration() {
+        return switch (type) {
+            case 0 -> FIREBALLS * FIREBALL_DELAY + FIREBALL_FALL + 0.8f;
+            case 1 -> LIGHTNING_STRIKE + LIGHTNING_SHOW + 0.4f;
+            case 2 -> KRAKEN_TIME;
+            case 3 -> NUKE_TIME;
+            default -> ALIEN_ENTER * 2 + ALIEN_ATTACK;
+        };
+    }
+
+    /** Waar de ufo nu is (x). */
+    public float ufoX() {
+        return 640 + 400 * (float) Math.sin(time * 0.45f);
+    }
+
+    /** Waar de ufo nu is (y, onderkant): komt van boven het scherm, hangt, en vliegt weer weg. */
+    public float ufoY() {
+        float hover = 500 + 10 * (float) Math.sin(time * 2.2f);
+        float in = Math.min(1, time / ALIEN_ENTER);
+        float out = Math.max(0, (time - ALIEN_ENTER - ALIEN_ATTACK) / ALIEN_ENTER);
+        return hover + (1 - in) * (1 - in) * 320 + out * out * 320;
+    }
+
+    public boolean alienFiring() {
+        return type == 4 && time > ALIEN_ENTER && time < ALIEN_ENTER + ALIEN_ATTACK;
+    }
+}
