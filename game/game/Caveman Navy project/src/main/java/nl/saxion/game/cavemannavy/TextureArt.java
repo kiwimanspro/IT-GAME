@@ -700,7 +700,8 @@ public final class TextureArt {
     public static void impact(float[] hit) {
         float t=hit[2]/.55f;
         Texture splash=GameApp.getTexture("navy-splash");
-        float width=30+t*26, height=width*splash.getHeight()/splash.getWidth();
+        float scale=hit.length>4?hit[4]:1; // grote inslagen (vulkaan) geven een grotere plons
+        float width=(30+t*26)*scale, height=width*splash.getHeight()/splash.getWidth();
         GameApp.getSpriteBatch().setColor(1,1,1,1-t*t);
         GameApp.getSpriteBatch().draw(splash,hit[0]-width/2,hit[1]-6,width,height);
         GameApp.getSpriteBatch().setColor(Color.WHITE);
