@@ -1248,15 +1248,32 @@ public class GameScreen extends ScalableGameScreen {
                     }
                     if (e.grabbed.isEmpty()) e.struck = true;
                 }
-                if (!e.struck && e.time >= RandomEvent.KRAKEN_GRAB) {
-                    e.struck = true;
-                    for (Unit u : e.grabbed) {
-                        if (u.isAlive()) {
-                            u.hp = 0;
-                            u.lastHitTime = time;
-                            impacts.add(new float[]{u.x, Drawing.WATER_Y, 0, 0});
-                        }
+                if (!e.struck) {
+                    // de tentakels volgen de troepen tot ze ze vast hebben
+                    for (int i = 0; i < e.grabbed.size(); i++) {
+                        Unit u = e.grabbed.get(i);
+                        if (u != null && u.isAlive()) e.grabX.set(i, u.x);
                     }
+                }
+                if (!e.struck && e.time >= RandomEvent.KRAKEN_GRAB) {
+                    // vast! de troepen gaan uit het gevecht en hangen nu aan de tentakels
+                    e.struck = true;
+                    for (int i = 0; i < e.grabbed.size(); i++) {
+                        Unit u = e.grabbed.get(i);
+                        boolean mine = player.units.contains(u);
+                        if (u == null || !u.isAlive() || !(mine || enemy.units.contains(u))) {
+                            e.grabbed.set(i, null);
+                            e.grabbedPlayer.add(false);
+                            continue;
+                        }
+                        (mine ? player : enemy).units.remove(u);
+                        e.grabbedPlayer.add(mine);
+                        impacts.add(new float[]{u.x, Drawing.WATER_Y, 0, 0});
+                    }
+                }
+                if (e.struck && e.time >= RandomEvent.KRAKEN_PULL && !e.landed[0]) {
+                    e.landed[0] = true; // plons als ze onder water verdwijnen
+                    for (int i = 0; i < e.grabX.size(); i++) impacts.add(new float[]{e.grabX.get(i), Drawing.WATER_Y, 0, 0});
                 }
             }
             case 3 -> { // nuke: alles op het water is weg

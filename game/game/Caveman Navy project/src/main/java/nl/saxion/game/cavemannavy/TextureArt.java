@@ -140,7 +140,7 @@ public final class TextureArt {
         GameApp.getTexture("navy-torpedo").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-bubble").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (String name : new String[]{"event_fireball", "event_lightning", "event_tentacle", "event_kraken",
-                "event_nuke", "event_mushroom", "event_ufo", "event_flash"}) {
+                "event_nuke", "event_mushroom", "event_ufo", "event_flash", "event_coil"}) {
             GameApp.addTexture("navy-" + name, "textures/navy/" + name + ".png");
             GameApp.getTexture("navy-" + name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         }
@@ -562,12 +562,31 @@ public final class TextureArt {
                 rise = Math.max(0, Math.min(1, rise));
                 drawCentered("navy-event_kraken", e.x, water - 70 + rise * 40, 190, 1, (float) Math.sin(time * 2) * 3);
                 for (int i = 0; i < e.grabX.size(); i++) {
-                    float g = t < RandomEvent.KRAKEN_GRAB ? Math.min(1, Math.max(0, (t - .3f) / .8f))
-                            : Math.max(0, 1 - (t - RandomEvent.KRAKEN_GRAB) / 1.2f);
-                    if (g <= 0) continue;
                     float x = e.grabX.get(i);
-                    drawCentered("navy-event_tentacle", x, water - 110 + g * 120, 46, 1,
-                            (float) Math.sin(time * 4 + i) * 6);
+                    float wiggle = (float) Math.sin(time * 4 + i) * 6;
+                    if (t < RandomEvent.KRAKEN_GRAB) {
+                        // tentakel komt onder de troep omhoog
+                        float g = Math.min(1, Math.max(0, (t - .1f) / (RandomEvent.KRAKEN_GRAB - .1f)));
+                        drawCentered("navy-event_tentacle", x, water - 110 + g * 95, 46, 1, wiggle);
+                        continue;
+                    }
+                    Unit u = i < e.grabbed.size() ? e.grabbed.get(i) : null;
+                    boolean player = i < e.grabbedPlayer.size() && e.grabbedPlayer.get(i);
+                    float lift = Math.min(1, (t - RandomEvent.KRAKEN_GRAB) / (RandomEvent.KRAKEN_LIFT - RandomEvent.KRAKEN_GRAB));
+                    float pull = Math.max(0, Math.min(1, (t - RandomEvent.KRAKEN_LIFT) / (RandomEvent.KRAKEN_PULL - RandomEvent.KRAKEN_LIFT)));
+                    float down = pull * pull * 130;
+                    float y = water - 7 + lift * 26 - down;
+                    float alpha = Math.max(0, Math.min(1, 1 - (water - 10 - y) / 70));
+                    if (alpha <= 0) continue;
+                    drawCentered("navy-event_tentacle", x, water - 15 + lift * 26 - down, 46, alpha, wiggle * .3f);
+                    if (u != null) {
+                        float angle = (float) Math.sin(time * 18 + i) * (6 + 6 * pull);
+                        heldUnit(u, player, x, y, angle, alpha);
+                        float w = troopWidth(u);
+                        TextureRegion r = sprites[u.era][u.type.kind];
+                        float h = w * r.getRegionHeight() / r.getRegionWidth();
+                        drawCentered("navy-event_coil", x, y + h * .18f, w * 1.15f, alpha, angle * .5f);
+                    }
                 }
             }
             case 3 -> { // nuke: bom valt, witte flits, paddenstoelwolk
@@ -596,6 +615,13 @@ public final class TextureArt {
                 drawCentered("navy-event_ufo", e.ufoX(), e.ufoY(), 170, 1, (float) Math.sin(time * 1.5f) * 4);
             }
         }
+    }
+
+    /** Een troep die door de kraken is vastgepakt (hij hoort niet meer bij een team). */
+    private static void heldUnit(Unit u, boolean player, float x, float y, float angle, float alpha) {
+        tintA = alpha;
+        pose(sprites[u.era][u.type.kind], x, y, troopWidth(u), player, angle, 1);
+        tintA = 1;
     }
 
     /** Licht over het hele scherm (bliksem, nuke). */

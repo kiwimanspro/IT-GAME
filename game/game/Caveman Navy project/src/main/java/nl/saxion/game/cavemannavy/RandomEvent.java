@@ -37,8 +37,10 @@ public class RandomEvent {
 
     // Kraken
     public static final int KRAKEN_GRABS = 8;
-    public static final float KRAKEN_GRAB = 1.4f;      // moment dat de troepen onder water getrokken worden
-    public static final float KRAKEN_TIME = 4f;
+    public static final float KRAKEN_GRAB = 0.9f;      // tentakels hebben de troepen vast
+    public static final float KRAKEN_LIFT = 1.4f;      // troepen worden even omhoog getild
+    public static final float KRAKEN_PULL = 2.5f;      // en daarna onder water getrokken
+    public static final float KRAKEN_TIME = 3.6f;
 
     // Nuke
     public static final float NUKE_FALL = 1.5f;
@@ -62,6 +64,7 @@ public class RandomEvent {
     public final ArrayList<float[]> chain = new ArrayList<>();  // bliksem: sprongen van de stroom {van x, naar x}
     public final ArrayList<Unit> grabbed = new ArrayList<>();   // kraken: gepakte troepen
     public final ArrayList<Float> grabX = new ArrayList<>();
+    public final ArrayList<Boolean> grabbedPlayer = new ArrayList<>(); // van wie de gepakte troep was
     public float shotTimer = 0;                          // alien
     public final ArrayList<float[]> beams = new ArrayList<>();  // alien: {x, leeftijd}
 
