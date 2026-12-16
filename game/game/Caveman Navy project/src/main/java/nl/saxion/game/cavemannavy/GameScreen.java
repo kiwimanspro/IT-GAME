@@ -64,6 +64,9 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<AbilityCannon> cannons = new ArrayList<>();
     private final ArrayList<AbilityTorpedo> torpedoes = new ArrayList<>();
     private final ArrayList<AbilityLaser> lasers = new ArrayList<>();
+    // Random events (vulkaan, bliksem, kraken, nuke, alien): raken beide kanten
+    private RandomEvent event;
+    private float eventTimer;
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
@@ -132,6 +135,8 @@ public class GameScreen extends ScalableGameScreen {
         cannons.clear();
         torpedoes.clear();
         lasers.clear();
+        event = null;
+        eventTimer = GameApp.random(RandomEvent.FIRST_DELAY_MIN, RandomEvent.FIRST_DELAY_MAX);
         sinking.clear();
         fallers.clear();
         time = 0;
@@ -309,6 +314,10 @@ public class GameScreen extends ScalableGameScreen {
         }
         if (GameApp.isKeyJustPressed(Input.Keys.R) || hit[5]) {
             resetBattlefield();
+        }
+        // V: meteen een random event van het huidige tijdperk (om te testen)
+        if (GameApp.isKeyJustPressed(Input.Keys.V) && event == null) {
+            startEvent();
         }
     }
 
@@ -601,6 +610,7 @@ public class GameScreen extends ScalableGameScreen {
         updateCannons(dt);
         updateTorpedoes(dt);
         updateLasers(dt);
+        updateEvent(dt);
         updateFallers(dt);
         updateFloatingTexts(dt);
 
@@ -1130,6 +1140,130 @@ public class GameScreen extends ScalableGameScreen {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Random events
+    // ------------------------------------------------------------------
+
+    /** Het level (tijdperk) van het event: het hoogste tijdperk van de twee teams. */
+    private void startEvent() {
+        int level = Math.max(player.era, enemy.era);
+        event = new RandomEvent(Math.min(level, RandomEvent.NAMES.length - 1));
+        floatingTexts.add(new FloatingText(640, 560, RandomEvent.NAMES[event.type], "gold"));
+        eventTimer = GameApp.random(RandomEvent.DELAY_MIN, RandomEvent.DELAY_MAX);
+    }
+
+    /** Schade van een event: van niemand, dus niemand krijgt er goud of xp voor. */
+    private void eventDamage(Unit u, float damage) {
+        if (!u.isAlive()) return;
+        u.hp -= damage;
+        u.lastHitTime = time;
+        floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(damage), "cream"));
+    }
+
+    private ArrayList<Unit> allUnits() {
+        ArrayList<Unit> all = new ArrayList<>();
+        for (Unit u : player.units) if (u.isAlive()) all.add(u);
+        for (Unit u : enemy.units) if (u.isAlive()) all.add(u);
+        return all;
+    }
+
+    private void updateEvent(float dt) {
+        if (event == null) {
+            eventTimer -= dt;
+            if (eventTimer <= 0) startEvent();
+            return;
+        }
+        RandomEvent e = event;
+        e.time += dt;
+        switch (e.type) {
+            case 0 -> { // vulkaan: vuurballen landen een voor een
+                for (int i = 0; i < RandomEvent.FIREBALLS; i++) {
+                    if (!e.landed[i] && e.time >= i * RandomEvent.FIREBALL_DELAY + RandomEvent.FIREBALL_FALL) {
+                        e.landed[i] = true;
+                        impacts.add(new float[]{e.targetX[i], Drawing.WATER_Y, 0, 1});
+                        for (Unit u : allUnits()) {
+                            if (Math.abs(u.x - e.targetX[i]) <= RandomEvent.FIREBALL_RADIUS + u.halfWidth()) {
+                                eventDamage(u, RandomEvent.FIREBALL_DAMAGE);
+                            }
+                        }
+                    }
+                }
+            }
+            case 1 -> { // bliksem: een willekeurige troep, en stroom naar troepen dichtbij
+                if (!e.struck && e.time >= RandomEvent.LIGHTNING_STRIKE) {
+                    e.struck = true;
+                    ArrayList<Unit> all = allUnits();
+                    if (!all.isEmpty()) {
+                        Unit target = all.get(GameApp.randomInt(0, all.size() - 1));
+                        e.x = target.x;
+                        for (Unit u : all) {
+                            if (u == target) continue;
+                            if (Math.abs(u.x - target.x) <= RandomEvent.LIGHTNING_CHAIN_RADIUS) {
+                                e.chainX.add(u.x);
+                                eventDamage(u, RandomEvent.LIGHTNING_CHAIN_DAMAGE);
+                            }
+                        }
+                        eventDamage(target, RandomEvent.LIGHTNING_DAMAGE);
+                    }
+                    impacts.add(new float[]{e.x, Drawing.WATER_Y, 0, 0});
+                }
+            }
+            case 2 -> { // kraken: kiest 8 willekeurige troepen en trekt ze onder water
+                if (e.grabbed.isEmpty() && !e.struck) {
+                    ArrayList<Unit> all = allUnits();
+                    java.util.Collections.shuffle(all);
+                    for (int i = 0; i < Math.min(RandomEvent.KRAKEN_GRABS, all.size()); i++) {
+                        e.grabbed.add(all.get(i));
+                        e.grabX.add(all.get(i).x);
+                    }
+                    if (e.grabbed.isEmpty()) e.struck = true;
+                }
+                if (!e.struck && e.time >= RandomEvent.KRAKEN_GRAB) {
+                    e.struck = true;
+                    for (Unit u : e.grabbed) {
+                        if (u.isAlive()) {
+                            u.hp = 0;
+                            u.lastHitTime = time;
+                            impacts.add(new float[]{u.x, Drawing.WATER_Y, 0, 0});
+                        }
+                    }
+                }
+            }
+            case 3 -> { // nuke: alles op het water is weg
+                if (!e.struck && e.time >= RandomEvent.NUKE_FALL) {
+                    e.struck = true;
+                    for (Unit u : allUnits()) {
+                        u.hp = 0;
+                        u.lastHitTime = time;
+                    }
+                    player.swimmers.clear();
+                    enemy.swimmers.clear();
+                    player.queue.clear();
+                    enemy.queue.clear();
+                }
+            }
+            default -> { // alien: schiet steeds een laser recht naar beneden
+                for (float[] b : e.beams) b[1] += dt;
+                e.beams.removeIf(b -> b[1] > RandomEvent.ALIEN_BEAM_TIME);
+                if (e.alienFiring()) {
+                    e.shotTimer -= dt;
+                    if (e.shotTimer <= 0) {
+                        e.shotTimer = RandomEvent.ALIEN_SHOT_INTERVAL;
+                        float bx = e.ufoX() + GameApp.random(-70, 70);
+                        e.beams.add(new float[]{bx, 0});
+                        impacts.add(new float[]{bx, Drawing.WATER_Y, 0, 0});
+                        for (Unit u : allUnits()) {
+                            if (Math.abs(u.x - bx) <= RandomEvent.ALIEN_BEAM_RADIUS + u.halfWidth()) {
+                                eventDamage(u, RandomEvent.ALIEN_DAMAGE);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (e.time >= e.duration()) event = null;
+    }
+
     /** Schade aan een base. Als de hp op 0 komt is het spel afgelopen. */
     private void damageBase(Team team, float damage) {
         if (gameOver) {
@@ -1249,6 +1383,7 @@ public class GameScreen extends ScalableGameScreen {
         for(AbilityCannon c:cannons) TextureArt.bigCannon(c, time);
         for(AbilityTorpedo t:torpedoes) TextureArt.torpedo(t);
         for(AbilityLaser l:lasers) TextureArt.laser(l, time);
+        if (event != null) TextureArt.randomEvent(event, time);
         for(float[] hit:impacts) TextureArt.impact(hit);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();

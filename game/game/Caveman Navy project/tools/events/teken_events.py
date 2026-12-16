@@ -1,0 +1,172 @@
+"""Tekent de plaatjes voor de random events (vulkaan, bliksem, kraken, nuke, alien).
+Gebruik: python3 -I teken_events.py <uitvoermap>"""
+import sys, os, math, random
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'troepboten'))
+from boatlib import *
+from PIL import Image, ImageFilter
+OUTDIR = sys.argv[1] if len(sys.argv) > 1 else HERE
+import numpy as np
+# Schilderstijl zoals de rest van de game: textuur van een bestaand plaatje, licht van rechtsboven,
+# schaduw onderaan en een lichte rand aan de bovenkant van elke vorm.
+_sheet = Image.open(os.path.join(HERE, '..', '..', 'src/main/resources/textures/navy/era3.png')).convert('RGBA')
+_old = _sheet.crop((1570, 0, _sheet.width, _sheet.height))
+_old = _old.crop(_old.split()[3].point(lambda v: 255 if v > 90 else 0).getbbox())
+_ow, _oh = _old.size
+_patch = np.array(_old.crop((int(.50 * _ow), int(.79 * _oh), int(.66 * _ow), int(.86 * _oh))).convert('RGB')).astype(float).mean(2)
+_patch = _patch / _patch.mean()
+def painterly(img, strength=1.0, light=True):
+    a = np.array(img).astype(float); h, w = a.shape[:2]
+    th, tw = _patch.shape; tex = np.ones((h + th, w + tw))
+    for yy in range(0, h + 1, th):
+        for xx in range(0, w + 1, tw):
+            tex[yy:yy + th, xx:xx + tw] = _patch[:, ::-1] if (xx // tw + yy // th) % 2 else _patch
+    tex = tex[:h, :w]
+    rgb = a[..., :3]; alpha = a[..., 3]
+    body = (alpha > 200) & (rgb.max(2) > 45)                      # niet de donkere omlijning
+    rgb[body] *= (1 + strength * .9 * (tex[body] - 1))[:, None]
+    if light:
+        Y, X = np.mgrid[0:h, 0:w]
+        warm = np.clip(1 - Y / h * 1.5, 0, 1) * np.clip(X / w * 1.2, 0, 1)
+        rgb += (warm * 34 * strength)[..., None] * np.array([1, .7, .4]) * body[..., None]
+        shade = np.clip((Y / h - .5) * 1.6, 0, 1)
+        rgb -= (shade * 36 * strength)[..., None] * np.array([.6, .5, .35]) * body[..., None]
+        # lichte rand bovenaan elke vorm
+        m = Image.fromarray((body * 255).astype('uint8'))
+        down = np.array(m.transform(m.size, Image.AFFINE, (1, 0, 0, 0, 1, -3))) > 0
+        rim = body & ~down
+        rgb[rim] = rgb[rim] * .55 + np.array([255, 240, 215]) * .45
+    a[..., :3] = np.clip(rgb, 0, 255)
+    return Image.fromarray(a.astype('uint8'))
+def save(img, name, paint=True, strength=1.0):
+    if paint: img = painterly(img, strength)
+    img.save(os.path.join(OUTDIR, name)); print(name, img.size)
+def glow(img, radius, color):
+    a = img.split()[3].filter(ImageFilter.GaussianBlur(radius))
+    g = Image.new('RGBA', img.size, color); g.putalpha(a.point(lambda v: int(v * color[3] / 255)))
+    out = Image.new('RGBA', img.size); out.alpha_composite(g); out.alpha_composite(img); return out
+
+# ---- vuurbal (vulkaan): staart naar boven-links, bal onderaan rechts
+cv = Canvas(160, 160)
+rnd = random.Random(3)
+for i, (col, r) in enumerate(((hexc('#ff4a1a', 140), 34), (hexc('#ff9a2a', 170), 26), (hexc('#ffd84a', 200), 16))):
+    pts = [(118, 118)]
+    cv.poly([(20 + i * 6, 14 + i * 6), (118 - r, 118 - r * .2), (118 + r * .2, 118 - r)], col, None, 0)
+cv.ellipse(112, 112, 30, 30, hexc('#5a2a1a'), OUT, 5)                 # gloeiende steen
+lay = cv.layer()
+for _ in range(14):
+    x, y = rnd.uniform(90, 134), rnd.uniform(90, 134)
+    cv.line([(x, y), (x + rnd.uniform(-8, 8), y + rnd.uniform(-8, 8))], hexc('#ff7a1a', 230), rnd.uniform(2, 4), layer=lay)
+cv.paste(lay, cv.mask([(82, 82), (142, 82), (142, 142), (82, 142)]))
+cv.ellipse(104, 104, 9, 7, hexc('#ffcf5a', 230), None, 0)
+save(glow(painterly(cv.result()), 6, (255, 120, 30, 200)), 'event_fireball.png', paint=False)
+
+# ---- bliksemschicht (verticaal, van boven naar beneden)
+W, H = 90, 520
+cv = Canvas(W, H)
+rnd = random.Random(5)
+pts = [(45, 0)]
+y = 0
+while y < H - 10:
+    y = min(H - 2, y + rnd.uniform(28, 52)); pts.append((45 + rnd.uniform(-26, 26), y))
+cv.line(pts, hexc('#3a6cff', 160), 16)
+cv.line(pts, hexc('#a8d8ff'), 8)
+cv.line(pts, hexc('#ffffff'), 3.5)
+for k in (2, 5):                                                     # zijtakken
+    a = pts[k]; b = (a[0] + rnd.choice((-1, 1)) * 30, a[1] + 50)
+    cv.line([a, b], hexc('#a8d8ff'), 4); cv.line([a, b], hexc('#ffffff'), 1.6)
+save(glow(cv.result(), 8, (120, 180, 255, 220)), 'event_lightning.png', paint=False)
+
+# ---- tentakel (van onder naar boven, gekruld bovenaan)
+cv = Canvas(110, 260)
+spine = bez((55, 258), (80, 180), (20, 110), (62, 40), 40) + bez((62, 40), (80, 12), (40, 6), (36, 26), 12)[1:]
+def offset(pts, w0, w1):
+    L, R = [], []
+    for i in range(len(pts)):
+        p = pts[i]; q = pts[min(i + 1, len(pts) - 1)] if i < len(pts) - 1 else pts[i - 1]
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        if i == len(pts) - 1: dx, dy = -dx, -dy
+        n = math.hypot(dx, dy) or 1; nx, ny = -dy / n, dx / n
+        w = w0 + (w1 - w0) * i / (len(pts) - 1)
+        L.append((p[0] + nx * w, p[1] + ny * w)); R.append((p[0] - nx * w, p[1] - ny * w))
+    return L + R[::-1]
+body = offset(spine, 22, 3)
+cv.vgrad(body, hexc('#b04a8a'), hexc('#5a1f5a'), 0, 260)
+cv.line(body + [body[0]], OUT, 5)
+for i in range(4, len(spine) - 8, 4):                                 # zuignappen
+    p = spine[i]; r = max(2.5, 9 - i * .16)
+    cv.ellipse(p[0] + 6, p[1], r, r * .8, hexc('#f2c2d8'), OUT, 2)
+    cv.ellipse(p[0] + 6, p[1], r * .45, r * .35, hexc('#c27aa0'), None, 0)
+save(cv.result(), 'event_tentacle.png')
+
+# ---- kraken-kop (komt half uit het water)
+cv = Canvas(260, 200)
+head = bez((30, 200), (10, 90), (70, 10), (130, 10), 30) + bez((130, 10), (190, 10), (250, 90), (230, 200), 30)[1:]
+cv.vgrad(head, hexc('#c05a9a'), hexc('#5a1f5a'), 10, 200)
+cv.line(head + [head[0]], OUT, 6)
+lay = cv.layer()
+for x, y, r in ((70, 60, 9), (180, 70, 7), (120, 40, 6), (200, 120, 8), (55, 130, 7)):
+    cv.ellipse(x, y, r, r * .8, hexc('#e8a8c8', 170), None, 0, layer=lay)
+cv.paste(lay)
+for ex in (92, 168):                                                   # ogen
+    cv.ellipse(ex, 130, 24, 22, hexc('#ffe45a'), OUT, 5)
+    cv.ellipse(ex, 132, 6, 18, hexc('#1a0a10'), None, 0)
+    cv.ellipse(ex - 7, 122, 5, 4, hexc('#ffffff'), None, 0)
+cv.line([(70, 104), (110, 114)], OUT, 6); cv.line([(190, 104), (150, 114)], OUT, 6)   # boze wenkbrauwen
+save(cv.result(), 'event_kraken.png')
+
+# ---- atoombom (valt van boven, punt naar beneden)
+cv = Canvas(90, 200)
+cv.poly([(20, 40), (70, 40), (70, 8), (45, 22), (20, 8)], hexc('#5a6470'), OUT, 4)      # staartvin
+bomb = bez((45, 196), (90, 170), (80, 60), (60, 40), 16) + [(30, 40)] + bez((30, 40), (10, 60), (0, 170), (45, 196), 16)[1:]
+cv.vgrad(bomb, hexc('#ffd83a'), hexc('#b08a10'), 40, 196)
+cv.line(bomb + [bomb[0]], OUT, 5)
+cv.poly([(22, 110), (68, 110), (66, 126), (24, 126)], hexc('#1a1a1a'), None, 0)
+for i in range(3):
+    cv.poly([(26 + i * 14, 110), (34 + i * 14, 110), (28 + i * 14, 126), (20 + i * 14, 126)], hexc('#ffd83a'), None, 0)
+cv.ellipse(45, 150, 12, 12, hexc('#1a1a1a'), None, 0)
+for a in range(3):
+    ang = math.radians(90 + a * 120)
+    cv.poly([(45, 150), (45 + 11 * math.cos(ang - .5), 150 + 11 * math.sin(ang - .5)), (45 + 11 * math.cos(ang + .5), 150 + 11 * math.sin(ang + .5))], hexc('#ffd83a'), None, 0)
+cv.ellipse(45, 150, 3, 3, hexc('#1a1a1a'), None, 0)
+save(cv.result(), 'event_nuke.png')
+
+# ---- paddenstoelwolk
+cv = Canvas(420, 420)
+rnd = random.Random(9)
+stem = [(170, 420), (250, 420), (236, 230), (184, 230)]
+cv.vgrad(stem, hexc('#ffb04a'), hexc('#c0502a'), 230, 420)
+cv.line(stem + [stem[0]], OUT, 6)
+cv.ellipse(210, 300, 110, 18, hexc('#ffd27a'), OUT, 5)                 # ring om de steel
+for (x, y, r, c) in [(210, 150, 140, '#7a3a2a'), (130, 170, 80, '#c0502a'), (290, 170, 80, '#c0502a'),
+                     (210, 110, 100, '#ff8a3a'), (150, 120, 60, '#ffb04a'), (270, 125, 60, '#ffb04a'),
+                     (210, 95, 55, '#ffe08a')]:
+    cv.ellipse(x, y, r, r * .72, hexc(c), OUT if r > 70 else None, 6 if r > 70 else 0)
+lay = cv.layer()
+for _ in range(40):
+    x, y = rnd.uniform(110, 310), rnd.uniform(70, 200)
+    cv.ellipse(x, y, rnd.uniform(4, 10), rnd.uniform(3, 7), hexc('#fff0b0', 90), None, 0, layer=lay)
+cv.paste(lay)
+save(glow(painterly(cv.result(), .8), 14, (255, 150, 60, 200)), 'event_mushroom.png', paint=False)
+
+# ---- ufo met alien
+cv = Canvas(260, 150)
+cv.ellipse(130, 58, 52, 46, hexc('#bdf4ff', 200), OUT, 5)               # koepel
+alien = bez((112, 96), (100, 60), (110, 30), (130, 30), 12) + bez((130, 30), (150, 30), (160, 60), (148, 96), 12)[1:]
+cv.poly(alien, hexc('#7ad84a'), OUT, 4)
+for ex in (119, 141):
+    cv.ellipse(ex, 58, 8, 11, hexc('#101418'), None, 0); cv.ellipse(ex - 2, 54, 2.5, 3, hexc('#ffffff'), None, 0)
+cv.line([(122, 34), (112, 12)], OUT, 3); cv.ellipse(112, 12, 4, 4, hexc('#ff4a8a'), OUT, 2)
+cv.line([(138, 34), (148, 12)], OUT, 3); cv.ellipse(148, 12, 4, 4, hexc('#ff4a8a'), OUT, 2)
+lay = cv.layer(); cv.ellipse(118, 40, 14, 10, hexc('#ffffff', 110), None, 0, layer=lay); cv.paste(lay)
+disc = bez((8, 104), (40, 70), (220, 70), (252, 104), 30) + bez((252, 104), (220, 136), (40, 136), (8, 104), 30)[1:]
+cv.vgrad(disc, hexc('#d8e0e8'), hexc('#5a6470'), 74, 134)
+cv.line(disc + [disc[0]], OUT, 6)
+cv.line([(16, 104), (244, 104)], hexc('#2a3038'), 3)
+for i, x in enumerate(range(40, 230, 30)):
+    cv.ellipse(x, 116, 7, 5, hexc('#5aff8a' if i % 2 else '#ffe45a'), OUT, 2)
+cv.ellipse(130, 132, 30, 7, hexc('#5aff8a'), OUT, 3)
+save(glow(painterly(cv.result()), 6, (120, 255, 160, 150)), 'event_ufo.png', paint=False)
+
+# ---- wit vlak voor schermflitsen
+save(Image.new('RGBA', (8, 8), (255, 255, 255, 255)), 'event_flash.png', paint=False)

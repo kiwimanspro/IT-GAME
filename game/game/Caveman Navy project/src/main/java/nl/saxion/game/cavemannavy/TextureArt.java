@@ -139,6 +139,11 @@ public final class TextureArt {
         GameApp.addTexture("navy-torpedo", "textures/navy/torpedo.png");
         GameApp.getTexture("navy-torpedo").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-bubble").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        for (String name : new String[]{"event_fireball", "event_lightning", "event_tentacle", "event_kraken",
+                "event_nuke", "event_mushroom", "event_ufo", "event_flash"}) {
+            GameApp.addTexture("navy-" + name, "textures/navy/" + name + ".png");
+            GameApp.getTexture("navy-" + name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        }
         for (String name : new String[]{"satellite", "laserbeam", "laserglow"}) {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
             GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -491,6 +496,114 @@ public final class TextureArt {
         if (l.owner.isPlayer) batch.setColor(1, 1, 1, alpha);
         else batch.setColor(1f, .72f, .72f, alpha);
         batch.draw(sat, x - sw / 2, satY, sw, sh);
+        batch.setColor(Color.WHITE);
+    }
+
+    // ------------------------------------------------------------------
+    // Random events
+    // ------------------------------------------------------------------
+    private static void drawCentered(String tex, float cx, float bottom, float width, float alpha, float rotation) {
+        Texture t = GameApp.getTexture(tex);
+        float h = width * t.getHeight() / t.getWidth();
+        var batch = GameApp.getSpriteBatch();
+        batch.setColor(1, 1, 1, alpha);
+        batch.draw(new TextureRegion(t), cx - width / 2, bottom, width / 2, h / 2, width, h, 1, 1, rotation);
+        batch.setColor(Color.WHITE);
+    }
+
+    public static void randomEvent(RandomEvent e, float time) {
+        var batch = GameApp.getSpriteBatch();
+        float water = Drawing.WATER_Y;
+        switch (e.type) {
+            case 0 -> { // vuurballen vallen schuin uit de lucht (van de vulkaan links achter)
+                for (int i = 0; i < RandomEvent.FIREBALLS; i++) {
+                    float t = (e.time - i * RandomEvent.FIREBALL_DELAY) / RandomEvent.FIREBALL_FALL;
+                    if (t < 0) continue;
+                    if (t <= 1) {
+                        float x = e.targetX[i] - (1 - t) * 300;
+                        float y = water + (1 - t) * 520;
+                        float size = 70;
+                        drawCentered("navy-event_fireball", x - size * .2f, y - size * .3f, size, 1, 0);
+                    } else {
+                        // gloed van de inslag
+                        float k = Math.min(1, (t - 1) * RandomEvent.FIREBALL_FALL / 0.6f);
+                        Texture glow = GameApp.getTexture("navy-laserglow");
+                        float gs = 140 * (0.6f + k);
+                        batch.setColor(1f, .55f, .2f, 1 - k);
+                        batch.draw(glow, e.targetX[i] - gs / 2, water - gs * .25f, gs, gs * .7f);
+                        batch.setColor(Color.WHITE);
+                    }
+                }
+            }
+            case 1 -> { // bliksemschicht uit de lucht, kleine schichten naar de troepen dichtbij
+                float t = e.time - RandomEvent.LIGHTNING_STRIKE;
+                if (t < 0) {
+                    // aankondiging: flikkerend licht in de lucht
+                    float a = .25f * (float) Math.abs(Math.sin(e.time * 30));
+                    drawFlash(.75f, .85f, 1f, a);
+                } else if (t < RandomEvent.LIGHTNING_SHOW) {
+                    float a = (float) Math.abs(Math.sin(t * 50)) * .5f + .5f;
+                    Texture bolt = GameApp.getTexture("navy-event_lightning");
+                    batch.setColor(1, 1, 1, a);
+                    batch.draw(bolt, e.x - 30, water - 4, 60, 720 - water + 4);
+                    for (float cx : e.chainX) {
+                        float dx = cx - e.x, len = Math.abs(dx) + 20;
+                        // de schicht staat rechtop in het plaatje: een kwartslag draaien naar de troep toe
+                        batch.draw(new TextureRegion(bolt), e.x - 10, water + 22, 10, 0, 20, len, 1, 1,
+                                dx >= 0 ? -90 : 90);
+                    }
+                    batch.setColor(Color.WHITE);
+                    drawFlash(1, 1, 1, .35f * (1 - t / RandomEvent.LIGHTNING_SHOW));
+                }
+            }
+            case 2 -> { // kraken: kop komt boven, tentakels trekken troepen onder water
+                float t = e.time;
+                float rise = t < 1 ? t : t > RandomEvent.KRAKEN_TIME - 1 ? RandomEvent.KRAKEN_TIME - t : 1;
+                rise = Math.max(0, Math.min(1, rise));
+                drawCentered("navy-event_kraken", e.x, water - 70 + rise * 40, 190, 1, (float) Math.sin(time * 2) * 3);
+                for (int i = 0; i < e.grabX.size(); i++) {
+                    float g = t < RandomEvent.KRAKEN_GRAB ? Math.min(1, Math.max(0, (t - .3f) / .8f))
+                            : Math.max(0, 1 - (t - RandomEvent.KRAKEN_GRAB) / 1.2f);
+                    if (g <= 0) continue;
+                    float x = e.grabX.get(i);
+                    drawCentered("navy-event_tentacle", x, water - 110 + g * 120, 46, 1,
+                            (float) Math.sin(time * 4 + i) * 6);
+                }
+            }
+            case 3 -> { // nuke: bom valt, witte flits, paddenstoelwolk
+                float t = e.time;
+                if (t < RandomEvent.NUKE_FALL) {
+                    float y = water + (1 - t / RandomEvent.NUKE_FALL) * 560;
+                    drawCentered("navy-event_nuke", 640, y, 44, 1, 0);
+                } else {
+                    float k = t - RandomEvent.NUKE_FALL;
+                    float grow = Math.min(1, k / 1.2f);
+                    float fade = Math.max(0, Math.min(1, (RandomEvent.NUKE_TIME - t) / 1.2f));
+                    drawCentered("navy-event_mushroom", 640, water - 30, 200 + 220 * grow, fade, 0);
+                    drawFlash(1, 1, .9f, Math.max(0, 1 - k / .9f));
+                }
+            }
+            default -> { // ufo met lasers
+                for (float[] b : e.beams) {
+                    float a = 1 - b[1] / RandomEvent.ALIEN_BEAM_TIME;
+                    Texture beam = GameApp.getTexture("navy-laserbeam");
+                    batch.setColor(.4f, 1f, .5f, a);
+                    batch.draw(beam, b[0] - 14, water - 6, 28, e.ufoY() - water + 10);
+                    Texture glow = GameApp.getTexture("navy-laserglow");
+                    batch.draw(glow, b[0] - 40, water - 18, 80, 48);
+                    batch.setColor(Color.WHITE);
+                }
+                drawCentered("navy-event_ufo", e.ufoX(), e.ufoY(), 170, 1, (float) Math.sin(time * 1.5f) * 4);
+            }
+        }
+    }
+
+    /** Licht over het hele scherm (bliksem, nuke). */
+    private static void drawFlash(float r, float g, float b, float a) {
+        if (a <= 0) return;
+        var batch = GameApp.getSpriteBatch();
+        batch.setColor(r, g, b, a);
+        batch.draw(GameApp.getTexture("navy-event_flash"), 0, 0, 1280, 720);
         batch.setColor(Color.WHITE);
     }
 
