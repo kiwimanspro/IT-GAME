@@ -18,10 +18,11 @@ public class RandomEvent {
             "VOLCANO ERUPTION!", "THOR'S LIGHTNING!", "THE KRAKEN!", "NUKE!", "ALIEN ATTACK!"
     };
 
-    // Per tijdperk 25% kans op een event. Als het gebeurt, dan op een willekeurig moment
-    // voordat je genoeg xp hebt om te evolueren (tussen 10% en 90% van de xp die nog nodig is).
+    // 25% kans op een event zodra BEIDE boten in hetzelfde tijdperk zijn. Als het gebeurt, dan op een
+    // willekeurig moment terwijl ze nog allebei in dat tijdperk zitten: als het team dat het verst is
+    // tussen 10% en 60% van zijn weg naar het volgende tijdperk zit (dus niet vlak voor het evolueren).
     public static final float CHANCE_PER_ERA = 0.25f;
-    public static final float XP_MIN = 0.10f, XP_MAX = 0.90f;
+    public static final float XP_MIN = 0.10f, XP_MAX = 0.60f;
     // In het laatste tijdperk kun je niet evolueren: dan op een willekeurig moment (seconden)
     public static final float LAST_ERA_MIN = 30, LAST_ERA_MAX = 180;
 

@@ -73,7 +73,8 @@ public class GameScreen extends ScalableGameScreen {
     private RandomEvent event;
     private int eventRolledLevel = -1;   // voor welk level (tijdperk) er al gegooid is
     private boolean eventPending;        // komt er in dit tijdperk nog een event?
-    private float eventXpTarget;         // bij deze xp gebeurt het
+    private float eventProgressTarget;   // bij deze voortgang (0..1) richting het volgende tijdperk gebeurt het
+    private float eventStartXpPlayer, eventStartXpEnemy;
     private float eventTimeTarget;       // (laatste tijdperk) op dit moment gebeurt het
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
@@ -1219,23 +1220,32 @@ public class GameScreen extends ScalableGameScreen {
             return; // tutorial: tijdens de uitleg geen vulkanen, bliksem of kraken
         }
         if (event == null) {
-            // Nieuw tijdperk (het hoogste van de twee teams)? Dan 25% kans op een event in dit tijdperk.
-            int level = Math.max(player.era, enemy.era);
+            // Alleen als beide boten in hetzelfde tijdperk zijn
+            if (player.era != enemy.era) {
+                eventPending = false;   // een team is al verder: dit tijdperk geen event meer
+                return;
+            }
+            int level = player.era;
             if (level != eventRolledLevel) {
+                // beide boten zijn net samen in een nieuw tijdperk: 25% kans op een event
                 eventRolledLevel = level;
                 eventPending = GameApp.random(0f, 1f) < RandomEvent.CHANCE_PER_ERA;
-                Era era = player.getEra();
-                if (!era.isLast()) {
-                    // ergens tussen nu en het moment dat je kunt evolueren
-                    float start = player.xp;
-                    eventXpTarget = start + GameApp.random(RandomEvent.XP_MIN, RandomEvent.XP_MAX)
-                            * Math.max(0, era.xpToEvolve - start);
-                } else {
-                    eventTimeTarget = time + GameApp.random(RandomEvent.LAST_ERA_MIN, RandomEvent.LAST_ERA_MAX);
-                }
+                eventStartXpPlayer = player.xp;
+                eventStartXpEnemy = enemy.xp;
+                eventProgressTarget = GameApp.random(RandomEvent.XP_MIN, RandomEvent.XP_MAX);
+                eventTimeTarget = time + GameApp.random(RandomEvent.LAST_ERA_MIN, RandomEvent.LAST_ERA_MAX);
             }
             if (eventPending) {
-                boolean now = player.getEra().isLast() ? time >= eventTimeTarget : player.xp >= eventXpTarget;
+                boolean now;
+                Era era = player.getEra();
+                if (era.isLast()) {
+                    now = time >= eventTimeTarget;
+                } else {
+                    // hoe ver het verste team is op weg naar het volgende tijdperk (0 = net begonnen, 1 = kan evolueren)
+                    float p1 = (player.xp - eventStartXpPlayer) / Math.max(1, era.xpToEvolve - eventStartXpPlayer);
+                    float p2 = (enemy.xp - eventStartXpEnemy) / Math.max(1, era.xpToEvolve - eventStartXpEnemy);
+                    now = Math.max(p1, p2) >= eventProgressTarget;
+                }
                 if (now) {
                     eventPending = false;
                     startEvent();
