@@ -20,36 +20,36 @@ public class Tutorial {
     private static final int STEP_COUNT = 9;
 
     private static final String[] TITLES = {
-            "Welkom bij Caveman Navy!",
-            "Goud",
-            "Troepen kopen",
-            "Het gevecht",
+            "Welcome to Caveman Navy!",
+            "Gold",
+            "Buying troops",
+            "The battle",
             "Turrets",
-            "Schip upgraden",
+            "Upgrading your ship",
             "Special",
-            "Evolueren",
-            "Nu ben jij aan de beurt!",
+            "Evolving",
+            "Your turn!",
     };
     // {unit} en {special} worden vervangen door de echte namen
     private static final String[][] LINES = {
-            {"Laat het schip van de vijand zinken voordat hij het jouwe laat zinken.",
-                    "Jouw stam staat links, de computer rechts."},
-            {"Hier zie je je goud. Je krijgt vanzelf een beetje goud erbij,",
-                    "en extra goud voor elke vijand die je verslaat."},
-            {"Koop een {unit} met de knop onderin of druk op 1.",
-                    "Troepen varen vanzelf naar de vijand en vallen aan."},
-            {"Daar komt een vijand aan! Je troep vecht vanzelf.",
-                    "Verslagen vijanden geven goud en XP."},
-            {"Koop een turret (toets 4). Hij schiet vanzelf op vijanden die dichtbij komen.",
-                    "Tip: klik op je turret om hem te verkopen voor de helft van de prijs."},
-            {"Upgrade je schip (toets 5). Dan krijg je een extra plek voor een turret.",
-                    "Je kunt maximaal 3 turrets tegelijk hebben."},
-            {"Er komt een groepje vijanden aan! Gebruik je special: {special} (toets 6).",
-                    "Daarna moet je even wachten voordat je hem weer kunt gebruiken."},
-            {"Je hebt genoeg XP! Evolueer naar het volgende tijdperk (toets 7).",
-                    "Je krijgt sterkere troepen, betere turrets en een nieuw schip."},
-            {"Je weet nu alles. Laat het schip van de computer zinken!",
-                    "De computer speelt op Easy. Succes!"},
+            {"Sink the enemy ship before the enemy sinks yours.",
+                    "Your tribe is on the left, the computer is on the right."},
+            {"This is your gold. You slowly earn gold over time,",
+                    "and extra gold for every enemy you defeat."},
+            {"Buy a {unit} with the button below or press 1.",
+                    "Troops sail to the enemy on their own and attack."},
+            {"An enemy is coming! Your troop fights on its own.",
+                    "Defeated enemies give you gold and XP."},
+            {"Buy a turret (key 4). It automatically shoots enemies that come close.",
+                    "Tip: click on your turret to sell it for half of its price."},
+            {"Upgrade your ship (key 5) to get an extra turret slot.",
+                    "You can have up to 3 turrets at the same time."},
+            {"A group of enemies is coming! Use your special: {special} (key 6).",
+                    "After that you have to wait a while before you can use it again."},
+            {"You have enough XP! Evolve to the next era (key 7).",
+                    "You get stronger troops, better turrets and a new ship."},
+            {"Now you know everything. Sink the computer's ship!",
+                    "The computer plays on Easy. Good luck!"},
     };
     private static final int[] ARROWS = {NONE, GOLD, UNIT, NONE, TURRET, UPGRADE, ABILITY, EVOLVE, NONE};
 
@@ -209,7 +209,7 @@ public class Tutorial {
         }
         float cx = BOX_X + BOX_W / 2;
         float maxW = BOX_W - 40;
-        GameApp.drawTextCentered("tiny", "Stap " + (step + 1) + " van " + STEP_COUNT,
+        GameApp.drawTextCentered("tiny", "Step " + (step + 1) + " of " + STEP_COUNT,
                 BOX_X + BOX_W - 60, BOX_Y + BOX_H - 20, "button-gold");
         GameScreen.drawFitted(TITLES[step], cx, BOX_Y + BOX_H - 30, maxW - 120, "gold", "medium", "small");
         String[] lines = LINES[step];
@@ -217,10 +217,10 @@ public class Tutorial {
             GameScreen.drawFitted(fill(lines[i]), cx, BOX_Y + BOX_H - 64 - i * 25, maxW, "cream", "small", "tiny", "micro");
         }
         String hint;
-        if (clickToContinue()) hint = "Klik hier of druk op SPATIE om verder te gaan";
-        else if (step == FIGHT) hint = "Wacht tot de vijand verslagen is";
-        else if (step == USE_ABILITY && doneTime >= 0) hint = "Goed zo!";
-        else hint = "Doe wat er staat om verder te gaan  |  ESC = pauze";
+        if (clickToContinue()) hint = "Click here or press SPACE to continue";
+        else if (step == FIGHT) hint = "Wait until the enemy is defeated";
+        else if (step == USE_ABILITY && doneTime >= 0) hint = "Well done!";
+        else hint = "Do what it says to continue  |  ESC = pause";
         GameScreen.drawFitted(hint, cx, BOX_Y + 16, maxW, "button-gold", "tiny", "micro");
     }
 

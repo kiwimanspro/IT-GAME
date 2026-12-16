@@ -49,6 +49,8 @@ public class GameScreen extends ScalableGameScreen {
     private static final float SB_FIRST_X = 640 - (6 * SB_BTN_W + 5 * SB_BTN_GAP) / 2;
 
     static boolean localVersus;
+    static boolean tutorialMode;      // gekozen in het menu: met uitleg spelen
+    private Tutorial tutorial;        // null als er geen tutorial is
     private static final String[] LEFT_UNIT_KEYS = {"A", "W", "D"};
     private static final String[] RIGHT_UNIT_KEYS = {"Links", "Omhoog", "Rechts"};
 
@@ -126,6 +128,7 @@ public class GameScreen extends ScalableGameScreen {
         player = new Team(true, 20, 170);
         enemy = new Team(false, 1110, 1260);
         ai = localVersus ? null : new EnemyAI();
+        tutorial = tutorialMode && !localVersus ? new Tutorial(player, enemy) : null;
         impacts.clear();
         projectiles.clear();
         abilityShots.clear();
@@ -209,6 +212,15 @@ public class GameScreen extends ScalableGameScreen {
             handleVersusKeys(player, Input.Keys.A, Input.Keys.W, Input.Keys.D, Input.Keys.S, Input.Keys.SHIFT_LEFT);
             handleVersusKeys(enemy, Input.Keys.LEFT, Input.Keys.UP, Input.Keys.RIGHT, Input.Keys.DOWN, Input.Keys.SHIFT_RIGHT);
             return;
+        }
+
+        // Tutorial: verder met SPATIE, ENTER of een klik op het uitlegvak
+        if (tutorial != null && !tutorial.isFreePlay()) {
+            boolean boxClicked = clicked && GameApp.pointInRect(mouseX, mouseY,
+                    Tutorial.BOX_X, Tutorial.BOX_Y, Tutorial.BOX_W, Tutorial.BOX_H);
+            if (boxClicked || GameApp.isKeyJustPressed(Input.Keys.SPACE) || GameApp.isKeyJustPressed(Input.Keys.ENTER)) {
+                tutorial.continuePressed();
+            }
         }
 
         // Muis: eigen turret aanklikken en verkopen
@@ -586,7 +598,11 @@ public class GameScreen extends ScalableGameScreen {
         player.abilityCooldown = Math.max(0, player.abilityCooldown - dt);
         enemy.abilityCooldown = Math.max(0, enemy.abilityCooldown - dt);
 
-        if (!localVersus && (aiEnabled || !sandbox())) {
+        if (tutorial != null) {
+            tutorial.update(dt);
+        }
+        boolean aiMayPlay = tutorial == null || tutorial.isFreePlay(); // tijdens de uitleg doet de computer niks
+        if (!localVersus && (aiEnabled || !sandbox()) && aiMayPlay) {
             ai.update(dt, enemy, player, this);
         }
 
@@ -1168,6 +1184,9 @@ public class GameScreen extends ScalableGameScreen {
     }
 
     private void updateEvent(float dt) {
+        if (event == null && tutorial != null && !tutorial.isFreePlay()) {
+            return; // tutorial: tijdens de uitleg geen vulkanen, bliksem of kraken
+        }
         if (event == null) {
             eventTimer -= dt;
             if (eventTimer <= 0) startEvent();
@@ -1272,6 +1291,11 @@ public class GameScreen extends ScalableGameScreen {
         float hpLost = Math.min(Math.max(team.baseHp, 0), damage * BASE_DAMAGE_MULTIPLIER);
         Team attacker = (team == player) ? enemy : player;
         attacker.statBaseDamage += hpLost;
+        if (tutorial != null && !tutorial.isFreePlay()) {
+            // Tutorial: tijdens de uitleg gaat een schip nooit onder de helft
+            team.baseHp = Math.max(team.baseMaxHp * 0.5f, team.baseHp - damage * BASE_DAMAGE_MULTIPLIER);
+            return;
+        }
         team.baseHp -= damage * BASE_DAMAGE_MULTIPLIER;
         if (team.baseHp <= 0 && sandbox()) {
             // Sandbox: niemand verliest, de base wordt weer helemaal hersteld
@@ -1402,12 +1426,18 @@ public class GameScreen extends ScalableGameScreen {
         for (Projectile p : projectiles) if(p.textureEra<0) Drawing.drawProjectile(p);
 
         drawHudShapes();
+        if (tutorial != null) {
+            tutorial.drawShapes(time, tutorialArrowTip(tutorial.arrow()));
+        }
         GameApp.endShapeRendering();
 
         // --- Tekst ---
         GameApp.startSpriteRendering();
         TextureArt.gold();
         drawHudText();
+        if (tutorial != null) {
+            tutorial.drawText();
+        }
         for (FloatingText t : floatingTexts) {
             GameApp.drawTextCentered("medium", t.text, t.x, t.y, t.color);
         }
@@ -1417,6 +1447,23 @@ public class GameScreen extends ScalableGameScreen {
             drawGameOver();
         } else if (paused) {
             drawPauseMenu();
+        }
+    }
+
+    /**
+     * Waar de tutorial-pijl naar wijst: {x, y, 1 = pijl naar links / 0 = pijl naar beneden}.
+     * null = geen pijl.
+     */
+    private float[] tutorialArrowTip(int target) {
+        float top = BTN_Y + BTN_H + 6; // net boven de knoppen onderin
+        switch (target) {
+            case Tutorial.GOLD: return new float[]{750, 677, 1};
+            case Tutorial.UNIT: return new float[]{UNIT_BTN_X[0] + UNIT_BTN_W / 2, top, 0};
+            case Tutorial.TURRET: return new float[]{TURRET_BTN_X + TURRET_BTN_W / 2, top, 0};
+            case Tutorial.UPGRADE: return new float[]{UPGRADE_BTN_X + UPGRADE_BTN_W / 2, top, 0};
+            case Tutorial.ABILITY: return new float[]{ABILITY_BTN_X + ABILITY_BTN_W / 2, top, 0};
+            case Tutorial.EVOLVE: return new float[]{EVOLVE_BTN_X + EVOLVE_BTN_W / 2, top, 0};
+            default: return null;
         }
     }
 
@@ -1749,6 +1796,7 @@ public class GameScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         String title = localVersus ? "PLAYER " + (playerWon ? "1" : "2") + " WINS!"
+                : tutorial != null && playerWon ? "TUTORIAL COMPLETE!"
                 : playerWon ? "VICTORY!" : "DEFEAT!";
         String message = localVersus ? "Player " + (playerWon ? "2" : "1") + "'s base has sunk."
                 : playerWon ? "The Grey tribe has sunk!" : "Your base has sunk...";
