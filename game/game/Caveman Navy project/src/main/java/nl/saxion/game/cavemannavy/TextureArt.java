@@ -10,6 +10,8 @@ import nl.saxion.gameapp.GameApp;
 /** De losse sprites uit de transparante tijdperkbladen. */
 public final class TextureArt {
     private static final TextureRegion[][] sprites = new TextureRegion[5][5];
+    private static final TextureRegion[] enemyAlienSprites = new TextureRegion[5];
+    private static Texture enemySatellite, enemyLaserBeam, enemyLaserGlow;
     private static final TextureRegion[][] attacks = new TextureRegion[5][3];
     private static final int[][] CUTS = {
         {0,350,660,1120,1525,2172}, {0,345,710,1138,1567,2172},
@@ -29,10 +31,12 @@ public final class TextureArt {
     private static final Texture[] turretPost = new Texture[5], turretPlatform = new Texture[5];
     // Waar de onderkant van een turretpaal zit (als deel van de hoogte, gemeten vanaf de bovenkant van de boot-sprite).
     // Dat punt ligt achter de voorgrond van de boot (boatfront), dus je ziet de paal achter de rand/schilden verdwijnen.
-    private static final float[] POST_BOTTOM = {.84f, .92f, .78f, .52f, .78f};
+    private static final float[] POST_BOTTOM = {.84f, .92f, .78f, .52f};
     /** Voorste stuk van elke boot (romp onder de rand, schilden): wordt over de turretpalen heen getekend. */
     private static final TextureRegion[] boatFront = new TextureRegion[5];
     private static final float BOAT_WIDTH = 210;
+    private static final float ALIEN_BOAT_WIDTH = 238;
+    private static final float ALIEN_BOAT_CENTER = 122;
     /** Hoeveel van de onderzeeer (thuisschip) onder water ligt. Moet gelijk zijn aan UNDER in tools/onderzeeer. */
     private static final float SUB_UNDER = .38f;
     private static boolean loaded;
@@ -79,9 +83,7 @@ public final class TextureArt {
             GameApp.addTexture("navy-bg"+era, "textures/navy/background"+era+".png");
             GameApp.addTexture("navy-post"+era, "textures/navy/turretpost"+fixtureEra+".png");
             GameApp.addTexture("navy-platform"+era, "textures/navy/turretplatform"+fixtureEra+".png");
-            if (era == 4) {
-                boatFront[era] = sprites[era][4];
-            } else {
+            if (era != 4) {
                 // de onderzeeer heeft een eigen bestandsnaam, zodat een oude boatfront3.png nooit meer gebruikt wordt
                 GameApp.addTexture("navy-boatfront"+era, era == 3 ? "textures/navy/subfront3.png" : "textures/navy/boatfront"+era+".png");
                 Texture front = GameApp.getTexture("navy-boatfront"+era);
@@ -114,19 +116,17 @@ public final class TextureArt {
         GameApp.addTexture("navy-troop30", "textures/navy/troop30.png");
         GameApp.getTexture("navy-troop30").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         sprites[3][0] = new TextureRegion(GameApp.getTexture("navy-troop30"));
-        // Moderne versies van de Raketboot, de Onderzeeer-troep en de raketturret (geen botten, vlaggen of hout)
-        // Toekomstschip (5e tijdperk) zonder vlag met bot, rieten dak en doek met bot
-        GameApp.addTexture("navy-base4", "textures/navy/base4.png");
-        GameApp.getTexture("navy-base4").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        sprites[4][4] = new TextureRegion(GameApp.getTexture("navy-base4"));
-        boatFront[4] = sprites[4][4];
-        String[][] modern = {{"troop31", "1"}, {"troop32", "2"}, {"turret3", "3"}};
-        // Toekomsttroepen (5e tijdperk): Hoverduiker en Raketboot in een donkerblauw pak (vlaggen met bot blijven)
-        for (int i = 0; i < 2; i++) {
-            GameApp.addTexture("navy-troop4" + i, "textures/navy/troop4" + i + ".png");
-            GameApp.getTexture("navy-troop4" + i).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            sprites[4][i] = new TextureRegion(GameApp.getTexture("navy-troop4" + i));
+        // De losse level 5-sprites vervangen de oude tekeningen op het tijdperkblad.
+        String[] alienSprites = {"troop40", "troop41", "troop42", "turret4", "base4"};
+        for (int i = 0; i < alienSprites.length; i++) {
+            String name = alienSprites[i];
+            GameApp.addTexture("navy-" + name, "textures/navy/" + name + ".png");
+            Texture texture = GameApp.getTexture("navy-" + name);
+            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            sprites[4][i] = new TextureRegion(texture);
+            enemyAlienSprites[i] = new TextureRegion(enemyLights(name, false));
         }
+        String[][] modern = {{"troop31", "1"}, {"troop32", "2"}, {"turret3", "3"}};
         for (String[] m : modern) {
             GameApp.addTexture("navy-" + m[0], "textures/navy/" + m[0] + ".png");
             GameApp.getTexture("navy-" + m[0]).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -148,6 +148,9 @@ public final class TextureArt {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
             GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         }
+        enemySatellite = enemyLights("satellite", false);
+        enemyLaserBeam = enemyLights("laserbeam", true);
+        enemyLaserGlow = enemyLights("laserglow", true);
         for (String name : new String[]{"bigball"}) {
             GameApp.addTexture("navy-"+name, "textures/navy/"+name+".png");
             GameApp.getTexture("navy-"+name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -235,6 +238,53 @@ public final class TextureArt {
         p.dispose();
     }
 
+    /** Vervang cyaan emissielicht. Donkerblauw metaal en amber statuslampjes houden hun kleur. */
+    private static Texture enemyLights(String name, boolean effect) {
+        Pixmap pixels = new Pixmap(Gdx.files.internal("textures/navy/" + name + ".png"));
+        try {
+            pixels.setBlending(Pixmap.Blending.None);
+            for (int y = 0; y < pixels.getHeight(); y++) {
+                for (int x = 0; x < pixels.getWidth(); x++) {
+                    int color = pixels.getPixel(x, y);
+                    int red = recolorAlienLight(color, effect);
+                    if (color != red) pixels.drawPixel(x, y, red);
+                }
+            }
+            Texture texture = new Texture(pixels);
+            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            owned.add(texture);
+            return texture;
+        } finally {
+            pixels.dispose();
+        }
+    }
+
+    private static int recolorAlienLight(int rgba, boolean effect) {
+        int alpha = rgba & 255;
+        int red = rgba >>> 24;
+        int green = (rgba >>> 16) & 255;
+        int blue = (rgba >>> 8) & 255;
+        int cyan = Math.min(green, blue) - red;
+        if (alpha == 0 || cyan <= 0) return rgba;
+
+        // Zachte overgang aan de randen van de lichtjes voorkomt een gekartelde kleurgrens.
+        float strength = effect ? 1f
+                : Math.min(1f, Math.max(0f, (green - 89) / 35f))
+                * Math.min(1f, Math.max(0f, (cyan - 20) / 32f))
+                * Math.min(1f, Math.max(0f, (green - blue * .72f) / 26f));
+        if (strength == 0f) return rgba;
+
+        int light = Math.max(green, blue);
+        int enemyRed = Math.round(red + (light - red) * strength);
+        int enemyGreen = Math.round(green + (red + cyan * .06f - green) * strength);
+        int enemyBlue = Math.round(blue + (red + cyan * .15f - blue) * strength);
+        return (enemyRed << 24) | (enemyGreen << 16) | (enemyBlue << 8) | alpha;
+    }
+
+    private static TextureRegion teamSprite(int era, int index, boolean player) {
+        return era == 4 && !player ? enemyAlienSprites[index] : sprites[era][index];
+    }
+
     public static void dispose() {
         for(Texture t:owned) t.dispose();
         owned.clear(); loaded=false;
@@ -248,9 +298,14 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(r*tintR, g*tintG, b*tintB, tintA);
     }
 
-    private static void pose(TextureRegion r,float x,float y,float width,boolean player,float angle,float stretch) {
+    private static void pose(TextureRegion r, float x, float y, float width, boolean player, float angle, float stretch) {
+        pose(r, x, y, width, player, angle, stretch, true);
+    }
+
+    private static void pose(TextureRegion r, float x, float y, float width, boolean player, float angle, float stretch,
+                             boolean tintEnemy) {
         float h=width*r.getRegionHeight()/r.getRegionWidth();
-        setTint(player);
+        setTint(player || !tintEnemy);
         GameApp.getSpriteBatch().draw(r,x-width/2,y,width/2,0,width,h,player?1:-1,stretch,player?angle:-angle);
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
@@ -486,40 +541,52 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
-    /** Orbitale Laser: satelliet, laserstraal en gloed op het water. */
-    public static void laser(AbilityLaser l, float time) {
+    /** Orbitale Laser: de emitter laadt op, veegt over het water en dooft uit. */
+    public static void laser(AbilityLaser laser) {
         var batch = GameApp.getSpriteBatch();
-        float t = l.time;
-        float end = AbilityLaser.CHARGE_TIME + AbilityLaser.SWEEP_TIME;
-        float alpha = t < end ? 1 : Math.max(0, 1 - (t - end) / AbilityLaser.FADE_TIME);
-        // satelliet vliegt van boven het scherm naar binnen
-        float fly = Math.min(1, t / AbilityLaser.CHARGE_TIME);
-        float satY = AbilityLaser.SATELLITE_Y + (1 - fly) * (1 - fly) * 200 + (float) Math.sin(time * 3) * 3;
-        float x = l.beamX();
-        Texture sat = GameApp.getTexture("navy-satellite");
-        float sw = 120, sh = sw * sat.getHeight() / sat.getWidth();
-        float lensY = satY + sh * 0.18f;
+        boolean player = laser.owner.isPlayer;
+        Texture satellite = player ? GameApp.getTexture("navy-satellite") : enemySatellite;
+        Texture beam = player ? GameApp.getTexture("navy-laserbeam") : enemyLaserBeam;
+        Texture glow = player ? GameApp.getTexture("navy-laserglow") : enemyLaserGlow;
 
-        // laserstraal: tijdens het opladen dun en flikkerend, daarna breed
-        Texture beam = GameApp.getTexture("navy-laserbeam");
-        float width;
-        if (l.sweep() < 0) width = 6 + 4 * (float) Math.abs(Math.sin(time * 40)) ;
-        else width = AbilityLaser.BEAM_WIDTH + 5 * (float) Math.sin(time * 30);
-        float beamBottom = Drawing.WATER_Y - 6;
-        batch.setColor(1, 1, 1, alpha * (l.sweep() < 0 ? 0.6f : 1));
-        batch.draw(beam, x - width / 2, beamBottom, width, lensY - beamBottom);
+        float charge = Math.min(1, laser.time / AbilityLaser.CHARGE_TIME);
+        float phase = laser.sweep();
+        float fade = 1 - Math.min(1, Math.max(0, (phase - 1) * AbilityLaser.SWEEP_TIME / AbilityLaser.FADE_TIME));
+        float approach = 1 - charge;
+        float x = laser.beamX();
+        float satelliteY = AbilityLaser.SATELLITE_Y + approach * approach * 174
+                + (float) Math.sin(laser.time * 6) * 2;
+        float satelliteWidth = 136;
+        float satelliteHeight = satelliteWidth * satellite.getHeight() / satellite.getWidth();
+        float lensY = satelliteY + satelliteHeight * .05f;
+        float waterY = Drawing.WATER_Y - 4;
+        float pulse = (float) Math.sin(laser.time * 32);
 
-        // gloed waar de straal het water raakt
-        if (l.sweep() >= 0) {
-            Texture glow = GameApp.getTexture("navy-laserglow");
-            float gs = 90 + 12 * (float) Math.sin(time * 25);
-            batch.draw(glow, x - gs / 2, beamBottom - gs * 0.3f, gs, gs * 0.6f);
+        if (phase < 0) {
+            float targetSize = 34 + 28 * charge;
+            setLaserTint(player, .26f, .84f, 1, .34f * charge);
+            batch.draw(glow, x - targetSize / 2, waterY - 5, targetSize, 10);
+        } else {
+            // Brede gekleurde rand met een heldere kern.
+            float width = AbilityLaser.BEAM_WIDTH * (.88f + .12f * fade) + 3 * pulse;
+            setLaserTint(player, .37f, .85f, 1, .52f * fade);
+            batch.draw(beam, x - width * .75f, waterY, width * 1.5f, lensY - waterY);
+            setLaserTint(player, .88f, 1, 1, fade);
+            batch.draw(beam, x - width * .32f, waterY, width * .64f, lensY - waterY);
+
+            float wash = 110 + 11 * pulse;
+            setLaserTint(player, .38f, .84f, 1, .60f * fade);
+            batch.draw(glow, x - wash / 2, waterY - 11, wash, 22);
+            setLaserTint(player, .90f, 1, 1, .85f * fade);
+            batch.draw(glow, x - 19, waterY - 7, 38, 21);
         }
 
-        // satelliet (rood getint voor de vijand)
-        if (l.owner.isPlayer) batch.setColor(1, 1, 1, alpha);
-        else batch.setColor(1f, .72f, .72f, alpha);
-        batch.draw(sat, x - sw / 2, satY, sw, sh);
+        batch.setColor(1, 1, 1, fade);
+        batch.draw(satellite, x - satelliteWidth / 2, satelliteY, satelliteWidth, satelliteHeight);
+
+        float lensGlow = 16 + 18 * charge + 2 * pulse;
+        setLaserTint(player, .48f, .92f, 1, charge * fade * .78f);
+        batch.draw(glow, x - lensGlow / 2, lensY - 7, lensGlow, 14);
         batch.setColor(Color.WHITE);
     }
 
@@ -679,6 +746,12 @@ public final class TextureArt {
         batch.setColor(Color.WHITE);
     }
 
+    private static void setLaserTint(boolean player, float red, float green, float blue, float alpha) {
+        var batch = GameApp.getSpriteBatch();
+        if (player) batch.setColor(red, green, blue, alpha);
+        else batch.setColor(1, .78f, .78f, alpha);
+    }
+
     /** Thors Hamer: draaiende hamer met een blauw spoor van bliksem erachter. */
     public static void hammer(AbilityHammer h) {
         Texture tex = GameApp.getTexture("navy-hammer");
@@ -745,8 +818,12 @@ public final class TextureArt {
     }
 
     private static void sprite(TextureRegion r, float x, float y, float width, boolean player) {
+        sprite(r, x, y, width, player, true);
+    }
+
+    private static void sprite(TextureRegion r, float x, float y, float width, boolean player, boolean tintEnemy) {
         float h=width*r.getRegionHeight()/r.getRegionWidth();
-        if (!player) GameApp.getSpriteBatch().setColor(1f,.72f,.72f,1f);
+        if (!player && tintEnemy) GameApp.getSpriteBatch().setColor(1f,.72f,.72f,1f);
         GameApp.getSpriteBatch().draw(r, player ? x-width/2 : x+width/2, y, player ? width : -width, h);
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
@@ -759,7 +836,11 @@ public final class TextureArt {
 
     /** Onderkant van de boot (zonder deinen). De onderzeeer ligt dieper. */
     private static float boatBottom(int era) {
-        return era == 3 ? Drawing.WATER_Y - 4 : Drawing.WATER_Y - 16;
+        return Drawing.WATER_Y + switch (era) {
+            case 3 -> -4;
+            case 4 -> 6;
+            default -> -16;
+        };
     }
 
     private static float boatHeight(int era) {
@@ -779,6 +860,7 @@ public final class TextureArt {
 
     /** Tekent het voorste stuk van de boot opnieuw, over de turretpalen heen. */
     public static void boatFront(Team t, float time) {
+        if (t.era == 4) return; // het slagschip heeft montagepunten op de romp zelf
         float x = t.isPlayer ? 113 : 1167;
         sprite(boatFront[t.era], x, spriteBottom(t.era) + baseBob(time), BOAT_WIDTH, t.isPlayer);
     }
@@ -789,6 +871,11 @@ public final class TextureArt {
         if (t.era == 3) {
             // Onderzeeer-schip: ligt half onder water
             submerged(sprites[3][4], x, boatBottom(3)+bob, BOAT_WIDTH, t.isPlayer, SUB_UNDER);
+            return;
+        }
+        if (t.era == 4) {
+            float center = t.isPlayer ? ALIEN_BOAT_CENTER : Drawing.WORLD_WIDTH - ALIEN_BOAT_CENTER;
+            sprite(teamSprite(4, 4, t.isPlayer), center, boatBottom(4) + bob, ALIEN_BOAT_WIDTH, t.isPlayer, false);
             return;
         }
         sprite(sprites[t.era][4], x, boatBottom(t.era)+bob, BOAT_WIDTH, t.isPlayer);
@@ -864,7 +951,7 @@ public final class TextureArt {
         } else if (u.era == 3 && u.type.kind == UnitType.MELEE) {
             swim(sprites[3][0], u.x, Drawing.WATER_Y - 1 - t * 26, width, player, 1f, Math.max(.05f, .72f - t * .65f), -t * 20);
         } else {
-            pose(sprites[u.era][u.type.kind], u.x, y, width, player, -t * 28, 1);
+            pose(teamSprite(u.era, u.type.kind, player), u.x, y, width, player, -t * 28, 1, u.era != 4);
         }
         tintR = tintG = tintB = tintA = 1;
     }
@@ -946,7 +1033,8 @@ public final class TextureArt {
             // Duiker: zwemt in het water in plaats van op een vlotje
             swim(sprites[3][0], drawX, Drawing.WATER_Y-1+bob(u,time)+lift, width, player, 1f, .72f, angle);
         } else {
-            pose(sprites[u.era][u.type.kind],drawX,Drawing.WATER_Y-7+bob(u,time)+lift,width,player,angle,stretch);
+            float y = Drawing.WATER_Y - 7 + bob(u,time) + lift;
+            pose(teamSprite(u.era, u.type.kind, player), drawX, y, width, player, angle, stretch, u.era != 4);
         }
         tintR=tintG=tintB=tintA=1;
         if(u.attacking && since>=0 && since<.22f && u.type.kind!=UnitType.RANGED) {
@@ -977,7 +1065,19 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
-    public static void turret(Turret t, boolean player, float bob) { sprite(sprites[t.era][3],t.x,t.y-8+bob,62,player); }
+    static float turretWidth(int shipEra) {
+        return shipEra == 4 ? 40 : 62;
+    }
+
+    static float turretHeight(Turret turret, int shipEra) {
+        TextureRegion region = sprites[turret.era][3];
+        return turretWidth(shipEra) * region.getRegionHeight() / region.getRegionWidth();
+    }
+
+    public static void turret(Turret t, Team team, float bob) {
+        sprite(teamSprite(t.era, 3, team.isPlayer), t.x, t.y - 8 + bob,
+                turretWidth(team.era), team.isPlayer, t.era != 4);
+    }
     public static void projectile(Projectile p) {
         sprite(attacks[p.textureEra][p.textureKind],p.x,p.y-9,p.textureKind==1?38:48,p.owner.isPlayer);
     }

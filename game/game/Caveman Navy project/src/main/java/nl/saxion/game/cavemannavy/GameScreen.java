@@ -46,12 +46,9 @@ public class GameScreen extends ScalableGameScreen {
     private static final float SB_BTN_H = 40;
     private static final float SB_BTN_W = 100;
     private static final float SB_BTN_GAP = 6;
-    private static final int SB_BUTTONS = 7;
-    private static final float SB_FIRST_X = 640 - (SB_BUTTONS * SB_BTN_W + (SB_BUTTONS - 1) * SB_BTN_GAP) / 2;
+    private static final float SB_FIRST_X = 640 - (6 * SB_BTN_W + 5 * SB_BTN_GAP) / 2;
 
     static boolean localVersus;
-    static boolean tutorialMode;      // gekozen in het menu: met uitleg spelen
-    private Tutorial tutorial;        // null als er geen tutorial is
     private static final String[] LEFT_UNIT_KEYS = {"A", "W", "D"};
     private static final String[] RIGHT_UNIT_KEYS = {"Links", "Omhoog", "Rechts"};
 
@@ -67,15 +64,11 @@ public class GameScreen extends ScalableGameScreen {
     private final ArrayList<AbilityCannon> cannons = new ArrayList<>();
     private final ArrayList<AbilityTorpedo> torpedoes = new ArrayList<>();
     private final ArrayList<AbilityLaser> lasers = new ArrayList<>();
-    // Random events (vulkaan, bliksem, kraken, nuke, alien): raken beide kanten
-    private RandomEvent event;
-    private float eventTimer;
     private final ArrayList<Faller> fallers = new ArrayList<>();
     private final ArrayList<Unit> sinking = new ArrayList<>(); // dode troepen die nog even wegzinken
 
     private int previewFrames;
     private float time = 0;
-    private float endTime = 0; // hoe lang het potje duurde (in seconden), voor het eindscherm
     private boolean gameOver = false;
     private boolean paused = false;
     // Turret verkopen: klik op je eigen turret, dan verschijnt er een verkoopknop boven
@@ -129,7 +122,6 @@ public class GameScreen extends ScalableGameScreen {
         player = new Team(true, 20, 170);
         enemy = new Team(false, 1110, 1260);
         ai = localVersus ? null : new EnemyAI();
-        tutorial = tutorialMode && !localVersus ? new Tutorial(player, enemy) : null;
         impacts.clear();
         projectiles.clear();
         abilityShots.clear();
@@ -139,13 +131,9 @@ public class GameScreen extends ScalableGameScreen {
         cannons.clear();
         torpedoes.clear();
         lasers.clear();
-        event = null;
-        eventTimer = GameApp.random(RandomEvent.FIRST_DELAY_MIN, RandomEvent.FIRST_DELAY_MAX);
-        TextureArt.nukedEra = -1;
         sinking.clear();
         fallers.clear();
         time = 0;
-        endTime = 0;
         gameOver = false;
         paused = false;
         aiEnabled = true;
@@ -216,15 +204,6 @@ public class GameScreen extends ScalableGameScreen {
             return;
         }
 
-        // Tutorial: verder met SPATIE, ENTER of een klik op het uitlegvak
-        if (tutorial != null && !tutorial.isFreePlay()) {
-            boolean boxClicked = clicked && GameApp.pointInRect(mouseX, mouseY,
-                    Tutorial.BOX_X, Tutorial.BOX_Y, Tutorial.BOX_W, Tutorial.BOX_H);
-            if (boxClicked || GameApp.isKeyJustPressed(Input.Keys.SPACE) || GameApp.isKeyJustPressed(Input.Keys.ENTER)) {
-                tutorial.continuePressed();
-            }
-        }
-
         // Muis: eigen turret aanklikken en verkopen
         handleTurretClick(clicked, mouseX, mouseY);
 
@@ -290,7 +269,7 @@ public class GameScreen extends ScalableGameScreen {
 
     /** Tekst op een knop: de prijs, of "Gratis" in de sandbox. */
     private String price(int cost) {
-        return sandbox() ? "Free" : cost + " gold";
+        return sandbox() ? "Gratis" : cost + " goud";
     }
 
     /** Mag dit team nu evolueren? In de sandbox mag de speler altijd (behalve in het laatste tijdperk). */
@@ -309,9 +288,9 @@ public class GameScreen extends ScalableGameScreen {
      * T = computer (AI) aan/uit, R = alles resetten. Je kunt ook op de knoppen klikken.
      */
     private void handleSandboxInput(boolean clicked, float mx, float my) {
-        boolean[] hit = new boolean[SB_BUTTONS];
+        boolean[] hit = new boolean[6];
         if (clicked) {
-            for (int i = 0; i < SB_BUTTONS; i++) {
+            for (int i = 0; i < 6; i++) {
                 hit[i] = GameApp.pointInRect(mx, my, sandboxBtnX(i), SB_BTN_Y, SB_BTN_W, SB_BTN_H);
             }
         }
@@ -324,14 +303,10 @@ public class GameScreen extends ScalableGameScreen {
         }
         if (GameApp.isKeyJustPressed(Input.Keys.T) || hit[4]) {
             aiEnabled = !aiEnabled;
-            floatingTexts.add(new FloatingText(640, 480, aiEnabled ? "Computer plays again" : "You now control the enemy", "cream"));
+            floatingTexts.add(new FloatingText(640, 480, aiEnabled ? "Computer speelt weer zelf" : "Jij bestuurt nu de vijand", "cream"));
         }
         if (GameApp.isKeyJustPressed(Input.Keys.R) || hit[5]) {
             resetBattlefield();
-        }
-        // V: meteen een random event van het huidige tijdperk (om te testen)
-        if ((GameApp.isKeyJustPressed(Input.Keys.V) || hit[6]) && event == null) {
-            startEvent();
         }
     }
 
@@ -366,7 +341,7 @@ public class GameScreen extends ScalableGameScreen {
         fallers.clear();
         sinking.clear();
         floatingTexts.clear();
-        floatingTexts.add(new FloatingText(640, 480, "Everything reset", "cream"));
+        floatingTexts.add(new FloatingText(640, 480, "Alles gereset", "cream"));
     }
 
     /** Koopt een troep. Hij komt in de wachtrij en spawnt zodra er plek is. */
@@ -380,7 +355,6 @@ public class GameScreen extends ScalableGameScreen {
         }
         if (!isFree(team)) {
             team.gold -= type.cost;
-            team.statGoldSpent += type.cost;
         }
         team.queue.add(new Unit(type, team.era, team.spawnX()));
         return true;
@@ -398,7 +372,6 @@ public class GameScreen extends ScalableGameScreen {
         }
         if (!isFree(team)) {
             team.gold -= type.cost;
-            team.statGoldSpent += type.cost;
         }
         team.turrets[slot] = new Turret(type, team.era, team.turretSlotX(slot), team.turretSlotY(slot));
         team.turrets[slot].paid = isFree(team) ? 0 : type.cost;
@@ -421,10 +394,9 @@ public class GameScreen extends ScalableGameScreen {
         }
         int refund = sellValue(t);
         team.gold += refund;
-        team.statGoldEarned += refund;
         team.turrets[slot] = null;
         if (team.isPlayer) {
-            floatingTexts.add(new FloatingText(t.x + 40, t.y + 70, refund > 0 ? "+" + refund + " gold" : "Sold", "gold"));
+            floatingTexts.add(new FloatingText(t.x + 40, t.y + 70, refund > 0 ? "+" + refund + " goud" : "Verkocht", "gold"));
         }
         return refund;
     }
@@ -470,12 +442,11 @@ public class GameScreen extends ScalableGameScreen {
             return false;
         }
         if (!isFree(team)) {
-            team.statGoldSpent += team.shipUpgradeCost();
             team.gold -= team.shipUpgradeCost();
         }
         team.turretSlots++;
         if (team.isPlayer) {
-            floatingTexts.add(new FloatingText(team.baseCenterX() + 60, 470, "New turret slot!", "cream"));
+            floatingTexts.add(new FloatingText(team.baseCenterX() + 60, 470, "Nieuwe turretplek!", "cream"));
         }
         return true;
     }
@@ -569,7 +540,7 @@ public class GameScreen extends ScalableGameScreen {
         }
         team.evolve();
         if (team.isPlayer) {
-            floatingTexts.add(new FloatingText(640, 480, "New age: " + team.getEra().name, "cream"));
+            floatingTexts.add(new FloatingText(640, 480, "Nieuw tijdperk: " + team.getEra().name, "cream"));
             playEraMusic(team.era);
             // Sandbox: de computer gaat mee naar hetzelfde tijdperk, zodat je alles tegen elkaar kunt testen
             if (sandbox()) {
@@ -590,21 +561,14 @@ public class GameScreen extends ScalableGameScreen {
 
         // Een klein beetje goud vanzelf, zodat je nooit helemaal vastloopt
         Difficulty diff = Difficulty.current;
-        float playerIncome = dt * 3 * (player.era + 1) * diff.playerIncomeMultiplier;
-        player.gold += playerIncome;
-        player.statGoldEarned += playerIncome;
+        player.gold += dt * 3 * (player.era + 1) * diff.playerIncomeMultiplier;
         float enemyIncome = localVersus ? 3 * diff.playerIncomeMultiplier : 3.5f * diff.aiIncomeMultiplier;
         enemy.gold += dt * (enemy.era + 1) * enemyIncome;
-        enemy.statGoldEarned += dt * (enemy.era + 1) * enemyIncome;
 
         player.abilityCooldown = Math.max(0, player.abilityCooldown - dt);
         enemy.abilityCooldown = Math.max(0, enemy.abilityCooldown - dt);
 
-        if (tutorial != null) {
-            tutorial.update(dt);
-        }
-        boolean aiMayPlay = tutorial == null || tutorial.isFreePlay(); // tijdens de uitleg doet de computer niks
-        if (!localVersus && (aiEnabled || !sandbox()) && aiMayPlay) {
+        if (!localVersus && (aiEnabled || !sandbox())) {
             ai.update(dt, enemy, player, this);
         }
 
@@ -628,7 +592,6 @@ public class GameScreen extends ScalableGameScreen {
         updateCannons(dt);
         updateTorpedoes(dt);
         updateLasers(dt);
-        updateEvent(dt);
         updateFallers(dt);
         updateFloatingTexts(dt);
 
@@ -1133,7 +1096,6 @@ public class GameScreen extends ScalableGameScreen {
                 gold = Math.round(gold * Difficulty.current.aiGoldMultiplier);
             }
             attacker.gold += gold;
-            attacker.statGoldEarned += gold;
             attacker.xp += xp;
             if (attacker.isPlayer || localVersus) {
                 floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 70, "+" + gold, "gold"));
@@ -1158,192 +1120,21 @@ public class GameScreen extends ScalableGameScreen {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Random events
-    // ------------------------------------------------------------------
-
-    /** Het level (tijdperk) van het event: het hoogste tijdperk van de twee teams. */
-    private void startEvent() {
-        int level = Math.max(player.era, enemy.era);
-        event = new RandomEvent(Math.min(level, RandomEvent.NAMES.length - 1));
-        floatingTexts.add(new FloatingText(640, 560, RandomEvent.NAMES[event.type], "gold"));
-        eventTimer = GameApp.random(RandomEvent.DELAY_MIN, RandomEvent.DELAY_MAX);
-    }
-
-    /** Schade van een event: van niemand, dus niemand krijgt er goud of xp voor. */
-    private void eventDamage(Unit u, float damage) {
-        if (!u.isAlive()) return;
-        u.hp -= damage;
-        u.lastHitTime = time;
-        floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 95, "-" + Math.round(damage), "cream"));
-    }
-
-    private ArrayList<Unit> allUnits() {
-        ArrayList<Unit> all = new ArrayList<>();
-        for (Unit u : player.units) if (u.isAlive()) all.add(u);
-        for (Unit u : enemy.units) if (u.isAlive()) all.add(u);
-        return all;
-    }
-
-    private void updateEvent(float dt) {
-        if (event == null && tutorial != null && !tutorial.isFreePlay()) {
-            return; // tutorial: tijdens de uitleg geen vulkanen, bliksem of kraken
-        }
-        if (event == null) {
-            eventTimer -= dt;
-            if (eventTimer <= 0) startEvent();
-            return;
-        }
-        RandomEvent e = event;
-        e.time += dt;
-        switch (e.type) {
-            case 0 -> { // vulkaan: vuurballen landen een voor een
-                for (int i = 0; i < RandomEvent.FIREBALLS; i++) {
-                    if (!e.landed[i] && e.time >= i * RandomEvent.FIREBALL_DELAY + RandomEvent.FIREBALL_FALL) {
-                        e.landed[i] = true;
-                        // een grote plons over de hele explosie (5e getal = hoe groot)
-                        impacts.add(new float[]{e.targetX[i], Drawing.WATER_Y, 0, 1, 4.5f});
-                        for (Unit u : allUnits()) {
-                            float dist = Math.max(0, Math.abs(u.x - e.targetX[i]) - u.halfWidth());
-                            if (dist <= RandomEvent.FIREBALL_RADIUS) {
-                                // aoe: vol in het midden, minder naar de rand
-                                float k = dist / RandomEvent.FIREBALL_RADIUS;
-                                eventDamage(u, RandomEvent.FIREBALL_DAMAGE
-                                        + (RandomEvent.FIREBALL_EDGE_DAMAGE - RandomEvent.FIREBALL_DAMAGE) * k);
-                            }
-                        }
-                    }
-                }
-            }
-            case 1 -> { // bliksem: een willekeurige troep, en stroom naar troepen dichtbij
-                if (!e.struck && e.time >= RandomEvent.LIGHTNING_STRIKE) {
-                    e.struck = true;
-                    ArrayList<Unit> all = allUnits();
-                    if (!all.isEmpty()) {
-                        // niet GameApp.randomInt: die crasht als min en max gelijk zijn (bij 1 troep op het water)
-                        Unit target = all.get((int) (Math.random() * all.size()));
-                        e.x = target.x;
-                        // De stroom springt steeds door naar troepen die dicht bij een troep met stroom staan,
-                        // dus zolang de troepen dicht bij elkaar staan gaat het door. Het maakt niet uit van wie
-                        // de troepen zijn: de stroom springt ook van jouw troepen naar die van de vijand (en terug).
-                        ArrayList<Unit> shocked = new ArrayList<>();
-                        shocked.add(target);
-                        for (int k = 0; k < shocked.size(); k++) {
-                            Unit from = shocked.get(k);
-                            for (Unit u : all) {
-                                if (shocked.contains(u)) continue;
-                                float gap = Math.abs(u.x - from.x) - u.halfWidth() - from.halfWidth();
-                                if (gap <= RandomEvent.LIGHTNING_CHAIN_GAP) {
-                                    shocked.add(u);
-                                    e.chain.add(new float[]{from.x, u.x});
-                                }
-                            }
-                        }
-                        for (Unit u : shocked) {
-                            eventDamage(u, u == target ? RandomEvent.LIGHTNING_DAMAGE : RandomEvent.LIGHTNING_CHAIN_DAMAGE);
-                        }
-                    }
-                    impacts.add(new float[]{e.x, Drawing.WATER_Y, 0, 0});
-                }
-            }
-            case 2 -> { // kraken: kiest 8 willekeurige troepen en trekt ze onder water
-                if (e.grabbed.isEmpty() && !e.struck) {
-                    ArrayList<Unit> all = allUnits();
-                    java.util.Collections.shuffle(all);
-                    for (int i = 0; i < Math.min(RandomEvent.KRAKEN_GRABS, all.size()); i++) {
-                        e.grabbed.add(all.get(i));
-                        e.grabX.add(all.get(i).x);
-                    }
-                    if (e.grabbed.isEmpty()) e.struck = true;
-                }
-                if (!e.struck) {
-                    // de tentakels volgen de troepen tot ze ze vast hebben
-                    for (int i = 0; i < e.grabbed.size(); i++) {
-                        Unit u = e.grabbed.get(i);
-                        if (u != null && u.isAlive()) e.grabX.set(i, u.x);
-                    }
-                }
-                if (!e.struck && e.time >= RandomEvent.KRAKEN_GRAB) {
-                    // vast! de troepen gaan uit het gevecht en hangen nu aan de tentakels
-                    e.struck = true;
-                    for (int i = 0; i < e.grabbed.size(); i++) {
-                        Unit u = e.grabbed.get(i);
-                        boolean mine = player.units.contains(u);
-                        if (u == null || !u.isAlive() || !(mine || enemy.units.contains(u))) {
-                            e.grabbed.set(i, null);
-                            e.grabbedPlayer.add(false);
-                            continue;
-                        }
-                        (mine ? player : enemy).units.remove(u);
-                        e.grabbedPlayer.add(mine);
-                        impacts.add(new float[]{u.x, Drawing.WATER_Y, 0, 0});
-                    }
-                }
-                if (e.struck && e.time >= RandomEvent.KRAKEN_PULL && !e.landed[0]) {
-                    e.landed[0] = true; // plons als ze onder water verdwijnen
-                    for (int i = 0; i < e.grabX.size(); i++) impacts.add(new float[]{e.grabX.get(i), Drawing.WATER_Y, 0, 0});
-                }
-            }
-            case 3 -> { // nuke: alles op het water is weg
-                if (!e.struck && e.time >= RandomEvent.NUKE_FALL) {
-                    e.struck = true;
-                    for (Unit u : allUnits()) {
-                        u.hp = 0;
-                        u.lastHitTime = time;
-                    }
-                    player.swimmers.clear();
-                    enemy.swimmers.clear();
-                    player.queue.clear();
-                    enemy.queue.clear();
-                    TextureArt.nukeDancers(player.era, time); // de dansers op het eiland vallen dood neer
-                }
-            }
-            default -> { // alien: schiet steeds een laser recht naar beneden
-                for (float[] b : e.beams) b[1] += dt;
-                e.beams.removeIf(b -> b[1] > RandomEvent.ALIEN_BEAM_TIME);
-                if (e.alienFiring()) {
-                    e.shotTimer -= dt;
-                    if (e.shotTimer <= 0) {
-                        e.shotTimer = RandomEvent.ALIEN_SHOT_INTERVAL;
-                        float bx = e.ufoX(); // recht naar beneden uit het groene licht onder de ufo
-                        e.beams.add(new float[]{bx, 0});
-                        impacts.add(new float[]{bx, Drawing.WATER_Y, 0, 0});
-                        for (Unit u : allUnits()) {
-                            if (Math.abs(u.x - bx) <= RandomEvent.ALIEN_BEAM_RADIUS + u.halfWidth()) {
-                                eventDamage(u, RandomEvent.ALIEN_DAMAGE);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (e.time >= e.duration()) event = null;
-    }
-
     /** Schade aan een base. Als de hp op 0 komt is het spel afgelopen. */
     private void damageBase(Team team, float damage) {
         if (gameOver) {
-            return;
-        }
-        float hpLost = Math.min(Math.max(team.baseHp, 0), damage * BASE_DAMAGE_MULTIPLIER);
-        Team attacker = (team == player) ? enemy : player;
-        attacker.statBaseDamage += hpLost;
-        if (tutorial != null && !tutorial.isFreePlay()) {
-            // Tutorial: tijdens de uitleg gaat een schip nooit onder de helft
-            team.baseHp = Math.max(team.baseMaxHp * 0.5f, team.baseHp - damage * BASE_DAMAGE_MULTIPLIER);
             return;
         }
         team.baseHp -= damage * BASE_DAMAGE_MULTIPLIER;
         if (team.baseHp <= 0 && sandbox()) {
             // Sandbox: niemand verliest, de base wordt weer helemaal hersteld
             team.baseHp = team.baseMaxHp;
-            floatingTexts.add(new FloatingText(team.baseCenterX() + team.dir * 120, 520, "Base repaired (sandbox)", "cream"));
+            floatingTexts.add(new FloatingText(team.baseCenterX() + team.dir * 120, 520, "Base hersteld (sandbox)", "cream"));
             return;
         }
         if (team.baseHp <= 0) {
             team.baseHp = 0;
             gameOver = true;
-            endTime = time;
             playerWon = !team.isPlayer;
         }
     }
@@ -1444,7 +1235,6 @@ public class GameScreen extends ScalableGameScreen {
         for(AbilityCannon c:cannons) TextureArt.bigCannon(c, time);
         for(AbilityTorpedo t:torpedoes) TextureArt.torpedo(t);
         for(AbilityLaser l:lasers) TextureArt.laser(l, time);
-        if (event != null) TextureArt.randomEvent(event, time);
         for(float[] hit:impacts) TextureArt.impact(hit);
         GameApp.endSpriteRendering();
         GameApp.startShapeRenderingFilled();
@@ -1463,18 +1253,12 @@ public class GameScreen extends ScalableGameScreen {
         for (Projectile p : projectiles) if(p.textureEra<0) Drawing.drawProjectile(p);
 
         drawHudShapes();
-        if (tutorial != null) {
-            tutorial.drawShapes(time, tutorialArrowTip(tutorial.arrow()));
-        }
         GameApp.endShapeRendering();
 
         // --- Tekst ---
         GameApp.startSpriteRendering();
         TextureArt.gold();
         drawHudText();
-        if (tutorial != null) {
-            tutorial.drawText();
-        }
         for (FloatingText t : floatingTexts) {
             GameApp.drawTextCentered("medium", t.text, t.x, t.y, t.color);
         }
@@ -1487,27 +1271,10 @@ public class GameScreen extends ScalableGameScreen {
         }
     }
 
-    /**
-     * Waar de tutorial-pijl naar wijst: {x, y, 1 = pijl naar links / 0 = pijl naar beneden}.
-     * null = geen pijl.
-     */
-    private float[] tutorialArrowTip(int target) {
-        float top = BTN_Y + BTN_H + 6; // net boven de knoppen onderin
-        switch (target) {
-            case Tutorial.GOLD: return new float[]{750, 677, 1};
-            case Tutorial.UNIT: return new float[]{UNIT_BTN_X[0] + UNIT_BTN_W / 2, top, 0};
-            case Tutorial.TURRET: return new float[]{TURRET_BTN_X + TURRET_BTN_W / 2, top, 0};
-            case Tutorial.UPGRADE: return new float[]{UPGRADE_BTN_X + UPGRADE_BTN_W / 2, top, 0};
-            case Tutorial.ABILITY: return new float[]{ABILITY_BTN_X + ABILITY_BTN_W / 2, top, 0};
-            case Tutorial.EVOLVE: return new float[]{EVOLVE_BTN_X + EVOLVE_BTN_W / 2, top, 0};
-            default: return null;
-        }
-    }
-
     private void drawUnitHp(Unit u, boolean playerTeam) {
         if(u.hp>=u.type.maxHp) return;
         float w=u.type.size*u.visualScale+6;
-        float y=TextureArt.unitTop(u)+3; // vlak boven het plaatje van de troep
+        float y=Drawing.WATER_Y+u.type.size*1.9f+8;
         Drawing.drawBar(u.x-w/2,y,w,5,u.hp/u.type.maxHp,playerTeam?"hp-green":"hp-red");
     }
 
@@ -1613,9 +1380,8 @@ public class GameScreen extends ScalableGameScreen {
                 "button-gold",
                 aiEnabled ? "button" : "button-gold",
                 "button",
-                event == null ? "button-gold" : "button-off",
         };
-        for (int i = 0; i < SB_BUTTONS; i++) {
+        for (int i = 0; i < 6; i++) {
             float x = sandboxBtnX(i);
             GameApp.drawRoundedRect(x, SB_BTN_Y, SB_BTN_W, SB_BTN_H, 10, "outline");
             GameApp.drawRoundedRect(x + 3, SB_BTN_Y + 3, SB_BTN_W - 6, SB_BTN_H - 6, 8, colors[i]);
@@ -1625,11 +1391,11 @@ public class GameScreen extends ScalableGameScreen {
     /** Korte tekst met de schade van de special van dit tijdperk, voor op de knop. */
     private static String abilityDamageText(int era) {
         return switch (era) {
-            case 0 -> (int) Swimmer.DAMAGE + " dmg per hit";
-            case 1 -> (int) AbilityHammer.FIRST_HIT_DAMAGE + " dmg, then less";
+            case 0 -> (int) Swimmer.DAMAGE + " dmg per klap";
+            case 1 -> (int) AbilityHammer.FIRST_HIT_DAMAGE + " dmg, daarna minder";
             case 2 -> (int) AbilityCannon.EDGE_DAMAGE + "-" + (int) AbilityCannon.CENTER_DAMAGE + " dmg";
             case 3 -> AbilityTorpedo.COUNT + "x " + (int) AbilityTorpedo.DAMAGE + " dmg";
-            case 4 -> "removes half hp";
+            case 4 -> "halve hp eraf";
             default -> "";
         };
     }
@@ -1668,16 +1434,16 @@ public class GameScreen extends ScalableGameScreen {
         float midY = BTN_Y + BTN_H / 2;
 
         // Bovenin
-        GameApp.drawTextVerticallyCentered("medium", localVersus ? "Player 1 - WASD" : "Your tribe", 20, 698, "text-dark");
+        GameApp.drawTextVerticallyCentered("medium", localVersus ? "Speler 1 - WASD" : "Jouw stam", 20, 698, "text-dark");
         GameApp.drawTextCentered("small", (int) player.baseHp + " / " + (int) player.baseMaxHp, 180, 663, "cream");
-        String enemyLabel = (localVersus ? "Player 2 - " : "Computer - ") + enemy.getEra().name;
+        String enemyLabel = (localVersus ? "Speler 2 - " : "Computer - ") + enemy.getEra().name;
         float w = GameApp.getTextWidth("medium", enemyLabel);
         GameApp.drawTextVerticallyCentered("medium", enemyLabel, 1260 - w, 698, "text-dark");
         GameApp.drawTextCentered("small", (int) enemy.baseHp + " / " + (int) enemy.baseMaxHp, 1100, 663, "cream");
 
-        drawFitted((int) player.gold + " gold", 666, 677, 130, "text-dark", "small", "tiny", "micro", "nano");
+        drawFitted((int) player.gold + " goud", 666, 677, 130, "text-dark", "small", "tiny", "micro", "nano");
         String xpText = era.isLast()
-                ? era.name + " - final age"
+                ? era.name + " - hoogste tijdperk"
                 : era.name + " - XP " + player.xp + " / " + era.xpToEvolve;
         GameApp.drawTextCentered("small", xpText, 640, 590, "text-dark");
         if (sandbox()) {
@@ -1687,13 +1453,13 @@ public class GameScreen extends ScalableGameScreen {
         if (sel != null) {
             float cx = sellBtnX(sel) + SELL_BTN_W / 2, y = sellBtnY(sel);
             int value = sellValue(sel);
-            drawFitted("Sell", cx, y + SELL_BTN_H - 13, SELL_BTN_W - 14, "text-dark", "tiny", "micro", "nano");
-            drawFitted(value > 0 ? "+" + value + " gold" : "free", cx, y + 12, SELL_BTN_W - 14, "text-dark", "small", "tiny", "micro", "nano");
+            drawFitted("Verkopen", cx, y + SELL_BTN_H - 13, SELL_BTN_W - 14, "text-dark", "tiny", "micro", "nano");
+            drawFitted(value > 0 ? "+" + value + " goud" : "gratis", cx, y + 12, SELL_BTN_W - 14, "text-dark", "small", "tiny", "micro", "nano");
         }
 
         if (localVersus) {
             drawSecondPlayerHud();
-            drawFitted("Player 1: hold left Shift for +A, +W and +D", 640,
+            drawFitted("Speler 1: houd linker Shift ingedrukt voor +A, +W en +D", 640,
                     Drawing.HUD_HEIGHT + 14, 800, "cream", "small", "tiny");
         }
 
@@ -1711,7 +1477,7 @@ public class GameScreen extends ScalableGameScreen {
         float tcx = TURRET_BTN_X + TURRET_BTN_W / 2;
         GameApp.drawTextCentered("micro", localVersus ? "S" : "4", TURRET_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted(era.turret.name, tcx, midY + 13, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
-        drawFitted(player.freeTurretSlot() < 0 ? "All full" : price(era.turret.cost),
+        drawFitted(player.freeTurretSlot() < 0 ? "Alles vol" : price(era.turret.cost),
                 tcx, midY - 4, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
         String stats = (int) era.turret.damage + " dmg / " + String.format("%.1f", era.turret.interval) + " s";
         if (era.turret.splash > 0) {
@@ -1721,87 +1487,86 @@ public class GameScreen extends ScalableGameScreen {
 
         float ucx = UPGRADE_BTN_X + UPGRADE_BTN_W / 2;
         GameApp.drawTextCentered("micro", localVersus ? "+A" : "5", UPGRADE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
-        drawFitted("Upgrade ship", ucx, midY + 13, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
+        drawFitted("Schip upgraden", ucx, midY + 13, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
         drawFitted(player.canUpgradeShip() ? price(player.shipUpgradeCost()) : "Max",
                 ucx, midY - 4, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
-        drawFitted("Turret slots " + player.turretSlots + "/" + Team.MAX_TURRET_SLOTS,
+        drawFitted("Turretplekken " + player.turretSlots + "/" + Team.MAX_TURRET_SLOTS,
                 ucx, midY - 23, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
 
         float acx = ABILITY_BTN_X + ABILITY_BTN_W / 2;
         GameApp.drawTextCentered("micro", localVersus ? "+W" : "6", ABILITY_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
         drawFitted(era.abilityName, acx, midY + 13, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
         String abilityStatus = player.abilityCooldown <= 0
-                ? "READY!"
-                : (int) Math.ceil(player.abilityCooldown) + " sec left";
+                ? "KLAAR!"
+                : "nog " + (int) Math.ceil(player.abilityCooldown) + " sec";
         drawFitted(abilityStatus, acx, midY - 4, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
         drawFitted(abilityDamageText(player.era), acx, midY - 23, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
 
         float ecx = EVOLVE_BTN_X + EVOLVE_BTN_W / 2;
         GameApp.drawTextCentered("micro", localVersus ? "+D" : "7", EVOLVE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
-        drawFitted("Evolve", ecx, midY + 12, topRowW(EVOLVE_BTN_W), "text-dark", "small", "tiny", "micro", "nano");
+        drawFitted("Evolueren", ecx, midY + 12, topRowW(EVOLVE_BTN_W), "text-dark", "small", "tiny", "micro", "nano");
         String evolveStatus;
         if (era.isLast()) {
-            evolveStatus = "Max reached";
+            evolveStatus = "Max bereikt";
         } else if (canEvolveNow(player)) {
-            evolveStatus = "READY!";
+            evolveStatus = "KLAAR!";
         } else {
-            evolveStatus = (era.xpToEvolve - player.xp) + " XP left";
+            evolveStatus = "nog " + (era.xpToEvolve - player.xp) + " XP";
         }
         drawFitted(evolveStatus, ecx, midY - 16, rowW(EVOLVE_BTN_W), "text-dark", "small", "tiny", "micro", "nano");
 
         // Uitleg rechtsonder
         float pcx = PAUSE_BTN_X + PAUSE_BTN_W / 2;
         GameApp.drawTextCentered("micro", "P", PAUSE_BTN_X + 12, BTN_Y + BTN_H - 12, "text-dark");
-        drawFitted(paused ? "Resume" : "Pause", pcx - 6, midY + 12, PAUSE_BTN_W - 80, "text-dark", "small", "tiny", "micro", "nano");
+        drawFitted(paused ? "Verder" : "Pauze", pcx - 6, midY + 12, PAUSE_BTN_W - 80, "text-dark", "small", "tiny", "micro", "nano");
         drawFitted(Difficulty.current.label + (localVersus ? " 1v1" : ""), pcx, midY - 14, rowW(PAUSE_BTN_W), "text-dark", "tiny", "micro", "nano");
         if (!player.queue.isEmpty()) {
-            GameApp.drawTextCentered("small", "Queue: " + player.queue.size(), 100, Drawing.HUD_HEIGHT + 14, "cream");
+            GameApp.drawTextCentered("small", "Wachtrij: " + player.queue.size(), 100, Drawing.HUD_HEIGHT + 14, "cream");
         }
     }
 
     /** Tekst op de knoppen van het sandbox-paneel. */
     private void drawSandboxText() {
         Era enemyEra = enemy.getEra();
-        String[] keys = {"Q", "W", "E", "A", "T", "R", "V"};
-        String[] top = {"Enemy", "Enemy", "Enemy", "Enemy", "Computer", "Reset", "Event"};
+        String[] keys = {"Q", "W", "E", "A", "T", "R"};
+        String[] top = {"Vijand", "Vijand", "Vijand", "Vijand", "Computer", "Reset"};
         String[] bottom = {
                 enemyEra.units[0].name,
                 enemyEra.units[1].name,
                 enemyEra.units[2].name,
                 "Special",
-                aiEnabled ? "plays itself" : "off (you)",
-                "everything",
-                event == null ? "random" : "busy...",
+                aiEnabled ? "speelt zelf" : "uit (jij)",
+                "alles",
         };
-        for (int i = 0; i < SB_BUTTONS; i++) {
+        for (int i = 0; i < 6; i++) {
             float x = sandboxBtnX(i);
             float cx = x + SB_BTN_W / 2;
             GameApp.drawTextCentered("micro", keys[i], x + 11, SB_BTN_Y + SB_BTN_H - 11, "text-dark");
             drawFitted(top[i], cx + 4, SB_BTN_Y + SB_BTN_H - 12, SB_BTN_W - 30, "text-dark", "tiny", "micro");
             drawFitted(bottom[i], cx, SB_BTN_Y + 12, SB_BTN_W - 12, "text-dark", "tiny", "micro");
         }
-        GameApp.drawTextCentered("tiny", "SANDBOX - everything is free and nobody can sink", 640, SB_BTN_Y - 12, "text-dark");
+        GameApp.drawTextCentered("tiny", "SANDBOX - alles is gratis en niemand kan zinken", 640, SB_BTN_Y - 12, "text-dark");
     }
 
     private void drawSecondPlayerHud() {
         Era era = enemy.getEra();
-        String xp = era.isLast() ? "Final age" : "XP " + enemy.xp + "/" + era.xpToEvolve;
-        drawFitted((int) enemy.gold + " gold  |  " + xp + "  |  Queue " + enemy.queue.size(),
+        String xp = era.isLast() ? "Max. tijdperk" : "XP " + enemy.xp + "/" + era.xpToEvolve;
+        drawFitted((int) enemy.gold + " goud  |  " + xp + "  |  Wachtrij " + enemy.queue.size(),
                 1092, 624, 308, "button-gold", "small", "tiny");
         for (int i = 0; i < RIGHT_UNIT_KEYS.length; i++) {
             UnitType unit = era.units[i];
             drawFitted(RIGHT_UNIT_KEYS[i] + ": " + unit.name + " (" + unit.cost + ")",
                     1092, 605 - 17 * i, 308, "cream", "tiny", "micro");
         }
-        String turret = enemy.freeTurretSlot() < 0 ? "All full" : era.turret.cost + " gold";
-        drawFitted("Down: Turret (" + turret + ")", 1092, 554, 308, "cream", "tiny", "micro");
+        String turret = enemy.freeTurretSlot() < 0 ? "Alles vol" : era.turret.cost + " goud";
+        drawFitted("Omlaag: Turret (" + turret + ")", 1092, 554, 308, "cream", "tiny", "micro");
 
-        String upgrade = enemy.canUpgradeShip() ? enemy.shipUpgradeCost() + " gold" : "Max";
-        String cooldown = enemy.abilityCooldown <= 0 ? "ready" : (int) Math.ceil(enemy.abilityCooldown) + " s";
-        drawFitted("Hold right Shift for:", 1092, 534, 308, "button-gold", "tiny", "micro");
-        drawFitted("Left: Ship (" + upgrade + ")  |  Up: Special (" + cooldown + ")",
+        String upgrade = enemy.canUpgradeShip() ? enemy.shipUpgradeCost() + " goud" : "Max";
+        String cooldown = enemy.abilityCooldown <= 0 ? "klaar" : (int) Math.ceil(enemy.abilityCooldown) + " s";
+        drawFitted("Houd rechter Shift ingedrukt voor:", 1092, 534, 308, "button-gold", "tiny", "micro");
+        drawFitted("Links: Schip (" + upgrade + ")  |  Omhoog: Special (" + cooldown + ")",
                 1092, 516, 308, "cream", "tiny", "micro");
-        drawFitted("Right: Evolve", 1092, 499, 308, "cream", "tiny", "micro");
+        drawFitted("Rechts: Evolueren", 1092, 499, 308, "cream", "tiny", "micro");
     }
 
     private void drawPauseMenu() {
@@ -1819,10 +1584,10 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.endShapeRendering();
 
         GameApp.startSpriteRendering();
-        GameApp.drawTextCentered("big", "PAUSED", 640, 480, "cream");
-        drawFitted("Resume", 640, RESUME_BTN_Y + MENU_BTN_H / 2, MENU_BTN_W - 24, "text-dark", "medium", "small", "tiny");
-        drawFitted("Main menu", 640, QUIT_BTN_Y + MENU_BTN_H / 2, MENU_BTN_W - 24, "text-dark", "medium", "small", "tiny");
-        drawFitted("Press P or ESC to keep playing", 640, 200, 900, "cream", "small", "tiny");
+        GameApp.drawTextCentered("big", "PAUZE", 640, 480, "cream");
+        drawFitted("Verder", 640, RESUME_BTN_Y + MENU_BTN_H / 2, MENU_BTN_W - 24, "text-dark", "medium", "small", "tiny");
+        drawFitted("Naar menu", 640, QUIT_BTN_Y + MENU_BTN_H / 2, MENU_BTN_W - 24, "text-dark", "medium", "small", "tiny");
+        GameApp.drawTextCentered("small", "Druk op P of ESC om verder te spelen", 640, 200, "cream");
         GameApp.endSpriteRendering();
     }
 
@@ -1834,103 +1599,13 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.disableTransparency();
 
         GameApp.startSpriteRendering();
-        String title = localVersus ? "PLAYER " + (playerWon ? "1" : "2") + " WINS!"
-                : tutorial != null && playerWon ? "TUTORIAL COMPLETE!"
-                : playerWon ? "VICTORY!" : "DEFEAT!";
-        String message = localVersus ? "Player " + (playerWon ? "2" : "1") + "'s base has sunk."
-                : playerWon ? "The Grey tribe has sunk!" : "Your base has sunk...";
-        drawFitted(title, 640, 610, 1200, localVersus || playerWon ? "gold" : "hp-red", "big", "medium");
-        drawFitted(message, 640, 540, 1200, "cream", "medium", "small");
-        drawFitted("ENTER = play again    ESC = menu", 640, 130, 1200, "cream", "medium", "small");
+        String title = localVersus ? "SPELER " + (playerWon ? "1" : "2") + " WINT!"
+                : playerWon ? "GEWONNEN!" : "VERLOREN!";
+        String message = localVersus ? "De basis van speler " + (playerWon ? "2" : "1") + " is gezonken."
+                : playerWon ? "De Grijze stam is gezonken!" : "Je base is gezonken...";
+        GameApp.drawTextCentered("big", title, 640, 420, localVersus || playerWon ? "gold" : "hp-red");
+        GameApp.drawTextCentered("medium", message, 640, 340, "cream");
+        GameApp.drawTextCentered("medium", "ENTER = opnieuw spelen    ESC = menu", 640, 280, "cream");
         GameApp.endSpriteRendering();
-
-        drawStatsPanel();
-    }
-
-    // Statistieken-paneel op het eindscherm
-    private static final float STATS_TOP = 500;      // bovenkant van het paneel
-    private static final float STATS_ROW_H = 62;     // hoogte van een rij
-    private static final float STATS_HEADER_H = 40;  // hoogte van de rij "Speler 1 | Speler 2"
-
-    /**
-     * Statistieken op het eindscherm: tijd (alleen als je wint), schade aan het schip en goud.
-     * Bij twee spelers staan er twee kolommen met een lijn ertussen.
-     */
-    private void drawStatsPanel() {
-        boolean showTime = localVersus || playerWon; // verloren = geen tijd
-        float w = localVersus ? 760 : 620;
-        float x = 640 - w / 2;
-        float h = 30 + (showTime ? STATS_ROW_H : 0) + (localVersus ? STATS_HEADER_H : 0) + 3 * STATS_ROW_H;
-        float y = STATS_TOP - h;
-
-        // Midden (y) van elke rij, van boven naar beneden
-        float cursor = STATS_TOP - 15;
-        float timeY = cursor - STATS_ROW_H / 2;
-        if (showTime) cursor -= STATS_ROW_H;
-        float headerY = cursor - STATS_HEADER_H / 2;
-        if (localVersus) cursor -= STATS_HEADER_H;
-        float[] rowY = new float[3];
-        for (int i = 0; i < 3; i++) {
-            rowY[i] = cursor - STATS_ROW_H / 2 - i * STATS_ROW_H;
-        }
-
-        // Kolommen voor de getallen
-        float col1 = localVersus ? x + w - 235 : x + w - 120; // speler 1 (of jij)
-        float col2 = x + w - 85;                                // speler 2
-        float divider = (col1 + col2) / 2;
-
-        GameApp.startShapeRenderingFilled();
-        GameApp.drawRoundedRect(x, y, w, h, 18, "outline");
-        GameApp.drawRoundedRect(x + 5, y + 5, w - 10, h - 10, 14, "panel");
-        // horizontale lijnen tussen de rijen
-        if (showTime) {
-            GameApp.drawRect(x + 24, timeY - STATS_ROW_H / 2 - 1, w - 48, 2, "outline");
-        }
-        if (localVersus) {
-            GameApp.drawRect(x + 24, headerY - STATS_HEADER_H / 2 - 1, w - 48, 2, "outline");
-        }
-        for (int i = 0; i < 2; i++) {
-            GameApp.drawRect(x + 24, rowY[i] - STATS_ROW_H / 2 - 1, w - 48, 2, "outline");
-        }
-        // verticale lijn tussen speler 1 en speler 2
-        if (localVersus) {
-            float lineTop = headerY + STATS_HEADER_H / 2;
-            float lineBottom = rowY[2] - STATS_ROW_H / 2 + 8;
-            GameApp.drawRect(divider - 2, lineBottom, 4, lineTop - lineBottom, "outline");
-        }
-        GameApp.endShapeRendering();
-
-        GameApp.startSpriteRendering();
-        float labelX = x + 30;
-        if (showTime) {
-            GameApp.drawTextVerticallyCentered("small", localVersus ? "Match length" : "Enemy defeated in", labelX, timeY, "cream");
-            GameApp.drawTextCentered("medium", formatTime(endTime), localVersus ? divider : col1, timeY, "white");
-        }
-        if (localVersus) {
-            GameApp.drawTextCentered("small", "Player 1", col1, headerY, "cream");
-            GameApp.drawTextCentered("small", "Player 2", col2, headerY, "cream");
-        }
-        String[] labels = {"Damage to enemy ship", "Gold earned", "Gold spent"};
-        for (int i = 0; i < 3; i++) {
-            GameApp.drawTextVerticallyCentered("small", labels[i], labelX, rowY[i], "cream");
-        }
-        drawStatValues(player, col1, rowY);
-        if (localVersus) {
-            drawStatValues(enemy, col2, rowY);
-        }
-        GameApp.endSpriteRendering();
-    }
-
-    /** De drie getallen (schade, verdiend, uitgegeven) van een team onder elkaar. */
-    private void drawStatValues(Team team, float x, float[] rowY) {
-        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statBaseDamage)), x, rowY[0], "white");
-        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldEarned)), x, rowY[1], "gold");
-        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldSpent)), x, rowY[2], "gold");
-    }
-
-    /** Seconden als minuten:seconden, bijvoorbeeld 462 -> "7:42". */
-    private static String formatTime(float seconds) {
-        int total = Math.round(seconds);
-        return (total / 60) + ":" + String.format("%02d", total % 60);
     }
 }
