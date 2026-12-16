@@ -31,10 +31,18 @@ public class Team {
             {40, 112, 76},
             {37, 98, 69},
             {40, 112, 76},
-            {40, 150, 76},   // onderzeeer: rechter (laagste) paal verder naar rechts, voorbij de toren
+            {40, 158, 76},   // onderzeeer: rechter paal voorbij de toren, zodat de turret de toren niet bedekt
             {38, 112, 76},   // toekomstschip: palen achter de brede dekrand
     };
-    private static final float[] SLOT_HEIGHT = {175, 140, 250};
+    // Hoogte van de turrets boven het water, per tijdperk.
+    // Onderzeeer: palen half zo lang, maar de turrets blijven boven de reling, de toren en de masten.
+    private static final float[][] SLOT_HEIGHT = {
+            {175, 140, 250},
+            {175, 140, 250},
+            {175, 140, 250},
+            {55, 77, 137},
+            {175, 172, 265},   // toekomstschip: rechter turret boven de vlag, achterste iets hoger
+    };
     public int turretSlots = 1;
     public final Turret[] turrets = new Turret[MAX_TURRET_SLOTS];
 
@@ -94,7 +102,10 @@ public class Team {
         era++;
         // Bestaande turrets verhuizen mee naar de plekken van het nieuwe schip
         for (int i = 0; i < turretSlots; i++) {
-            if (turrets[i] != null) turrets[i].x = turretSlotX(i);
+            if (turrets[i] != null) {
+                turrets[i].x = turretSlotX(i);
+                turrets[i].y = turretSlotY(i);
+            }
         }
         baseMaxHp += 300;
         baseHp += 300;
@@ -136,6 +147,6 @@ public class Team {
     }
 
     public float turretSlotY(int slot) {
-        return Drawing.WATER_Y + SLOT_HEIGHT[slot];
+        return Drawing.WATER_Y + SLOT_HEIGHT[era][slot];
     }
 }
