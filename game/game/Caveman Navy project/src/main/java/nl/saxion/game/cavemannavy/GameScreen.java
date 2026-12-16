@@ -1214,7 +1214,8 @@ public class GameScreen extends ScalableGameScreen {
                     e.struck = true;
                     ArrayList<Unit> all = allUnits();
                     if (!all.isEmpty()) {
-                        Unit target = all.get(GameApp.randomInt(0, all.size() - 1));
+                        // niet GameApp.randomInt: die crasht als min en max gelijk zijn (bij 1 troep op het water)
+                        Unit target = all.get((int) (Math.random() * all.size()));
                         e.x = target.x;
                         for (Unit u : all) {
                             if (u == target) continue;
