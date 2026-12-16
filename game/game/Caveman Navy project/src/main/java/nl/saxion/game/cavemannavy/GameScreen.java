@@ -752,6 +752,7 @@ public class GameScreen extends ScalableGameScreen {
             if (sw.isAlive() && Math.abs(sw.x - u.x) <= u.halfWidth() + Math.min(u.type.range, 60)) {
                 if (u.attackTimer <= 0) {
                     u.attackTimer = u.type.attackInterval;
+                    u.lastAttackTime = time;
                     sw.hp -= u.type.damage;
                 }
                 return true;
@@ -762,9 +763,13 @@ public class GameScreen extends ScalableGameScreen {
 
     /** Een troep valt een vijandelijke troep (targetUnit) of base (targetBase) aan. */
     private void attack(Unit u, Team team, Unit targetUnit, Team targetBase) {
+        u.lastAttackTime = time;
         if (u.type.kind == UnitType.RANGED) {
             String color = Era.ERAS[u.era].abilityColor;
-            Projectile shot = new Projectile(u.x, Drawing.WATER_Y + u.type.size, targetUnit, targetBase,
+            boolean alien = u.era == 4;
+            float muzzleX = alien ? TextureArt.alienUnitMuzzleX(u, u.x, team.dir) : u.x;
+            float muzzleY = alien ? TextureArt.alienUnitMuzzleY(u, time) : Drawing.WATER_Y + u.type.size;
+            Projectile shot = new Projectile(muzzleX, muzzleY, targetUnit, targetBase,
                     team, u.type.damage, 420, color, 5);
             shot.textureEra = u.era;
             shot.textureKind = u.type.kind;
@@ -787,13 +792,17 @@ public class GameScreen extends ScalableGameScreen {
         }
         if (turret.timer <= 0) {
             turret.timer = turret.type.interval;
+            turret.lastAttackTime = time;
             String color = switch (turret.era) {
                 case 0 -> "stone";
                 case 1 -> "wood-dark";
                 case 2 -> "cannonball";
                 default -> "torpedo";
             };
-            Projectile p = new Projectile(Drawing.turretMuzzleX(turret, team.dir), Drawing.turretMuzzleY(turret), target, null,
+            boolean alien = turret.era == 4;
+            float muzzleX = alien ? TextureArt.alienTurretMuzzleX(turret, team, 0) : Drawing.turretMuzzleX(turret, team.dir);
+            float muzzleY = alien ? TextureArt.alienTurretMuzzleY(turret, team, TextureArt.baseBob(time)) : Drawing.turretMuzzleY(turret);
+            Projectile p = new Projectile(muzzleX, muzzleY, target, null,
                     team, turret.type.damage, 520, color, turret.era == 2 ? 8 : 6);
             p.textureEra = turret.era;
             p.textureKind = turret.era == 2 ? 2 : 1;
@@ -804,19 +813,13 @@ public class GameScreen extends ScalableGameScreen {
 
     private void updateProjectiles(float dt) {
         for (Projectile p : projectiles) {
-            float tx;
-            float ty;
-            if (p.targetUnit != null) {
-                if (!p.targetUnit.isAlive()) {
-                    p.done = true; // doel is al dood
-                    continue;
-                }
-                tx = p.targetUnit.x;
-                ty = Drawing.WATER_Y + p.targetUnit.type.size * 0.6f;
-            } else {
-                tx = p.targetBase.baseCenterX();
-                ty = Drawing.WATER_Y + 40;
+            if (p.textureEra == 4) p.visualAge += dt;
+            if (p.targetUnit != null && !p.targetUnit.isAlive()) {
+                p.done = true;
+                continue;
             }
+            float tx = p.targetX();
+            float ty = p.targetY();
 
             float dist = GameApp.distance(p.x, p.y, tx, ty);
             float step = p.speed * dt;
@@ -1489,8 +1492,8 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.endShapeRendering();
         GameApp.startSpriteRendering();
         float bob = TextureArt.baseBob(time);
-        for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t,enemy,bob);
-        for (Turret t : player.turrets) if(t!=null) TextureArt.turret(t,player,bob);
+        for (Turret t : enemy.turrets) if(t!=null) TextureArt.turret(t, enemy, bob, time);
+        for (Turret t : player.turrets) if(t!=null) TextureArt.turret(t, player, bob, time);
         for (Unit u : sinking) TextureArt.sinking(u,time);
         for (Unit u : enemy.units) TextureArt.unit(u,false,time);
         for (Unit u : player.units) TextureArt.unit(u,true,time);

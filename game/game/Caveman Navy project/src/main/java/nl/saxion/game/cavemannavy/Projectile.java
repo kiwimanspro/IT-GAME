@@ -18,6 +18,17 @@ public class Projectile {
     public final float radius;
     public float splash = 0;     // >0: raakt ook troepen in de buurt van het doel
     public boolean done = false;
+    float visualAge;
+
+    float targetX() {
+        return targetUnit != null ? targetUnit.x : targetBase.baseCenterX();
+    }
+
+    float targetY() {
+        // De plasmaschot raakt de romp op waterlijnhoogte, ook bij een hoger doel.
+        if (textureEra == 4) return Drawing.WATER_Y + 8;
+        return Drawing.WATER_Y + (targetUnit != null ? targetUnit.type.size * .6f : 40);
+    }
 
     public Projectile(float x, float y, Unit targetUnit, Team targetBase, Team owner,
                       float damage, float speed, String color, float radius) {

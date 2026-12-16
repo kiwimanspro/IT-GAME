@@ -53,6 +53,7 @@ public final class TextureArt {
 
     public static void load() {
         if (loaded) return;
+        owned.add(AlienAttackArt.createTexture());
         for (int era = 0; era < Era.ERAS.length; era++) {
             String name = "navy-era" + era;
             GameApp.addTexture(name, "textures/navy/era" + era + ".png");
@@ -1025,9 +1026,11 @@ public final class TextureArt {
     }
 
     public static void unit(Unit u, boolean player, float time) {
-        float since=u.type.attackInterval-u.attackTimer;
+        boolean alien = u.era == 4;
+        float since = alien ? time - u.lastAttackTime : u.type.attackInterval - u.attackTimer;
         // pulse: 0..1..0 vlak na een aanval (de klap zelf)
-        float pulse=u.attacking && since>=0 && since<.3f?(float)Math.sin(since/.3f*Math.PI):0;
+        float pulse = (alien || u.attacking) && since >= 0 && since < .3f
+                ? (float) Math.sin(since / .3f * Math.PI) : 0;
         // windup: aanloop vlak voor de volgende klap (een beetje naar achteren leunen)
         float windup=u.attacking && u.attackTimer>0 && u.attackTimer<.2f?1-u.attackTimer/.2f:0;
         float pace=u.type.kind==UnitType.TANK?.65f:1f;
@@ -1079,6 +1082,7 @@ public final class TextureArt {
 
         float drawX=u.x+(player?shift:-shift);
         float width=troopWidth(u);
+        float y = Drawing.WATER_Y - 7 + bob(u,time) + lift;
         if (u.era == 3 && u.type.kind == UnitType.TANK) {
             // Onderzeeer-troep: half onder water
             submerged(sprites[3][2], drawX, Drawing.WATER_Y-1+bob(u,time)+lift*.5f, width, player, .33f);
@@ -1086,11 +1090,18 @@ public final class TextureArt {
             // Duiker: zwemt in het water in plaats van op een vlotje
             swim(sprites[3][0], drawX, Drawing.WATER_Y-1+bob(u,time)+lift, width, player, 1f, .72f, angle);
         } else {
-            float y = Drawing.WATER_Y - 7 + bob(u,time) + lift;
-            pose(teamSprite(u.era, u.type.kind, player), drawX, y, width, player, angle, stretch, u.era != 4);
+            pose(teamSprite(u.era, u.type.kind, player), drawX, y, width, player, angle, stretch, !alien);
         }
         tintR=tintG=tintB=tintA=1;
-        if(u.attacking && since>=0 && since<.22f && u.type.kind!=UnitType.RANGED) {
+        if (alien && since >= 0 && since < .32f) {
+            int dir = player ? 1 : -1;
+            switch (u.type.kind) {
+                case UnitType.MELEE -> AlienAttackArt.slash(drawX + dir * width * .33f, y + width * .42f, dir, width, since);
+                case UnitType.RANGED -> AlienAttackArt.muzzle(alienUnitMuzzleX(u, drawX, dir),
+                        alienUnitMuzzleY(u, time) + lift, dir, since);
+                case UnitType.TANK -> AlienAttackArt.shockwave(drawX + dir * width * .44f, y + 9, dir, width, since);
+            }
+        } else if (!alien && u.attacking && since >= 0 && since < .22f && u.type.kind != UnitType.RANGED) {
             sprite(attacks[u.era][u.type.kind],u.x+(player?1:-1)*u.type.size*.8f,Drawing.WATER_Y+6,42+u.type.size*.5f,player);
         }
     }
@@ -1132,12 +1143,45 @@ public final class TextureArt {
         return team.era == 4 && turret.era == 4 ? turret.x + team.dir * 6.5f : turret.x;
     }
 
-    public static void turret(Turret t, Team team, float bob) {
-        sprite(teamSprite(t.era, 3, team.isPlayer), turretSpriteX(t, team), t.y - 8 + bob,
-                turretWidth(team.era), team.isPlayer, t.era != 4);
+    static float alienUnitMuzzleX(Unit unit, float centerX, int dir) {
+        return centerX + dir * troopWidth(unit) * .38f;
     }
-    public static void projectile(Projectile p) {
-        sprite(attacks[p.textureEra][p.textureKind],p.x,p.y-9,p.textureKind==1?38:48,p.owner.isPlayer);
+
+    static float alienUnitMuzzleY(Unit unit, float time) {
+        return Drawing.WATER_Y - 7 + bob(unit, time) + troopWidth(unit) * .35f;
+    }
+
+    private static float alienTurretRecoil(float age) {
+        return 3f * Math.max(0, 1f - age / .17f);
+    }
+
+    static float alienTurretMuzzleX(Turret turret, Team team, float age) {
+        return turretSpriteX(turret, team) + team.dir * (turretWidth(team.era) * .49f - alienTurretRecoil(age));
+    }
+
+    static float alienTurretMuzzleY(Turret turret, Team team, float bob) {
+        return turret.y - 8 + bob + turretWidth(team.era) * .26f;
+    }
+
+    public static void turret(Turret turret, Team team, float bob, float time) {
+        boolean alien = turret.era == 4;
+        float age = time - turret.lastAttackTime;
+        float recoil = alien ? alienTurretRecoil(age) : 0;
+        sprite(teamSprite(turret.era, 3, team.isPlayer), turretSpriteX(turret, team) - team.dir * recoil,
+                turret.y - 8 + bob, turretWidth(team.era), team.isPlayer, !alien);
+        if (alien && age >= 0 && age < AlienAttackArt.MUZZLE_DURATION) {
+            AlienAttackArt.muzzle(alienTurretMuzzleX(turret, team, age),
+                    alienTurretMuzzleY(turret, team, bob), team.dir, age);
+        }
+    }
+
+    public static void projectile(Projectile projectile) {
+        if (projectile.textureEra == 4) {
+            AlienAttackArt.bolt(projectile);
+            return;
+        }
+        sprite(attacks[projectile.textureEra][projectile.textureKind], projectile.x, projectile.y - 9,
+                projectile.textureKind == 1 ? 38 : 48, projectile.owner.isPlayer);
     }
     public static void gold() { GameApp.drawTexture("navy-gold",548,657,38,38); }
 }

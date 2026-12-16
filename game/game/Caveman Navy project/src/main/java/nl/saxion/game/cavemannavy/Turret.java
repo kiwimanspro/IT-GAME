@@ -7,6 +7,7 @@ public class Turret {
     public float x;           // kan veranderen als het schip evolueert
     public float y;
     public float timer;
+    float lastAttackTime = Float.NEGATIVE_INFINITY;
     public int paid = 0;      // hoeveel goud ervoor betaald is (verkopen geeft de helft terug)
 
     public Turret(TurretType type, int era, float x, float y) {
