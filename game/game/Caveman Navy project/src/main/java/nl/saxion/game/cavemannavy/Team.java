@@ -34,14 +34,16 @@ public class Team {
             {40, 158, 76},   // onderzeeer: rechter paal voorbij de toren, zodat de turret de toren niet bedekt
             {38, 112, 76},   // toekomstschip: palen achter de brede dekrand
     };
-    // Hoogte van de turrets boven het water, per tijdperk.
+    // Hoogte van de turrets boven het water, per tijdperk: altijd 1 laag, 1 in het midden en 1 hoog.
+    // De hoogste staat zo hoog dat hij niet tegen de turrets eronder aan komt.
     // Onderzeeer: palen half zo lang, maar de turrets blijven boven de reling, de toren en de masten.
+    // Toekomstschip: de middelste turret staat boven de vlag.
     private static final float[][] SLOT_HEIGHT = {
-            {175, 140, 250},
-            {175, 140, 250},
-            {175, 140, 250},
+            {145, 120, 212},
+            {145, 120, 200},
+            {145, 120, 216},
             {55, 77, 137},
-            {175, 172, 265},   // toekomstschip: rechter turret boven de vlag, achterste iets hoger
+            {105, 175, 262},
     };
     public int turretSlots = 1;
     public final Turret[] turrets = new Turret[MAX_TURRET_SLOTS];
