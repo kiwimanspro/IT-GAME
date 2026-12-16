@@ -1288,7 +1288,7 @@ public class GameScreen extends ScalableGameScreen {
     private void drawUnitHp(Unit u, boolean playerTeam) {
         if(u.hp>=u.type.maxHp) return;
         float w=u.type.size*u.visualScale+6;
-        float y=Drawing.WATER_Y+u.type.size*1.9f+8;
+        float y=TextureArt.unitTop(u)+3; // vlak boven het plaatje van de troep
         Drawing.drawBar(u.x-w/2,y,w,5,u.hp/u.type.maxHp,playerTeam?"hp-green":"hp-red");
     }
 

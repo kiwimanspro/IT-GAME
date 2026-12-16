@@ -683,6 +683,21 @@ public final class TextureArt {
         tintR = tintG = tintB = tintA = 1;
     }
 
+    /** Bovenkant van het plaatje van een troep (zonder deinen), voor de hp-balk er vlak boven. */
+    public static float unitTop(Unit u) {
+        float width = troopWidth(u);
+        if (u.era == 3 && u.type.kind == UnitType.TANK) {
+            TextureRegion r = sprites[3][2];
+            return Drawing.WATER_Y - 1 + width * r.getRegionHeight() / r.getRegionWidth() * (1 - .33f);
+        }
+        if (u.era == 3 && u.type.kind == UnitType.MELEE) {
+            TextureRegion r = sprites[3][0];
+            return Drawing.WATER_Y - 1 + width * r.getRegionHeight() / r.getRegionWidth() * .72f;
+        }
+        TextureRegion r = sprites[u.era][u.type.kind];
+        return Drawing.WATER_Y - 7 + width * r.getRegionHeight() / r.getRegionWidth();
+    }
+
     public static void unit(Unit u, boolean player, float time) {
         float since=u.type.attackInterval-u.attackTimer;
         // pulse: 0..1..0 vlak na een aanval (de klap zelf)
