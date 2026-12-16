@@ -141,6 +141,7 @@ public class GameScreen extends ScalableGameScreen {
         lasers.clear();
         event = null;
         eventTimer = GameApp.random(RandomEvent.FIRST_DELAY_MIN, RandomEvent.FIRST_DELAY_MAX);
+        TextureArt.nukedEra = -1;
         sinking.clear();
         fallers.clear();
         time = 0;
@@ -1289,6 +1290,7 @@ public class GameScreen extends ScalableGameScreen {
                     enemy.swimmers.clear();
                     player.queue.clear();
                     enemy.queue.clear();
+                    TextureArt.nukeDancers(player.era, time); // de dansers op het eiland vallen dood neer
                 }
             }
             default -> { // alien: schiet steeds een laser recht naar beneden

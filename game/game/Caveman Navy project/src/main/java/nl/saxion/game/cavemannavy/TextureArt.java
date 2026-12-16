@@ -311,11 +311,35 @@ public final class TextureArt {
         shapes.setColor(.15f, .22f, .1f, .24f);
         for (int i = 0; i < xs.length; i++) shapes.ellipse(xs[i] - 12, feet[i] - 2, 24, 4);
     }
+    // Nuke: de dansers op het eiland van dit tijdperk vallen om en blijven liggen
+    public static int nukedEra = -1;
+    public static float nukeTime;
+
+    public static void nukeDancers(int era, float time) {
+        nukedEra = era;
+        nukeTime = time;
+    }
+
     public static void dancers(int era, float time) {
         // In de steentijd rond het vuur; later voor de gebouwen, met vrije ruimte tussen de figuren.
         float[] xs = era == 0 ? CAVE_DANCER_X : LATER_DANCER_X;
         float[] feet = era == 0 ? CAVE_DANCER_FEET : LATER_DANCER_FEET;
         TextureRegion[] frames = dancers[era];
+        if (era == nukedEra) {
+            // omvallen (0,6 seconde) en daarna stil, zwartgeblakerd, op de grond liggen
+            float k = Math.max(0, Math.min(1, (time - nukeTime) / 0.6f));
+            k = k * k;
+            for (int i = 0; i < 3; i++) {
+                TextureRegion frameSprite = frames[0];
+                float height = era == 0 ? 42 : 48;
+                float width = height * frameSprite.getRegionWidth() / frames[0].getRegionHeight();
+                float dir = i % 2 == 0 ? -1 : 1;
+                tintR = tintG = tintB = 1 - .45f * k;
+                pose(frameSprite, xs[i], feet[i] + width / 2 * k, width, true, dir * 90 * k, 1);
+            }
+            tintR = tintG = tintB = 1;
+            return;
+        }
         for(int i=0;i<3;i++) {
             float beat=time*4+i*1.3f;
             int frame=((int)(time*6)+i)%4;
