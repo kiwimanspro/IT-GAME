@@ -170,18 +170,58 @@ body = bez((70, 400), (48, 300), (70, 200), (82, 150), 20) + bez((82, 150), (96,
      + bez((180, 18), (210, 18), (264, 40), (278, 150), 24)[1:] + bez((278, 150), (290, 200), (312, 300), (290, 400), 20)[1:]
 cv.vgrad(body, SKIN_L, SKIN_D, 18, 400)
 lay = cv.layer()
-for k in range(5):                                                     # ribbels op de kop
-    xx = 122 + k * 29
-    cv.line(bez((xx, 40 + abs(k - 2) * 6), (xx - 6, 80), (xx + 4, 110), (xx - 2, 150), 16), hexc('#4e1848', 90), 4, layer=lay)
-    cv.line(bez((xx + 5, 42 + abs(k - 2) * 6), (xx - 1, 80), (xx + 9, 110), (xx + 3, 148), 16), hexc('#f2a8d0', 90), 2, layer=lay)
-for _ in range(36):                                                    # vlekjes
-    x, y = rnd.uniform(90, 270), rnd.uniform(40, 380)
-    r = rnd.uniform(3, 9)
-    cv.ellipse(x, y, r, r * .8, hexc('#e8a0c8', 150), None, 0, layer=lay)
-    cv.ellipse(x + r * .25, y + r * .25, r * .55, r * .45, hexc('#7a2a66', 120), None, 0, layer=lay)
-for y in (262, 300, 340):                                              # plooien in het lijf
-    cv.line(bez((84, y), (140, y + 14), (220, y + 14), (276, y), 20), hexc('#4e1848', 110), 3, layer=lay)
-cv.line(bez((106, 60), (130, 34), (180, 26), (220, 30), 20), hexc('#ffe0f0', 160), 6, layer=lay)  # glans
+# rond lijf: zijkanten donkerder, midden lichter
+for k in range(28):
+    t = k / 27
+    xl = 50 + t * 60; xr = 310 - t * 60
+    a = int(200 * (1 - t) ** 1.6)
+    cv.line([(xl, 0), (xl, 400)], hexc('#3a0e38', a), 2.6, layer=lay)
+    cv.line([(xr, 0), (xr, 400)], hexc('#3a0e38', int(a * .7)), 2.6, layer=lay)
+# lichtere buik onder de ogen
+for k in range(10):
+    cv.ellipse(180, 320, 74 - k * 6, 70 - k * 5, hexc('#f0a8d0', 14), None, 0, layer=lay)
+# zachte, gebogen plooien bovenop de kop (in plaats van rechte strepen)
+for k in range(6):
+    xx = 112 + k * 27
+    c = bez((xx, 44 + abs(k - 2.5) * 8), (xx - 10, 76), (xx + 8, 108), (xx - 4, 138), 18)
+    cv.line(c, hexc('#4e1848', 80), 3.5, layer=lay)
+    cv.line([(x + 3.5, y + 1) for x, y in c], hexc('#f6b8dc', 80), 1.8, layer=lay)
+# adertjes
+for _ in range(9):
+    x, y = rnd.uniform(90, 270), rnd.uniform(60, 330)
+    pts = [(x, y)]
+    for _ in range(5):
+        x += rnd.uniform(-9, 9); y += rnd.uniform(6, 14); pts.append((x, y))
+    cv.line(pts, hexc('#5a1a52', 70), 1.4, layer=lay)
+# vlekken met donker hart (kleurcellen), groot en klein
+for _ in range(46):
+    x, y = rnd.uniform(86, 274), rnd.uniform(36, 384)
+    r = rnd.uniform(2.5, 8)
+    cv.ellipse(x, y, r, r * .8, hexc('#eca6cc', 140), None, 0, layer=lay)
+    cv.ellipse(x + r * .2, y + r * .2, r * .5, r * .4, hexc('#6e2260', 140), None, 0, layer=lay)
+for _ in range(500):
+    x, y = rnd.uniform(70, 290), rnd.uniform(24, 398)
+    cv.ellipse(x, y, .9, .9, hexc('#2e0a2a', 70) if rnd.random() < .6 else hexc('#ffd0ea', 70), None, 0, layer=lay)
+# wratjes met een glimlichtje
+for _ in range(22):
+    x, y = rnd.uniform(96, 264), rnd.uniform(40, 140)
+    r = rnd.uniform(2.2, 4)
+    cv.ellipse(x + 1, y + 1, r, r, hexc('#5e1c56', 140), None, 0, layer=lay)
+    cv.ellipse(x, y, r, r, hexc('#c060a0', 255), None, 0, layer=lay)
+    cv.ellipse(x - r * .35, y - r * .35, r * .35, r * .35, hexc('#ffe0f0', 230), None, 0, layer=lay)
+# oude littekens
+for x0, y0, x1, y1 in ((228, 86, 256, 122), (100, 230, 118, 262)):
+    cv.line([(x0, y0), (x1, y1)], hexc('#f8cce4', 200), 2.4, layer=lay)
+    for k in range(1, 4):
+        mx, my = x0 + (x1 - x0) * k / 4, y0 + (y1 - y0) * k / 4
+        cv.line([(mx - 4, my + 3), (mx + 4, my - 3)], hexc('#f8cce4', 170), 1.4, layer=lay)
+# wallen onder de ogen
+for ex in (132, 228):
+    cv.line(bez((ex - 26, 210), (ex - 12, 222), (ex + 12, 222), (ex + 26, 210), 14), hexc('#4e1848', 150), 3, layer=lay)
+    cv.line(bez((ex - 20, 218), (ex - 8, 228), (ex + 8, 228), (ex + 20, 218), 14), hexc('#f6b8dc', 110), 2, layer=lay)
+# warm licht op de rand rechtsboven, glans op de kop
+cv.line([(x - 5, y + 3) for x, y in body[25:60]], hexc('#ffd6ec', 150), 5, layer=lay)
+cv.line(bez((106, 60), (130, 34), (180, 26), (220, 30), 20), hexc('#ffe0f0', 170), 6, layer=lay)
 cv.paste(lay, cv.mask(body))
 cv.line(body + [body[0]], OUT, 6)
 # ogen met boze oogleden
