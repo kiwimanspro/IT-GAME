@@ -22,6 +22,11 @@ public class Team {
     public int era = 0;
     public float abilityCooldown = 0;
 
+    // Statistieken voor het eindscherm
+    public float statBaseDamage = 0;  // schade die dit team aan het vijandelijke schip heeft gedaan
+    public float statGoldEarned = 0;  // al het goud dat binnenkwam (vanzelf, verslagen troepen, verkochte turrets)
+    public float statGoldSpent = 0;   // al het goud dat is uitgegeven (troepen, turrets, schip-upgrades)
+
     // Turrets: je begint met 1 plek, met een schip-upgrade krijg je er meer (max 3)
     public static final int MAX_TURRET_SLOTS = 3;
     public static final int[] SLOT_UPGRADE_COST = {0, 300, 800}; // prijs om plek 2 en plek 3 vrij te spelen

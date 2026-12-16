@@ -69,6 +69,7 @@ public class GameScreen extends ScalableGameScreen {
 
     private int previewFrames;
     private float time = 0;
+    private float endTime = 0; // hoe lang het potje duurde (in seconden), voor het eindscherm
     private boolean gameOver = false;
     private boolean paused = false;
     // Turret verkopen: klik op je eigen turret, dan verschijnt er een verkoopknop boven
@@ -134,6 +135,7 @@ public class GameScreen extends ScalableGameScreen {
         sinking.clear();
         fallers.clear();
         time = 0;
+        endTime = 0;
         gameOver = false;
         paused = false;
         aiEnabled = true;
@@ -355,6 +357,7 @@ public class GameScreen extends ScalableGameScreen {
         }
         if (!isFree(team)) {
             team.gold -= type.cost;
+            team.statGoldSpent += type.cost;
         }
         team.queue.add(new Unit(type, team.era, team.spawnX()));
         return true;
@@ -372,6 +375,7 @@ public class GameScreen extends ScalableGameScreen {
         }
         if (!isFree(team)) {
             team.gold -= type.cost;
+            team.statGoldSpent += type.cost;
         }
         team.turrets[slot] = new Turret(type, team.era, team.turretSlotX(slot), team.turretSlotY(slot));
         team.turrets[slot].paid = isFree(team) ? 0 : type.cost;
@@ -394,6 +398,7 @@ public class GameScreen extends ScalableGameScreen {
         }
         int refund = sellValue(t);
         team.gold += refund;
+        team.statGoldEarned += refund;
         team.turrets[slot] = null;
         if (team.isPlayer) {
             floatingTexts.add(new FloatingText(t.x + 40, t.y + 70, refund > 0 ? "+" + refund + " goud" : "Verkocht", "gold"));
@@ -442,6 +447,7 @@ public class GameScreen extends ScalableGameScreen {
             return false;
         }
         if (!isFree(team)) {
+            team.statGoldSpent += team.shipUpgradeCost();
             team.gold -= team.shipUpgradeCost();
         }
         team.turretSlots++;
@@ -561,9 +567,12 @@ public class GameScreen extends ScalableGameScreen {
 
         // Een klein beetje goud vanzelf, zodat je nooit helemaal vastloopt
         Difficulty diff = Difficulty.current;
-        player.gold += dt * 3 * (player.era + 1) * diff.playerIncomeMultiplier;
+        float playerIncome = dt * 3 * (player.era + 1) * diff.playerIncomeMultiplier;
+        player.gold += playerIncome;
+        player.statGoldEarned += playerIncome;
         float enemyIncome = localVersus ? 3 * diff.playerIncomeMultiplier : 3.5f * diff.aiIncomeMultiplier;
         enemy.gold += dt * (enemy.era + 1) * enemyIncome;
+        enemy.statGoldEarned += dt * (enemy.era + 1) * enemyIncome;
 
         player.abilityCooldown = Math.max(0, player.abilityCooldown - dt);
         enemy.abilityCooldown = Math.max(0, enemy.abilityCooldown - dt);
@@ -1096,6 +1105,7 @@ public class GameScreen extends ScalableGameScreen {
                 gold = Math.round(gold * Difficulty.current.aiGoldMultiplier);
             }
             attacker.gold += gold;
+            attacker.statGoldEarned += gold;
             attacker.xp += xp;
             if (attacker.isPlayer || localVersus) {
                 floatingTexts.add(new FloatingText(u.x, Drawing.WATER_Y + 70, "+" + gold, "gold"));
@@ -1125,6 +1135,9 @@ public class GameScreen extends ScalableGameScreen {
         if (gameOver) {
             return;
         }
+        float hpLost = Math.min(Math.max(team.baseHp, 0), damage * BASE_DAMAGE_MULTIPLIER);
+        Team attacker = (team == player) ? enemy : player;
+        attacker.statBaseDamage += hpLost;
         team.baseHp -= damage * BASE_DAMAGE_MULTIPLIER;
         if (team.baseHp <= 0 && sandbox()) {
             // Sandbox: niemand verliest, de base wordt weer helemaal hersteld
@@ -1135,6 +1148,7 @@ public class GameScreen extends ScalableGameScreen {
         if (team.baseHp <= 0) {
             team.baseHp = 0;
             gameOver = true;
+            endTime = time;
             playerWon = !team.isPlayer;
         }
     }
@@ -1603,9 +1617,77 @@ public class GameScreen extends ScalableGameScreen {
                 : playerWon ? "GEWONNEN!" : "VERLOREN!";
         String message = localVersus ? "De basis van speler " + (playerWon ? "2" : "1") + " is gezonken."
                 : playerWon ? "De Grijze stam is gezonken!" : "Je base is gezonken...";
-        GameApp.drawTextCentered("big", title, 640, 420, localVersus || playerWon ? "gold" : "hp-red");
-        GameApp.drawTextCentered("medium", message, 640, 340, "cream");
-        GameApp.drawTextCentered("medium", "ENTER = opnieuw spelen    ESC = menu", 640, 280, "cream");
+        GameApp.drawTextCentered("big", title, 640, 610, localVersus || playerWon ? "gold" : "hp-red");
+        GameApp.drawTextCentered("medium", message, 640, 540, "cream");
+        GameApp.drawTextCentered("medium", "ENTER = opnieuw spelen    ESC = menu", 640, 130, "cream");
         GameApp.endSpriteRendering();
+
+        drawStatsPanel();
+    }
+
+    // Plek van het statistieken-paneel op het eindscherm
+    private static final float STATS_X = 330, STATS_Y = 190, STATS_W = 620, STATS_H = 300;
+
+    /** Statistieken op het eindscherm: tijd (alleen als je wint), schade aan het schip en goud. */
+    private void drawStatsPanel() {
+        boolean showTime = localVersus || playerWon; // verloren = geen tijd
+        int rows = showTime ? 4 : 3;
+        float panelH = 60 + rows * 62;
+        float panelY = STATS_Y + (STATS_H - panelH) / 2;
+
+        GameApp.startShapeRenderingFilled();
+        GameApp.drawRoundedRect(STATS_X, panelY, STATS_W, panelH, 18, "outline");
+        GameApp.drawRoundedRect(STATS_X + 5, panelY + 5, STATS_W - 10, panelH - 10, 14, "panel");
+        for (int row = 1; row < rows; row++) {
+            GameApp.drawRect(STATS_X + 24, statRowY(panelY, panelH, row) + 30, STATS_W - 48, 2, "panel-dark");
+        }
+        GameApp.endShapeRendering();
+
+        GameApp.startSpriteRendering();
+        String[] labels = showTime
+                ? new String[]{localVersus ? "Duur van het potje" : "Vijand verslagen in",
+                               "Schade aan vijandelijk schip", "Goud verdiend", "Goud uitgegeven"}
+                : new String[]{"Schade aan vijandelijk schip", "Goud verdiend", "Goud uitgegeven"};
+        for (int row = 0; row < rows; row++) {
+            GameApp.drawTextVerticallyCentered("small", labels[row], STATS_X + 30, statRowY(panelY, panelH, row), "text-dark");
+        }
+
+        int first = showTime ? 1 : 0; // rij waar de schade staat
+        if (localVersus) {
+            // Twee kolommen: speler 1 en speler 2
+            float[] colX = {STATS_X + STATS_W - 210, STATS_X + STATS_W - 80};
+            Team[] teams = {player, enemy};
+            GameApp.drawTextCentered("tiny", "Speler 1", colX[0], panelY + panelH - 22, "text-dark");
+            GameApp.drawTextCentered("tiny", "Speler 2", colX[1], panelY + panelH - 22, "text-dark");
+            GameApp.drawTextCentered("medium", formatTime(endTime), (colX[0] + colX[1]) / 2, statRowY(panelY, panelH, 0), "text-dark");
+            for (int i = 0; i < 2; i++) {
+                drawStatValues(teams[i], colX[i], panelY, panelH, first);
+            }
+        } else {
+            float valueX = STATS_X + STATS_W - 110;
+            if (showTime) {
+                GameApp.drawTextCentered("medium", formatTime(endTime), valueX, statRowY(panelY, panelH, 0), "text-dark");
+            }
+            drawStatValues(player, valueX, panelY, panelH, first);
+        }
+        GameApp.endSpriteRendering();
+    }
+
+    /** De drie getallen (schade, verdiend, uitgegeven) van een team onder elkaar, vanaf rij 'first'. */
+    private void drawStatValues(Team team, float x, float panelY, float panelH, int first) {
+        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statBaseDamage)), x, statRowY(panelY, panelH, first), "text-dark");
+        GameApp.drawTextCentered("medium", Math.round(team.statGoldEarned) + " goud", x, statRowY(panelY, panelH, first + 1), "gold-dark");
+        GameApp.drawTextCentered("medium", Math.round(team.statGoldSpent) + " goud", x, statRowY(panelY, panelH, first + 2), "gold-dark");
+    }
+
+    /** Hoogte (midden van de regel) van een rij in het statistieken-paneel. */
+    private static float statRowY(float panelY, float panelH, int row) {
+        return panelY + panelH - 60 - row * 62;
+    }
+
+    /** Seconden als minuten:seconden, bijvoorbeeld 462 -> "7:42". */
+    private static String formatTime(float seconds) {
+        int total = Math.round(seconds);
+        return (total / 60) + ":" + String.format("%02d", total % 60);
     }
 }
