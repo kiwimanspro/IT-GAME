@@ -141,20 +141,20 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameApp.startSpriteRendering();
         GameApp.drawTextCentered("menu-big", "CAVEMAN NAVY", 640, 590, "outline");
         GameScreen.drawFitted("FROM LOG TO SUB", 640, 483, 360, "cream", "menu-medium", "menu-medium-s", "menu-small");
-        String heading = choosingMode ? "Kies je spelmodus" : "Kies je moeilijkheid";
+        String heading = choosingMode ? "Choose your game mode" : "Choose your difficulty";
         GameApp.drawTextCentered("menu-medium", heading, 640, 420, "outline");
         for (int i = 0; i < buttonX.length; i++) {
             boolean backButton = !choosingMode && i == BACK;
             float lift = i == hover ? 6 : 0;
             float centerY = backButton ? BACK_Y + BACK_H / 2 : BTN_Y + BTN_H / 2;
-            String label = choosingMode ? MODE_LABELS[i] : backButton ? "Terug" : (i + 1) + ". " + DIFFICULTIES[i].label;
+            String label = choosingMode ? MODE_LABELS[i] : backButton ? "Back" : (i + 1) + ". " + DIFFICULTIES[i].label;
             GameScreen.drawFitted(label, buttonX[i] + BTN_W / 2, centerY + lift, BTN_W - 24, "text-dark",
                     "menu-medium", "menu-medium-s", "menu-small");
         }
-        String hint = choosingMode ? "Singleplayer tegen de computer  |  1v1 met z'n tweeën op één toetsenbord"
-                : "Klik op een moeilijkheid of druk op 1, 2, 3 of 4";
-        String controls = choosingMode ? "1v1: speler 1 WASD, speler 2 pijltjes  |  F11 = volledig scherm, ESC = afsluiten"
-                : "Troepen 1-3, turret 4, schip 5, special 6, evolueren 7, pauze P  |  ESC = terug";
+        String hint = choosingMode ? "Singleplayer against the computer  |  1v1 with two players on one keyboard"
+                : "Click a difficulty or press 1, 2, 3 or 4";
+        String controls = choosingMode ? "1v1: player 1 WASD, player 2 arrow keys  |  F11 = fullscreen, ESC = quit"
+                : "Troops 1-3, turret 4, ship 5, special 6, evolve 7, pause P  |  ESC = back";
         GameScreen.drawFitted(hint, 640, 72, 1240, "cream", "menu-medium", "menu-medium-s", "menu-small");
         GameScreen.drawFitted(controls, 640, 34, 1240, "button-gold", "menu-small", "menu-tiny");
         GameApp.endSpriteRendering();

@@ -36,8 +36,8 @@ public class AbilityLaser {
     /** Hoeveel schade de straal doet aan deze troep. */
     public static float damageFor(Unit u) {
         return switch (u.type.name) {
-            case "Hoverduiker" -> HOVERDUIKER_DAMAGE;
-            case "Raketboot" -> RAKETBOOT_DAMAGE;
+            case "Hover Diver" -> HOVERDUIKER_DAMAGE;
+            case "Rocket Boat" -> RAKETBOOT_DAMAGE;
             default -> u.type.maxHp * DAMAGE_FRACTION;
         };
     }
