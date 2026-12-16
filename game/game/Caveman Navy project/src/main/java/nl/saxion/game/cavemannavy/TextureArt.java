@@ -546,13 +546,13 @@ public final class TextureArt {
                     if (t <= 1) {
                         float x = e.targetX[i] - (1 - t) * 300;
                         float y = water + (1 - t) * 520;
-                        float size = 70;
+                        float size = RandomEvent.FIREBALL_SIZE;
                         drawCentered("navy-event_fireball", x - size * .2f, y - size * .3f, size, 1, 0);
                     } else {
                         // gloed van de inslag
                         float k = Math.min(1, (t - 1) * RandomEvent.FIREBALL_FALL / 0.6f);
                         Texture glow = GameApp.getTexture("navy-laserglow");
-                        float gs = 140 * (0.6f + k);
+                        float gs = RandomEvent.FIREBALL_RADIUS * 2.4f * (0.6f + k);
                         batch.setColor(1f, .55f, .2f, 1 - k);
                         batch.draw(glow, e.targetX[i] - gs / 2, water - gs * .25f, gs, gs * .7f);
                         batch.setColor(Color.WHITE);

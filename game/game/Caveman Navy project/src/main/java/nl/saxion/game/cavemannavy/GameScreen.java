@@ -1201,10 +1201,16 @@ public class GameScreen extends ScalableGameScreen {
                 for (int i = 0; i < RandomEvent.FIREBALLS; i++) {
                     if (!e.landed[i] && e.time >= i * RandomEvent.FIREBALL_DELAY + RandomEvent.FIREBALL_FALL) {
                         e.landed[i] = true;
-                        impacts.add(new float[]{e.targetX[i], Drawing.WATER_Y, 0, 1});
+                        for (int k = -2; k <= 2; k++) {   // brede plons over de hele explosie
+                            impacts.add(new float[]{e.targetX[i] + k * 45, Drawing.WATER_Y, 0, 1});
+                        }
                         for (Unit u : allUnits()) {
-                            if (Math.abs(u.x - e.targetX[i]) <= RandomEvent.FIREBALL_RADIUS + u.halfWidth()) {
-                                eventDamage(u, RandomEvent.FIREBALL_DAMAGE);
+                            float dist = Math.max(0, Math.abs(u.x - e.targetX[i]) - u.halfWidth());
+                            if (dist <= RandomEvent.FIREBALL_RADIUS) {
+                                // aoe: vol in het midden, minder naar de rand
+                                float k = dist / RandomEvent.FIREBALL_RADIUS;
+                                eventDamage(u, RandomEvent.FIREBALL_DAMAGE
+                                        + (RandomEvent.FIREBALL_EDGE_DAMAGE - RandomEvent.FIREBALL_DAMAGE) * k);
                             }
                         }
                     }

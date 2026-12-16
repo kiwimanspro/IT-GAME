@@ -25,8 +25,10 @@ public class RandomEvent {
     public static final int FIREBALLS = 3;
     public static final float FIREBALL_DELAY = 0.5f;   // tijd tussen twee vuurballen
     public static final float FIREBALL_FALL = 1.0f;    // zo lang valt een vuurbal
-    public static final float FIREBALL_DAMAGE = 90;
-    public static final float FIREBALL_RADIUS = 70;
+    public static final float FIREBALL_DAMAGE = 90;    // midden van de inslag
+    public static final float FIREBALL_EDGE_DAMAGE = 45; // rand van de explosie
+    public static final float FIREBALL_RADIUS = 130;     // grote aoe
+    public static final float FIREBALL_SIZE = 130;       // hoe groot de vuurbal getekend wordt
 
     // Bliksem
     public static final float LIGHTNING_STRIKE = 0.6f; // moment van inslaan
