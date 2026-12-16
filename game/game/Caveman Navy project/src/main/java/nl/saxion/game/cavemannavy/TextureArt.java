@@ -560,7 +560,9 @@ public final class TextureArt {
                 float t = e.time;
                 float rise = t < 1 ? t : t > RandomEvent.KRAKEN_TIME - 1 ? RandomEvent.KRAKEN_TIME - t : 1;
                 rise = Math.max(0, Math.min(1, rise));
-                drawCentered("navy-event_kraken", e.x, water - 70 + rise * 40, 190, 1, (float) Math.sin(time * 2) * 3);
+                // de kraken komt hoog uit het water: kop, ogen, bek en een deel van het lijf boven water
+                float sway = (float) Math.sin(time * 2) * 4;
+                drawAboveWater("navy-event_kraken", e.x + sway, water - 270 + rise * 230, 240, water);
                 for (int i = 0; i < e.grabX.size(); i++) {
                     float x = e.grabX.get(i);
                     float wiggle = (float) Math.sin(time * 4 + i) * 6;
@@ -622,6 +624,23 @@ public final class TextureArt {
         tintA = alpha;
         pose(sprites[u.era][u.type.kind], x, y, troopWidth(u), player, angle, 1);
         tintA = 1;
+    }
+
+    /** Plaatje dat deels onder water zit: onder de waterlijn blauwig en doorzichtig, erboven gewoon. */
+    private static void drawAboveWater(String tex, float cx, float bottom, float width, float waterY) {
+        Texture t = GameApp.getTexture(tex);
+        float h = width * t.getHeight() / t.getWidth();
+        var batch = GameApp.getSpriteBatch();
+        batch.setColor(.35f, .6f, .75f, .45f);
+        batch.draw(t, cx - width / 2, bottom, width, h);
+        float aboveH = Math.max(0, Math.min(h, bottom + h - waterY));
+        if (aboveH > 0) {
+            int rows = Math.max(1, Math.round(t.getHeight() * aboveH / h));
+            TextureRegion top = new TextureRegion(t, 0, 0, t.getWidth(), rows);
+            batch.setColor(Color.WHITE);
+            batch.draw(top, cx - width / 2, bottom + h - aboveH, width, aboveH);
+        }
+        batch.setColor(Color.WHITE);
     }
 
     /** Licht over het hele scherm (bliksem, nuke). */
