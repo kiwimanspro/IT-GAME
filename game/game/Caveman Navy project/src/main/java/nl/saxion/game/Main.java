@@ -6,6 +6,11 @@ import nl.saxion.gameapp.GameApp;
 
 public class Main {
     public static void main(String[] args) {
+        // Mac: de game moet met -XstartOnFirstThread draaien; zo nodig start hij zichzelf opnieuw op
+        if (StartupHelper.startNewJvmIfRequired(args)) {
+            return;
+        }
+
         // Schermen toevoegen
         GameApp.addScreen("MainMenuScreen", new MainMenuScreen());
         GameApp.addScreen("GameScreen", new GameScreen());
