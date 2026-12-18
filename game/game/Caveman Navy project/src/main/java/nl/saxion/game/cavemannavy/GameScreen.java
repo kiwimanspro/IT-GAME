@@ -169,7 +169,7 @@ public class GameScreen extends ScalableGameScreen {
         float dt = Math.min(delta, 0.05f); // voorkomt rare sprongen als het spel even hapert
 
         handleInput();
-        if (!gameOver && !paused) {
+        if (!gameOver && !paused && !tutorialCompleted()) {
             update(dt);
         }
         draw();
@@ -1553,7 +1553,9 @@ public class GameScreen extends ScalableGameScreen {
         }
         GameApp.endSpriteRendering();
 
-        if (gameOver) {
+        if (tutorialCompleted()) {
+            drawTutorialComplete();
+        } else if (gameOver) {
             drawGameOver();
         } else if (paused) {
             drawPauseMenu();
@@ -1912,9 +1914,9 @@ public class GameScreen extends ScalableGameScreen {
     private static final float TUTORIAL_BTN_W = 320, TUTORIAL_BTN_H = 70;
     private static final float TUTORIAL_BTN_X = 640 - TUTORIAL_BTN_W / 2, TUTORIAL_BTN_Y = 250;
 
-    /** De tutorial is gehaald als je het potje van de tutorial gewonnen hebt. */
+    /** De tutorial is gehaald na de 9 uitlegstappen: dan stopt het spel en komt het eindscherm. */
     private boolean tutorialCompleted() {
-        return gameOver && playerWon && tutorial != null && !localVersus;
+        return tutorial != null && tutorial.isFreePlay();
     }
 
     private void drawTutorialComplete() {
@@ -1943,10 +1945,6 @@ public class GameScreen extends ScalableGameScreen {
     }
 
     private void drawGameOver() {
-        if (tutorialCompleted()) {
-            drawTutorialComplete();
-            return;
-        }
         GameApp.enableTransparency();
         GameApp.startShapeRenderingFilled();
         GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT, "overlay");

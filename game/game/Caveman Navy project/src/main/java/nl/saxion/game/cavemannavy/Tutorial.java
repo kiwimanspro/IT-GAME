@@ -7,7 +7,7 @@ import nl.saxion.gameapp.GameApp;
  *
  * Bovenin staat een uitlegvak met een pijl naar de knop waar het om gaat. Je gaat pas door
  * naar de volgende stap als je gedaan hebt wat er staat (of op SPATIE/klik drukt bij uitleg).
- * De computer doet niks tot de laatste stap; daarna speel je het potje gewoon uit op Easy.
+ * De computer doet niks tijdens de uitleg. Na de 9 stappen is de tutorial gehaald en komt het eindscherm.
  */
 public class Tutorial {
 
@@ -28,7 +28,7 @@ public class Tutorial {
             "Upgrading your ship",
             "Special",
             "Evolving",
-            "Your turn!",
+            "All done!",
     };
     // {unit} en {special} worden vervangen door de echte namen
     private static final String[][] LINES = {
@@ -48,8 +48,8 @@ public class Tutorial {
                     "After that you have to wait a while before you can use it again."},
             {"You have enough XP! Evolve to the next era (key 7).",
                     "You get stronger troops, better turrets and a new ship."},
-            {"Now you know everything. Sink the computer's ship!",
-                    "The computer plays on Easy. Good luck!"},
+            {"Now you know everything you need to sink the enemy ship.",
+                    "Click or press SPACE to finish the tutorial."},
     };
     private static final int[] ARROWS = {NONE, GOLD, UNIT, NONE, TURRET, UPGRADE, ABILITY, EVOLVE, NONE};
 
