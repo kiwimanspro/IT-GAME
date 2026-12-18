@@ -136,13 +136,12 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameApp.drawRoundedRect(444, 462, 392, 42, 21, "body-navy");
         for (int i = 0; i < buttonX.length; i++) {
             boolean backButton = !choosingMode && i == BACK;
-            float lift = i == hover ? 6 : 0;
-            float y = (backButton ? BACK_Y : BTN_Y) + lift;
+            float y = backButton ? BACK_Y : BTN_Y;
             float height = backButton ? BACK_H : BTN_H;
             String fill = i != hover ? "button"
                     : choosingMode ? MODE_HOVER_COLORS[i] : HOVER_COLORS[backButton ? 1 : i];
-            GameApp.drawRoundedRect(buttonX[i] - 5, y - 5, BTN_W + 10, height + 10, 20, "outline");
-            GameApp.drawRoundedRect(buttonX[i], y, BTN_W, height, 16, fill);
+            ButtonPress.draw(buttonX[i] - 5, y - 5, BTN_W + 10, height + 10, 5, 20, 16, "outline", fill,
+                    press(choosingMode, i, i == hover));
         }
         GameApp.endShapeRendering();
 
@@ -153,10 +152,10 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameApp.drawTextCentered("menu-medium", heading, 640, 420, "outline");
         for (int i = 0; i < buttonX.length; i++) {
             boolean backButton = !choosingMode && i == BACK;
-            float lift = i == hover ? 6 : 0;
             float centerY = backButton ? BACK_Y + BACK_H / 2 : BTN_Y + BTN_H / 2;
+            float dy = ButtonPress.offsetY(press(choosingMode, i, i == hover));
             String label = choosingMode ? MODE_LABELS[i] : backButton ? "Back" : (i + 1) + ". " + DIFFICULTIES[i].label;
-            GameScreen.drawFitted(label, buttonX[i] + BTN_W / 2, centerY + lift, BTN_W - 24, "text-dark",
+            GameScreen.drawFitted(label, buttonX[i] + BTN_W / 2, centerY + dy, BTN_W - 24, "text-dark",
                     "menu-medium", "menu-medium-s", "menu-small");
         }
         String hint = choosingMode ? "Singleplayer against the computer  |  1v1 on one keyboard  |  Tutorial: learn the game"
@@ -166,6 +165,11 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameScreen.drawFitted(hint, 640, 72, 1240, "cream", "menu-medium", "menu-medium-s", "menu-small");
         GameScreen.drawFitted(controls, 640, 34, 1240, "button-gold", "menu-small", "menu-tiny");
         GameApp.endSpriteRendering();
+    }
+
+    /** Indruk-effect van menuknop i (de keuze-schermen hebben elk hun eigen knoppen). */
+    private static float press(boolean choosingMode, int i, boolean hovered) {
+        return ButtonPress.amount((choosingMode ? "menu-mode-" : "menu-difficulty-") + i, hovered);
     }
 
     @Override
