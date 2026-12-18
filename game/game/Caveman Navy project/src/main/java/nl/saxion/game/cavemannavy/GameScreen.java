@@ -189,6 +189,16 @@ public class GameScreen extends ScalableGameScreen {
     // 1. INPUT
     // ==================================================================
     private void handleInput() {
+        if (tutorialCompleted()) {
+            // Tutorial gehaald: alleen de knop terug naar het beginscherm (of ENTER / SPATIE / ESC)
+            boolean click = GameApp.isButtonJustPressed(Input.Buttons.LEFT)
+                    && GameApp.pointInRect(getMouseX(), getMouseY(), TUTORIAL_BTN_X, TUTORIAL_BTN_Y, TUTORIAL_BTN_W, TUTORIAL_BTN_H);
+            if (click || GameApp.isKeyJustPressed(Input.Keys.ENTER) || GameApp.isKeyJustPressed(Input.Keys.SPACE)
+                    || GameApp.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                GameApp.switchScreen("MainMenuScreen");
+            }
+            return;
+        }
         if (gameOver) {
             if (GameApp.isKeyJustPressed(Input.Keys.ENTER)) {
                 resetGame();
@@ -1898,7 +1908,45 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.endSpriteRendering();
     }
 
+    // Scherm als de tutorial gehaald is
+    private static final float TUTORIAL_BTN_W = 320, TUTORIAL_BTN_H = 70;
+    private static final float TUTORIAL_BTN_X = 640 - TUTORIAL_BTN_W / 2, TUTORIAL_BTN_Y = 250;
+
+    /** De tutorial is gehaald als je het potje van de tutorial gewonnen hebt. */
+    private boolean tutorialCompleted() {
+        return gameOver && playerWon && tutorial != null && !localVersus;
+    }
+
+    private void drawTutorialComplete() {
+        GameApp.enableTransparency();
+        GameApp.startShapeRenderingFilled();
+        GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT, "overlay");
+        // paneel
+        GameApp.drawRoundedRect(330, 200, 620, 380, 24, "outline");
+        GameApp.drawRoundedRect(336, 206, 608, 368, 20, "panel");
+        // knop (licht op als de muis erboven is)
+        boolean hover = GameApp.pointInRect(getMouseX(), getMouseY(), TUTORIAL_BTN_X, TUTORIAL_BTN_Y, TUTORIAL_BTN_W, TUTORIAL_BTN_H);
+        float lift = hover ? 4 : 0;
+        GameApp.drawRoundedRect(TUTORIAL_BTN_X - 4, TUTORIAL_BTN_Y - 4 + lift, TUTORIAL_BTN_W + 8, TUTORIAL_BTN_H + 8, 18, "outline");
+        GameApp.drawRoundedRect(TUTORIAL_BTN_X, TUTORIAL_BTN_Y + lift, TUTORIAL_BTN_W, TUTORIAL_BTN_H, 15, hover ? "button-gold" : "button");
+        GameApp.endShapeRendering();
+        GameApp.disableTransparency();
+
+        GameApp.startSpriteRendering();
+        drawFitted("You completed the tutorial!", 640, 500, 580, "gold", "big", "medium", "small");
+        drawFitted("Now you know everything to win a real battle.", 640, 420, 560, "text-dark", "medium", "small", "tiny");
+        drawFitted("Try Singleplayer or challenge a friend in 1v1!", 640, 380, 560, "text-dark", "small", "tiny");
+        drawFitted("Back to main menu", 640, TUTORIAL_BTN_Y + TUTORIAL_BTN_H / 2 + lift, TUTORIAL_BTN_W - 30,
+                "text-dark", "medium", "small", "tiny");
+        drawFitted("ENTER = main menu", 640, 225, 560, "text-dark", "tiny", "micro");
+        GameApp.endSpriteRendering();
+    }
+
     private void drawGameOver() {
+        if (tutorialCompleted()) {
+            drawTutorialComplete();
+            return;
+        }
         GameApp.enableTransparency();
         GameApp.startShapeRenderingFilled();
         GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT, "overlay");
@@ -1907,7 +1955,6 @@ public class GameScreen extends ScalableGameScreen {
 
         GameApp.startSpriteRendering();
         String title = localVersus ? "PLAYER " + (playerWon ? "1" : "2") + " WINS!"
-                : tutorial != null && playerWon ? "TUTORIAL COMPLETE!"
                 : playerWon ? "VICTORY!" : "DEFEAT!";
         String message = localVersus ? "Player " + (playerWon ? "2" : "1") + "'s base has sunk."
                 : playerWon ? "The Grey tribe has sunk!" : "Your base has sunk...";
