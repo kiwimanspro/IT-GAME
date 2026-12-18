@@ -141,7 +141,8 @@ public final class TextureArt {
         GameApp.getTexture("navy-torpedo").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         GameApp.getTexture("navy-bubble").setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         for (String name : new String[]{"event_fireball", "event_lightning", "event_tentacle", "event_kraken",
-                "event_nuke", "event_mushroom", "event_ufo", "event_flash", "event_coil", "event_volcano", "event_smoke"}) {
+                "event_nuke", "event_mushroom", "event_ufo", "event_flash", "event_coil", "event_volcano", "event_smoke",
+                "event_cap", "event_stem", "event_ring", "event_shock", "event_column"}) {
             GameApp.addTexture("navy-" + name, "textures/navy/" + name + ".png");
             GameApp.getTexture("navy-" + name).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         }
@@ -685,19 +686,7 @@ public final class TextureArt {
                     }
                 }
             }
-            case 3 -> { // nuke: bom valt, witte flits, paddenstoelwolk
-                float t = e.time;
-                if (t < RandomEvent.NUKE_FALL) {
-                    float y = water + (1 - t / RandomEvent.NUKE_FALL) * 560;
-                    drawCentered("navy-event_nuke", 640, y, 44, 1, 0);
-                } else {
-                    float k = t - RandomEvent.NUKE_FALL;
-                    float grow = Math.min(1, k / 1.2f);
-                    float fade = Math.max(0, Math.min(1, (RandomEvent.NUKE_TIME - t) / 1.2f));
-                    drawCentered("navy-event_mushroom", 640, water - 30, 200 + 220 * grow, fade, 0);
-                    drawFlash(1, 1, .9f, Math.max(0, 1 - k / .9f));
-                }
-            }
+            case 3 -> nuke(e, time, water);
             default -> { // ufo met lasers
                 for (float[] b : e.beams) {
                     float a = 1 - b[1] / RandomEvent.ALIEN_BEAM_TIME;
@@ -789,6 +778,130 @@ public final class TextureArt {
             batch.draw(smoke, sx - size / 2, sy, size, size * smoke.getHeight() / smoke.getWidth());
         }
         batch.setColor(Color.WHITE);
+    }
+
+    // ------------------------------------------------------------------
+    // Nuke-animatie
+    // ------------------------------------------------------------------
+    private static float clamp01(float v) { return Math.max(0, Math.min(1, v)); }
+    private static float easeOut(float v) { v = clamp01(v); return 1 - (1 - v) * (1 - v) * (1 - v); }
+
+    /** Plaatje met de onderkant in het midden op (cx, bottom), met eigen breedte/hoogte en kleur. */
+    private static void drawStretched(String tex, float cx, float bottom, float w, float h,
+                                      float r, float g, float b, float a) {
+        if (a <= 0 || w <= 0 || h <= 0) return;
+        var batch = GameApp.getSpriteBatch();
+        batch.setColor(r, g, b, a);
+        batch.draw(GameApp.getTexture(tex), cx - w / 2, bottom, w, h);
+        batch.setColor(Color.WHITE);
+    }
+
+    private static void nuke(RandomEvent e, float time, float water) {
+        float t = e.time, cx = 640;
+        Texture glow = GameApp.getTexture("navy-laserglow");
+        var batch = GameApp.getSpriteBatch();
+        if (t < RandomEvent.NUKE_FALL) {
+            // 1. alarm: rood knipperend scherm en een doelwit op het water
+            float f = t / RandomEvent.NUKE_FALL;
+            drawFlash(1, .1f, .05f, .16f * (float) Math.abs(Math.sin(t * 7)));
+            float ring = 160 - 110 * f + 10 * (float) Math.sin(t * 12);
+            drawStretched("navy-event_shock", cx, water - 8, ring, ring * .12f, 1, .25f, .2f, .5f + .4f * f);
+            batch.setColor(1, .2f, .1f, .35f + .3f * f);
+            batch.draw(glow, cx - 30, water - 10, 60, 24);
+            batch.setColor(Color.WHITE);
+            // 2. bom valt steeds sneller, met een rookspoor erachter
+            float y = water + (1 - f * f) * 560;
+            float wobble = (float) Math.sin(t * 9) * 4;
+            for (int i = 1; i <= 8; i++) {
+                float back = i * .07f;
+                if (t - back < 0) break;
+                float pf = (t - back) / RandomEvent.NUKE_FALL;
+                float py = water + (1 - pf * pf) * 560 + 70;
+                float size = 22 + i * 5;
+                drawStretched("navy-event_smoke", cx + (float) Math.sin(i * 1.7f) * 4, py, size, size * .78f, 1, 1, 1, .55f - i * .06f);
+            }
+            drawCentered("navy-event_nuke", cx, y, 46, 1, wobble);
+            return;
+        }
+        float k = t - RandomEvent.NUKE_FALL;                    // tijd sinds de ontploffing
+        float fade = clamp01((RandomEvent.NUKE_TIME - t) / 2.5f); // aan het eind lost alles op
+        float dark = 1 - .4f * clamp01(k / 4.5f);               // wolk wordt donkerder als hij afkoelt
+
+        // 3. vuurbal en hete gloed op de plek van de inslag
+        float burst = easeOut(k / .5f);
+        float gs = 120 + 520 * burst;
+        batch.setColor(1, .85f, .5f, clamp01(1 - k / 1.6f));
+        batch.draw(glow, cx - gs / 2, water - gs * .35f, gs, gs * .8f);
+        batch.setColor(1, .45f, .15f, .6f * clamp01(1 - k / 3.5f) * fade);
+        batch.draw(glow, cx - 220, water - 60, 440, 160);
+        batch.setColor(Color.WHITE);
+
+        // 4. twee schokgolven die over het water wegrollen
+        for (int w = 0; w < 2; w++) {
+            float s = k - w * .35f;
+            if (s < 0 || s > 1.4f) continue;
+            float sw = 120 + s * 1500;
+            drawStretched("navy-event_shock", cx, water - 10 - s * 6, sw, 26 + s * 40, 1, 1, 1, 1 - s / 1.4f);
+        }
+
+        // 5. waterkolom die omhoog spuit en weer inzakt
+        float up = easeOut(k / .45f), down = clamp01((k - .6f) / 1.1f);
+        float colH = 260 * up * (1 - down * down);
+        drawStretched("navy-event_column", cx, water - 12, 110 + 120 * up, colH, 1, 1, 1, clamp01(1 - down));
+
+        // 6. paddenstoelwolk: steel groeit, kap stijgt en wordt breder, ademt een beetje
+        float rise = easeOut(k / 2.6f);
+        float stemH = 30 + 300 * rise;
+        float stemW = 70 + 70 * rise;
+        float stemBottom = water - 26;
+        float breathe = 1 + .035f * (float) Math.sin(time * 3.2f);
+        float drift = clamp01((k - 3.5f) / 3f) * 40;            // alles drijft omhoog tijdens het oplossen
+        float g = dark, a = fade;
+        drawStretched("navy-event_stem", cx, stemBottom + drift * .5f, stemW, stemH, g, g * .95f, g * .9f, a);
+        // condensring rond de steel
+        float ringK = clamp01((k - .5f) / 2.5f);
+        if (ringK > 0 && ringK < 1) {
+            float rw = 200 + 220 * ringK;
+            drawStretched("navy-event_ring", cx, stemBottom + stemH * .55f + drift, rw, rw * .29f, 1, 1, 1, .9f * (1 - ringK) * a);
+        }
+        float capW = (150 + 290 * rise) * breathe;
+        float capH = capW * 280f / 440f;
+        float capBottom = stemBottom + stemH - capH * .32f + drift;
+        drawStretched("navy-event_cap", cx, capBottom, capW, capH, g, g * .95f, g * .9f, a);
+        // gloed in de kap (dooft langzaam uit)
+        batch.setColor(1, .6f, .2f, .45f * clamp01(1 - k / 4f) * a);
+        batch.draw(glow, cx - capW * .4f, capBottom + capH * .1f, capW * .8f, capH * .55f);
+        batch.setColor(Color.WHITE);
+
+        // 7. rook die over het water wegrolt
+        for (int i = 0; i < 8; i++) {
+            float s = clamp01((k - .3f) / 4f);
+            if (s <= 0) break;
+            float dir = i % 2 == 0 ? -1 : 1;
+            float sx = cx + dir * (40 + s * (120 + i * 26));
+            float size = 50 + s * 70 + i * 6;
+            drawStretched("navy-event_smoke", sx, water - 18 + (i % 3) * 6, size, size * .78f, .75f, .7f, .68f, .8f * (1 - s) * a);
+        }
+
+        // 8. gloeiende brokstukken die omhoog vliegen en terugvallen
+        for (int i = 0; i < 26; i++) {
+            float ang = (float) Math.toRadians(25 + (i * 137.5f) % 130);
+            float speed = 260 + (i * 53) % 220;
+            float s = k - (i % 4) * .05f;
+            if (s < 0) continue;
+            float px = cx + (float) Math.cos(ang) * speed * s;
+            float py = water + 20 + (float) Math.sin(ang) * speed * s - 330 * s * s;
+            float life = clamp01(1 - s / 2.2f);
+            if (py < water - 10 || life <= 0) continue;
+            float sz = 10 + (i % 3) * 5;
+            batch.setColor(1, .7f - (i % 3) * .15f, .2f, life);
+            batch.draw(glow, px - sz / 2, py - sz / 2, sz, sz);
+        }
+        batch.setColor(Color.WHITE);
+
+        // 9. verblindende flits, daarna een oranje gloed over het hele scherm
+        drawFlash(1, 1, .95f, clamp01(1 - k / .8f));
+        drawFlash(1, .5f, .15f, .22f * clamp01(1 - k / 4f) * fade);
     }
 
     /** Licht over het hele scherm (bliksem, nuke). */

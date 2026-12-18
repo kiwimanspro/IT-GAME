@@ -52,8 +52,8 @@ public class RandomEvent {
     public static final float KRAKEN_TIME = 3.6f;
 
     // Nuke
-    public static final float NUKE_FALL = 1.5f;
-    public static final float NUKE_TIME = 5f;
+    public static final float NUKE_FALL = 1.8f;   // alarm + bom die valt, daarna de ontploffing
+    public static final float NUKE_TIME = 8f;     // flits, schokgolf, waterkolom, paddenstoelwolk die oplost
 
     // Alien
     public static final float ALIEN_ENTER = 1.5f;

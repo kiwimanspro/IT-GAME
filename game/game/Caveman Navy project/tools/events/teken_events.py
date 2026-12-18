@@ -366,3 +366,113 @@ for x, y, r in ((62, 32, 16), (88, 34, 10), (34, 44, 9)):
     cv.ellipse(x, y, r, r * .7, hexc('#d8d2cc', 160), None, 0, layer=lay)
 cv.paste(lay)
 save(cv.result(), 'event_smoke.png', strength=.5)
+
+# ==== nuke: losse delen voor een geanimeerde paddenstoelwolk ====
+def billows(cv, blobs, outline=6):
+    """Wolk van bollen: eerst een donkere rand om alles, dan de bollen zelf (donker -> licht)."""
+    for x, y, r, c in blobs:
+        cv.ellipse(x, y, r + outline * .6, r * .9 + outline * .6, OUT, None, 0)
+    for x, y, r, c in blobs:
+        cv.ellipse(x, y, r, r * .9, hexc(c), None, 0)
+
+# ---- kap van de paddenstoelwolk
+cv = Canvas(440, 280)
+rnd = random.Random(31)
+blobs = []
+for i in range(9):                                                     # onderrand: donker, gloeiend rood
+    x = 60 + i * 40; blobs.append((x, 200 + rnd.uniform(-8, 8), rnd.uniform(34, 44), '#8a2a14'))
+for i in range(8):                                                     # midden: oranje
+    x = 80 + i * 40; blobs.append((x, 150 + rnd.uniform(-10, 10), rnd.uniform(40, 50), '#d8601e'))
+for i in range(6):                                                     # boven: geel-oranje
+    x = 110 + i * 44; blobs.append((x, 100 + rnd.uniform(-10, 10), rnd.uniform(40, 48), '#f29a34'))
+for i in range(4):
+    x = 150 + i * 46; blobs.append((x, 62 + rnd.uniform(-6, 6), rnd.uniform(34, 40), '#ffc85a'))
+billows(cv, blobs)
+lay = cv.layer()
+for x, y, r, c in blobs[-10:]:                                         # licht op de bovenste bollen (rechtsboven)
+    cv.ellipse(x + r * .25, y - r * .3, r * .42, r * .3, hexc('#ffe9a8', 110), None, 0, layer=lay)
+for x, y, r, c in blobs[:9]:                                           # gloed onder de kap
+    cv.ellipse(x, y + r * .3, r * .6, r * .3, hexc('#ff5a1a', 90), None, 0, layer=lay)
+for _ in range(60):                                                    # vonkjes en roet
+    x, y = rnd.uniform(60, 380), rnd.uniform(40, 230)
+    cv.ellipse(x, y, rnd.uniform(1, 2.5), rnd.uniform(1, 2.5), hexc('#fff4c0', 150) if rnd.random() < .5 else hexc('#2a1008', 110), None, 0, layer=lay)
+cv.paste(lay)
+save(cv.result(), 'event_cap.png', strength=.6)
+
+# ---- steel van de paddenstoelwolk (smal in het midden, breed onderaan)
+cv = Canvas(200, 420)
+blobs = []
+for k in range(14):
+    y = 20 + k * 28
+    w = 36 + (k / 13) ** 2.2 * 58
+    for side in (-1, 1):
+        blobs.append((100 + side * w * .45 + rnd.uniform(-4, 4), y + rnd.uniform(-4, 4), w * .55, '#b84a1c' if side < 0 else '#e0782a'))
+    blobs.append((100 + rnd.uniform(-4, 4), y, w * .5, '#f6a23e'))
+billows(cv, blobs, 5)
+lay = cv.layer()
+for k in range(14):                                                    # gloeiende kern
+    y = 20 + k * 28
+    cv.ellipse(100, y, 10 + k * 1.2, 14, hexc('#fff0a0', 120), None, 0, layer=lay)
+cv.paste(lay)
+save(cv.result(), 'event_stem.png', strength=.6)
+
+# ---- condensring om de steel
+cv = Canvas(380, 110)
+for k in range(26):
+    a = k / 26 * math.tau
+    x = 190 + math.cos(a) * 150; y = 55 + math.sin(a) * 30
+    cv.ellipse(x, y, 22, 16, hexc('#5a5a62'), None, 0)
+for k in range(26):
+    a = k / 26 * math.tau
+    x = 190 + math.cos(a) * 150; y = 55 + math.sin(a) * 30
+    cv.ellipse(x, y, 19, 13, hexc('#f2f2f4' if math.sin(a) < 0 else '#c8c8d0'), None, 0)
+cv.ellipse(190, 55, 132, 20, (0, 0, 0, 0), None, 0)
+save(cv.result(), 'event_ring.png', strength=.4)
+
+# ---- schokgolf over het water (platte witte ring)
+cv = Canvas(700, 80)
+cv.ellipse(350, 40, 340, 34, hexc('#ffffff', 230), None, 0)
+cv.ellipse(350, 40, 326, 27, hexc('#bfefff', 200), None, 0)
+cv.ellipse(350, 40, 312, 21, (0, 0, 0, 0), None, 0)
+save(glow(cv.result(), 6, (200, 240, 255, 180)), 'event_shock.png', paint=False)
+
+# ---- waterkolom die omhoog spuit bij de inslag
+cv = Canvas(260, 300)
+col = [(30, 300)] + bez((30, 300), (70, 200), (90, 80), (110, 20), 20)[1:] + [(130, 4), (150, 20)] \
+    + bez((150, 20), (170, 80), (190, 200), (230, 300), 20)[1:]
+cv.vgrad(col, hexc('#ffffff'), hexc('#5ab8e0'), 0, 300)
+cv.line(col, hexc('#1e5a80'), 5)
+lay = cv.layer()
+for _ in range(40):
+    x, y = rnd.uniform(60, 200), rnd.uniform(30, 290)
+    cv.line([(x, y), (x + rnd.uniform(-3, 3), y + rnd.uniform(10, 24))], hexc('#ffffff', 170), 2, layer=lay)
+cv.paste(lay, cv.mask(col))
+for _ in range(14):                                                    # druppels
+    x, y = rnd.uniform(20, 240), rnd.uniform(10, 160)
+    cv.ellipse(x, y, 5, 6, hexc('#e8f8ff'), hexc('#1e5a80'), 2)
+save(cv.result(), 'event_column.png', paint=False)
+
+# ---- atoombom (gedetailleerder)
+cv = Canvas(100, 230)
+cv.poly([(18, 52), (82, 52), (88, 8), (50, 26), (12, 8)], hexc('#4a525c'), OUT, 4)       # staartvinnen
+cv.line([(50, 26), (50, 52)], OUT, 3)
+cv.poly([(30, 46), (70, 46), (70, 60), (30, 60)], hexc('#2a3038'), OUT, 3)               # ring
+bomb = bez((50, 226), (100, 196), (92, 70), (70, 56), 18) + [(30, 56)] + bez((30, 56), (8, 70), (0, 196), (50, 226), 18)[1:]
+cv.vgrad(bomb, hexc('#ffe04a'), hexc('#9a7408'), 56, 226)
+lay = cv.layer()
+cv.line(bez((70, 70), (86, 110), (86, 170), (70, 206), 16), hexc('#fff6c0', 180), 5, layer=lay)  # glans
+cv.line(bez((22, 80), (12, 120), (14, 180), (30, 210), 16), hexc('#5a4204', 120), 6, layer=lay)
+for y in (90, 190):                                                                 # naden met klinknagels
+    cv.line([(4, y), (96, y)], hexc('#5a4204', 200), 2.5, layer=lay)
+    for x in range(14, 90, 10): cv.ellipse(x, y + 5, 1.6, 1.6, hexc('#fff0a0'), hexc('#5a4204'), 1, layer=lay)
+cv.paste(lay, cv.mask(bomb))
+cv.line(bomb + [bomb[0]], OUT, 5)
+cv.poly([(18, 120), (82, 120), (80, 138), (20, 138)], hexc('#1a1a1a'), None, 0)          # gevarenstreep
+for i in range(4):
+    cv.poly([(22 + i * 16, 120), (31 + i * 16, 120), (25 + i * 16, 138), (16 + i * 16, 138)], hexc('#ffd83a'), None, 0)
+cv.ellipse(50, 166, 13, 13, hexc('#1a1a1a'), None, 0)                                    # stralingsteken
+for a in range(3):
+    ang = math.radians(90 + a * 120)
+    cv.poly([(50, 166), (50 + 12 * math.cos(ang - .5), 166 + 12 * math.sin(ang - .5)), (50 + 12 * math.cos(ang + .5), 166 + 12 * math.sin(ang + .5))], hexc('#ffd83a'), None, 0)
+cv.ellipse(50, 166, 3.2, 3.2, hexc('#1a1a1a'), None, 0)
+save(cv.result(), 'event_nuke.png')
