@@ -81,6 +81,7 @@ public class GameScreen extends ScalableGameScreen {
 
     private int previewFrames;
     private float time = 0;
+    private final FutureAirBattle futureAirBattle = new FutureAirBattle();
     private float endTime = 0; // hoe lang het potje duurde (in seconden), voor het eindscherm
     private boolean gameOver = false;
     private boolean paused = false;
@@ -153,6 +154,7 @@ public class GameScreen extends ScalableGameScreen {
         sinking.clear();
         fallers.clear();
         time = 0;
+        futureAirBattle.reset();
         endTime = 0;
         gameOver = false;
         paused = false;
@@ -171,6 +173,7 @@ public class GameScreen extends ScalableGameScreen {
         handleInput();
         if (!gameOver && !paused && !tutorialCompleted()) {
             update(dt);
+            if (player.era == 4) futureAirBattle.update(dt);
         }
         draw();
         if (Boolean.getBoolean("navy.preview") && ++previewFrames==Integer.getInteger("navy.preview.frames",8)) {
@@ -457,12 +460,12 @@ public class GameScreen extends ScalableGameScreen {
     }
 
     /** Linksonder van de verkoopknop boven een turret. */
-    private static float sellBtnX(Turret t) {
-        return Math.max(8, t.x - SELL_BTN_W / 2);
+    private float sellBtnX(Turret t) {
+        return Math.max(8, TextureArt.mountX(player, t.x) - SELL_BTN_W / 2);
     }
 
     private float sellBtnY(Turret t) {
-        if (player.era == 4) return t.y + TextureArt.turretHeight(t, player.era) + TextureArt.baseBob(time);
+        if (player.era == 4) return TextureArt.mountY(player, t.y) + TextureArt.turretHeight(t, player.era) + TextureArt.baseBob(time);
         return t.y + 62;
     }
 
@@ -472,7 +475,7 @@ public class GameScreen extends ScalableGameScreen {
         }
         float width = TextureArt.turretWidth(player.era) + 8;
         float height = TextureArt.turretHeight(turret, player.era) + 8;
-        float bottom = turret.y - 12 + TextureArt.baseBob(time);
+        float bottom = TextureArt.mountY(player, turret.y - 8) - 5 + TextureArt.baseBob(time);
         float center = TextureArt.turretSpriteX(turret, player);
         return GameApp.pointInRect(mx, my, center - width / 2, bottom, width, height);
     }
@@ -797,9 +800,11 @@ public class GameScreen extends ScalableGameScreen {
         }
         turret.timer -= dt;
         Unit target = other.frontUnit();
-        if (target == null || Math.abs(target.x - turret.x) > turret.type.range) {
-            return;
-        }
+        boolean inRange = target != null && Math.abs(target.x - turret.x) <= turret.type.range;
+        boolean alien = turret.era == 4;
+        float bob = TextureArt.baseBob(time);
+        if (alien) TextureArt.aimTurret(turret, team, inRange ? target : null, bob, dt);
+        if (!inRange) return;
         if (turret.timer <= 0) {
             turret.timer = turret.type.interval;
             turret.lastAttackTime = time;
@@ -809,9 +814,12 @@ public class GameScreen extends ScalableGameScreen {
                 case 2 -> "cannonball";
                 default -> "torpedo";
             };
-            boolean alien = turret.era == 4;
             float muzzleX = alien ? TextureArt.alienTurretMuzzleX(turret, team, 0) : Drawing.turretMuzzleX(turret, team.dir);
-            float muzzleY = alien ? TextureArt.alienTurretMuzzleY(turret, team, TextureArt.baseBob(time)) : Drawing.turretMuzzleY(turret);
+            float muzzleY = alien ? TextureArt.alienTurretMuzzleY(turret, team, bob, 0) : Drawing.turretMuzzleY(turret);
+            if (!alien && team.era == 4) {
+                muzzleX = TextureArt.turretSpriteX(turret, team) + team.dir * TextureArt.turretWidth(4) * .46f;
+                muzzleY = TextureArt.mountY(team, turret.y - 8) + bob + TextureArt.turretHeight(turret, 4) * .66f;
+            }
             Projectile p = new Projectile(muzzleX, muzzleY, target, null,
                     team, turret.type.damage, 520, color, turret.era == 2 ? 8 : 6);
             p.textureEra = turret.era;
@@ -1450,10 +1458,12 @@ public class GameScreen extends ScalableGameScreen {
     // ==================================================================
     private void draw() {
         Era era = player.getEra(); // de achtergrond hoort bij het tijdperk van de speler
+        boolean futureEra = player.era == 4;
         GameApp.clearScreen(era.skyColor);
 
         GameApp.startSpriteRendering();
         TextureArt.background(player.era);
+        if (futureEra) TextureArt.futureAirBattle(futureAirBattle);
         TextureArt.volcano(player.era, time); // achter het eiland
         TextureArt.islandReflection(player.era, time);
         GameApp.endSpriteRendering();
@@ -1469,22 +1479,25 @@ public class GameScreen extends ScalableGameScreen {
         GameApp.startShapeRenderingFilled();
         GameApp.enableTransparency();
         Drawing.drawIslandWaterline(player.era, time);
-        TextureArt.dancerShadows(player.era);
+        if (!futureEra) TextureArt.dancerShadows(player.era);
         GameApp.disableTransparency();
         Drawing.drawAmbient(player.era,time);
         if (player.era == 0) Drawing.drawCampfireIsland(640, 365, time);
         // Waterdetails achter de poppetjes, zodat ze nooit worden afgedekt.
-        for (int i=0;i<18;i++) {
-            float wx=(i*83+time*16)%1280;
-            GameApp.drawEllipseCentered(wx,180+(i%3)*13,22,2,"wave");
+        if (!futureEra) {
+            for (int i=0;i<18;i++) {
+                float wx=(i*83+time*16)%1280;
+                GameApp.drawEllipseCentered(wx,180+(i%3)*13,22,2,"wave");
+            }
         }
         GameApp.enableTransparency();
+        if (futureEra) Drawing.drawFutureSea(time);
         for(Unit u:player.units) TextureArt.water(u,true,time,false);
         for(Unit u:enemy.units) TextureArt.water(u,false,time,false);
         GameApp.endShapeRendering();
         GameApp.disableTransparency();
         GameApp.startSpriteRendering();
-        TextureArt.dancers(player.era, time);
+        if (!futureEra) TextureArt.dancers(player.era, time);
         TextureArt.base(enemy,time);
         TextureArt.base(player,time);
         // Palen voor de masten/zeilen, maar achter de rand van de romp en de schilden
@@ -1612,7 +1625,8 @@ public class GameScreen extends ScalableGameScreen {
     private void drawEmptySlotMarkers(Team team) {
         for (int i = 0; i < team.turretSlots; i++) {
             if (team.turrets[i] == null) {
-                float cx = team.turretSlotX(i), cy = team.turretSlotY(i) + TextureArt.baseBob(time);
+                float cx = TextureArt.mountX(team, team.turretSlotX(i));
+                float cy = TextureArt.mountY(team, team.turretSlotY(i)) + TextureArt.baseBob(time);
                 GameApp.drawRect(cx - 2, cy + 6, 4, 14, "cream");
                 GameApp.drawRect(cx - 7, cy + 11, 14, 4, "cream");
             }
@@ -1803,18 +1817,19 @@ public class GameScreen extends ScalableGameScreen {
         float midY = BTN_Y + BTN_H / 2;
 
         // Bovenin
-        GameApp.drawTextVerticallyCentered("medium", localVersus ? "Player 1 - WASD" : "Your tribe", 20, 698, "text-dark");
+        String skyText = player.era == 4 ? "cream" : "text-dark";
+        GameApp.drawTextVerticallyCentered("medium", localVersus ? "Player 1 - WASD" : "Your tribe", 20, 698, skyText);
         GameApp.drawTextCentered("small", (int) player.baseHp + " / " + (int) player.baseMaxHp, 180, 663, "cream");
         String enemyLabel = (localVersus ? "Player 2 - " : "Computer - ") + enemy.getEra().name;
         float w = GameApp.getTextWidth("medium", enemyLabel);
-        GameApp.drawTextVerticallyCentered("medium", enemyLabel, 1260 - w, 698, "text-dark");
+        GameApp.drawTextVerticallyCentered("medium", enemyLabel, 1260 - w, 698, skyText);
         GameApp.drawTextCentered("small", (int) enemy.baseHp + " / " + (int) enemy.baseMaxHp, 1100, 663, "cream");
 
         drawFitted((int) player.gold + " gold", 666, 677, 130, "text-dark", "small", "tiny", "micro", "nano");
         String xpText = era.isLast()
                 ? era.name + " - final age"
                 : era.name + " - XP " + player.xp + " / " + era.xpToEvolve;
-        GameApp.drawTextCentered("small", xpText, 640, 590, "text-dark");
+        GameApp.drawTextCentered("small", xpText, 640, 590, skyText);
         if (sandbox()) {
             drawSandboxText();
         }

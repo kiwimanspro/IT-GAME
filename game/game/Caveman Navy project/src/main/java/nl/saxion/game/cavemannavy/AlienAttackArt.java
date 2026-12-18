@@ -72,17 +72,23 @@ final class AlienAttackArt {
     }
 
     static void muzzle(float x, float y, int dir, float age) {
+        muzzle(x, y, dir, age, 0, 1);
+    }
+
+    static void muzzle(float x, float y, int dir, float age, float pitch, float scale) {
         if (age >= MUZZLE_DURATION) return;
         float progress = age / MUZZLE_DURATION;
         float power = 1 - progress;
+        float dx = dir * MathUtils.cos(pitch) * scale, dy = MathUtils.sin(pitch) * scale;
         var batch = GameApp.getSpriteBatch();
         Color color = dir > 0 ? CYAN : RED;
         tint(batch, color, power);
-        bloom(batch, x + dir * 4, y, 27 + 10 * progress, 21);
-        line(batch, x, y, x + dir * (12 + 6 * progress), y, 4 * power);
+        bloom(batch, x + dx * 4, y + dy * 4, (27 + 10 * progress) * scale, 21 * scale);
+        line(batch, x, y, x + dx * (12 + 6 * progress), y + dy * (12 + 6 * progress), 4 * power);
         tint(batch, Color.WHITE, power);
-        line(batch, x, y, x + dir * (7 + 4 * progress), y, 1.7f * power);
-        line(batch, x + dir * 2, y - 4 * power, x + dir * 2, y + 4 * power, 1);
+        line(batch, x, y, x + dx * (7 + 4 * progress), y + dy * (7 + 4 * progress), 1.7f * power);
+        line(batch, x + dx * 2 - dy * 4 * power, y + dy * 2 - dx * 4 * power,
+                x + dx * 2 + dy * 4 * power, y + dy * 2 + dx * 4 * power, 1);
         batch.setColor(Color.WHITE);
     }
 
@@ -130,15 +136,15 @@ final class AlienAttackArt {
         batch.setColor(Color.WHITE);
     }
 
-    private static void tint(SpriteBatch batch, Color color, float alpha) {
+    static void tint(SpriteBatch batch, Color color, float alpha) {
         batch.setColor(color.r, color.g, color.b, alpha);
     }
 
-    private static void bloom(SpriteBatch batch, float x, float y, float width, float height) {
+    static void bloom(SpriteBatch batch, float x, float y, float width, float height) {
         batch.draw(glow, x - width / 2, y - height / 2, width, height);
     }
 
-    private static void line(SpriteBatch batch, float x, float y, float toX, float toY, float width) {
+    static void line(SpriteBatch batch, float x, float y, float toX, float toY, float width) {
         float dx = toX - x;
         float dy = toY - y;
         float length = (float) Math.hypot(dx, dy);

@@ -8,6 +8,7 @@ public class Turret {
     public float y;
     public float timer;
     float lastAttackTime = Float.NEGATIVE_INFINITY;
+    float barrelPitch; // Alleen voor de draaiende loop van de lasertoren.
     public int paid = 0;      // hoeveel goud ervoor betaald is (verkopen geeft de helft terug)
 
     public Turret(TurretType type, int era, float x, float y) {

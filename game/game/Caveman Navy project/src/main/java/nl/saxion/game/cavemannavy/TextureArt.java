@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
 import nl.saxion.gameapp.GameApp;
 
 /** De losse sprites uit de transparante tijdperkbladen. */
@@ -21,6 +22,9 @@ public final class TextureArt {
     private static final TextureRegion[][] dancers = new TextureRegion[Era.ERAS.length][4];
     private static final TextureRegion[] specials = new TextureRegion[4];
     private static final java.util.ArrayList<Texture> owned=new java.util.ArrayList<>();
+    private static final float ISLAND_X = 650;
+    private static final float ISLAND_Y = 333;
+    private static final float ISLAND_WIDTH = 320;
     private static final TextureRegion[] islands = new TextureRegion[Era.ERAS.length];
     private static final TextureRegion[] islandReflections = new TextureRegion[Era.ERAS.length];
     private static final float[] CAVE_DANCER_X = {752, 598, 702};
@@ -37,6 +41,12 @@ public final class TextureArt {
     private static final float BOAT_WIDTH = 210;
     private static final float ALIEN_BOAT_WIDTH = 238;
     private static final float ALIEN_BOAT_CENTER = 122;
+    private static final float FUTURE_SHIP_SCALE = 1.1f;
+    private static final float FUTURE_SHIP_SHIFT = ALIEN_BOAT_WIDTH * (FUTURE_SHIP_SCALE - 1) / 2;
+    private static final int BARREL_X = 145, BARREL_Y = 17, BARREL_HEIGHT = 53;
+    private static final int BARREL_PIVOT_X = 158, BARREL_PIVOT_Y = 45;
+    private static final TextureRegion[] alienTurretBodies = new TextureRegion[2];
+    private static final TextureRegion[] alienTurretBarrels = new TextureRegion[2];
     /** Hoeveel van de onderzeeer (thuisschip) onder water ligt. Moet gelijk zijn aan UNDER in tools/onderzeeer. */
     private static final float SUB_UNDER = .38f;
     private static boolean loaded;
@@ -121,11 +131,25 @@ public final class TextureArt {
         String[] alienSprites = {"troop40", "troop41", "troop42", "turret4", "base4"};
         for (int i = 0; i < alienSprites.length; i++) {
             String name = alienSprites[i];
-            GameApp.addTexture("navy-" + name, "textures/navy/" + name + ".png");
-            Texture texture = GameApp.getTexture("navy-" + name);
-            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            Texture texture;
+            if (i == 4) {
+                // Hetzelfde schip wordt op meerdere sterk verschillende afstanden getekend.
+                texture = new Texture(Gdx.files.internal("textures/navy/" + name + ".png"), true);
+                texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+                owned.add(texture);
+            } else {
+                GameApp.addTexture("navy-" + name, "textures/navy/" + name + ".png");
+                texture = GameApp.getTexture("navy-" + name);
+                texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            }
             sprites[4][i] = new TextureRegion(texture);
-            enemyAlienSprites[i] = new TextureRegion(enemyLights(name, false));
+            enemyAlienSprites[i] = new TextureRegion(enemyLights(name, false, i == 4));
+        }
+        for (int i = 0; i < alienTurretBodies.length; i++) {
+            TextureRegion turret = teamSprite(4, 3, i == 0);
+            alienTurretBodies[i] = new TextureRegion(turret, 0, 0, 163, turret.getRegionHeight());
+            alienTurretBarrels[i] = new TextureRegion(turret, BARREL_X, BARREL_Y,
+                    turret.getRegionWidth() - BARREL_X, BARREL_HEIGHT);
         }
         String[][] modern = {{"troop31", "1"}, {"troop32", "2"}, {"turret3", "3"}};
         for (String[] m : modern) {
@@ -162,7 +186,7 @@ public final class TextureArt {
         for (int era = 0; era < islands.length; era++) {
             String file = "textures/navy/island" + (era == 0 ? "" : era) + ".png";
             Pixmap pixels = new Pixmap(Gdx.files.internal(file));
-            islandReflections[era] = makeIslandReflection(pixels, era);
+            if (era != 4) islandReflections[era] = makeIslandReflection(pixels, era);
             softenIslandShore(pixels);
             Texture texture = new Texture(pixels);
             owned.add(texture);
@@ -242,6 +266,10 @@ public final class TextureArt {
 
     /** Vervang cyaan emissielicht. Donkerblauw metaal en amber statuslampjes houden hun kleur. */
     private static Texture enemyLights(String name, boolean effect) {
+        return enemyLights(name, effect, false);
+    }
+
+    private static Texture enemyLights(String name, boolean effect, boolean mipmaps) {
         Pixmap pixels = new Pixmap(Gdx.files.internal("textures/navy/" + name + ".png"));
         try {
             pixels.setBlending(Pixmap.Blending.None);
@@ -252,8 +280,9 @@ public final class TextureArt {
                     if (color != red) pixels.drawPixel(x, y, red);
                 }
             }
-            Texture texture = new Texture(pixels);
-            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            Texture texture = new Texture(pixels, mipmaps);
+            texture.setFilter(mipmaps ? Texture.TextureFilter.MipMapLinearLinear : Texture.TextureFilter.Linear,
+                    Texture.TextureFilter.Linear);
             owned.add(texture);
             return texture;
         } finally {
@@ -312,8 +341,22 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
-    public static void island(int era) { sprite(islands[era],650,333,320,true); }
+    public static void island(int era) {
+        if (era == 4) {
+            submerged(islands[era], ISLAND_X, ruinedIslandWaterline(), ISLAND_WIDTH, true, .5f);
+        } else {
+            sprite(islands[era], ISLAND_X, ISLAND_Y, ISLAND_WIDTH, true);
+        }
+    }
+
+    static float ruinedIslandWaterline() {
+        TextureRegion island = islands[4];
+        float halfHeight = ISLAND_WIDTH * island.getRegionHeight() / island.getRegionWidth() / 2;
+        return ISLAND_Y + halfHeight;
+    }
+
     public static void islandReflection(int era, float time) {
+        if (era == 4) return;
         float ripple = (float)Math.sin(time * 1.7f) * 2;
         GameApp.getSpriteBatch().draw(islandReflections[era], 490 - ripple, 299, 320 + ripple * 2, 34);
     }
@@ -996,6 +1039,10 @@ public final class TextureArt {
     }
 
     public static void background(int era) { GameApp.drawTexture("navy-bg"+era,0,0,1280,720); }
+
+    static void futureAirBattle(FutureAirBattle battle) {
+        battle.draw(GameApp.getSpriteBatch(), teamSprite(4, 4, true), teamSprite(4, 4, false));
+    }
     /** Hoeveel de boot op dit moment omhoog/omlaag deint. Turrets en palen bewegen hiermee mee. */
     public static float baseBob(float time) {
         return (float)Math.sin(time*1.5f)*3;
@@ -1041,8 +1088,9 @@ public final class TextureArt {
             return;
         }
         if (t.era == 4) {
-            float center = t.isPlayer ? ALIEN_BOAT_CENTER : Drawing.WORLD_WIDTH - ALIEN_BOAT_CENTER;
-            sprite(teamSprite(4, 4, t.isPlayer), center, boatBottom(4) + bob, ALIEN_BOAT_WIDTH, t.isPlayer, false);
+            float center = alienHullCenter(t) + t.dir * FUTURE_SHIP_SHIFT;
+            sprite(teamSprite(4, 4, t.isPlayer), center, boatBottom(4) + bob,
+                    ALIEN_BOAT_WIDTH * FUTURE_SHIP_SCALE, t.isPlayer, false);
             return;
         }
         sprite(sprites[t.era][4], x, boatBottom(t.era)+bob, BOAT_WIDTH, t.isPlayer);
@@ -1242,8 +1290,25 @@ public final class TextureArt {
         GameApp.getSpriteBatch().setColor(Color.WHITE);
     }
 
+    private static float alienHullCenter(Team team) {
+        return team.isPlayer ? ALIEN_BOAT_CENTER : Drawing.WORLD_WIDTH - ALIEN_BOAT_CENTER;
+    }
+
+    // Alleen de getekende bevestiging schaalt; het bereik en de botsingsgrenzen blijven gelijk.
+    static float mountX(Team team, float x) {
+        if (team.era != 4) return x;
+        float center = alienHullCenter(team);
+        return center + (x - center) * FUTURE_SHIP_SCALE + team.dir * FUTURE_SHIP_SHIFT;
+    }
+
+    static float mountY(Team team, float y) {
+        if (team.era != 4) return y;
+        float bottom = boatBottom(4);
+        return bottom + (y - bottom) * FUTURE_SHIP_SCALE;
+    }
+
     static float turretWidth(int shipEra) {
-        return shipEra == 4 ? 40 : 62;
+        return shipEra == 4 ? 40 * FUTURE_SHIP_SCALE : 62;
     }
 
     static float turretHeight(Turret turret, int shipEra) {
@@ -1253,7 +1318,8 @@ public final class TextureArt {
 
     static float turretSpriteX(Turret turret, Team team) {
         // De loop steekt uit, waardoor de voet links van het midden van de sprite zit.
-        return team.era == 4 && turret.era == 4 ? turret.x + team.dir * 6.5f : turret.x;
+        float offset = team.era == 4 && turret.era == 4 ? team.dir * 6.5f : 0;
+        return mountX(team, turret.x + offset);
     }
 
     static float alienUnitMuzzleX(Unit unit, float centerX, int dir) {
@@ -1264,27 +1330,68 @@ public final class TextureArt {
         return Drawing.WATER_Y - 7 + bob(unit, time) + troopWidth(unit) * .35f;
     }
 
-    private static float alienTurretRecoil(float age) {
-        return 3f * Math.max(0, 1f - age / .17f);
+    private static float turretPixelScale(Team team) {
+        return turretWidth(team.era) / sprites[4][3].getRegionWidth();
+    }
+
+    private static float barrelPivotX(Turret turret, Team team) {
+        return turretSpriteX(turret, team) + team.dir * (BARREL_PIVOT_X * turretPixelScale(team) - turretWidth(team.era) / 2);
+    }
+
+    private static float barrelPivotY(Turret turret, Team team, float bob) {
+        return mountY(team, turret.y - 8) + bob + (sprites[4][3].getRegionHeight() - BARREL_PIVOT_Y) * turretPixelScale(team);
+    }
+
+    static void aimTurret(Turret turret, Team team, Unit target, float bob, float dt) {
+        float desired = 0;
+        if (target != null) {
+            float dx = Math.max(12, team.dir * (target.x - barrelPivotX(turret, team)));
+            float dy = Drawing.WATER_Y + 8 - barrelPivotY(turret, team, bob);
+            desired = MathUtils.clamp(MathUtils.atan2(dy, dx), -.54f, .29f);
+        }
+        turret.barrelPitch = MathUtils.lerp(turret.barrelPitch, desired, 1 - (float)Math.exp(-14 * dt));
+    }
+
+    private static float recoil(Team team, float age) {
+        float scale = team.era == 4 ? FUTURE_SHIP_SCALE : 1;
+        return 3f * scale * Math.max(0, 1f - age / .17f);
+    }
+
+    private static float barrelReach(Team team, float age) {
+        return (sprites[4][3].getRegionWidth() - BARREL_PIVOT_X - 1) * turretPixelScale(team) - recoil(team, age);
     }
 
     static float alienTurretMuzzleX(Turret turret, Team team, float age) {
-        return turretSpriteX(turret, team) + team.dir * (turretWidth(team.era) * .49f - alienTurretRecoil(age));
+        return barrelPivotX(turret, team) + team.dir * MathUtils.cos(turret.barrelPitch) * barrelReach(team, age);
     }
 
-    static float alienTurretMuzzleY(Turret turret, Team team, float bob) {
-        return turret.y - 8 + bob + turretWidth(team.era) * .26f;
+    static float alienTurretMuzzleY(Turret turret, Team team, float bob, float age) {
+        return barrelPivotY(turret, team, bob) + MathUtils.sin(turret.barrelPitch) * barrelReach(team, age);
     }
 
     public static void turret(Turret turret, Team team, float bob, float time) {
-        boolean alien = turret.era == 4;
+        if (turret.era != 4) {
+            sprite(teamSprite(turret.era, 3, team.isPlayer), turretSpriteX(turret, team),
+                    mountY(team, turret.y - 8) + bob, turretWidth(team.era), team.isPlayer, true);
+            return;
+        }
         float age = time - turret.lastAttackTime;
-        float recoil = alien ? alienTurretRecoil(age) : 0;
-        sprite(teamSprite(turret.era, 3, team.isPlayer), turretSpriteX(turret, team) - team.dir * recoil,
-                turret.y - 8 + bob, turretWidth(team.era), team.isPlayer, !alien);
-        if (alien && age >= 0 && age < AlienAttackArt.MUZZLE_DURATION) {
-            AlienAttackArt.muzzle(alienTurretMuzzleX(turret, team, age),
-                    alienTurretMuzzleY(turret, team, bob), team.dir, age);
+        float pitch = turret.barrelPitch;
+        float scale = turretPixelScale(team);
+        int index = team.isPlayer ? 0 : 1;
+        TextureRegion barrel = alienTurretBarrels[index], body = alienTurretBodies[index];
+        var batch = GameApp.getSpriteBatch();
+        float originX = (BARREL_PIVOT_X - BARREL_X) * scale + recoil(team, age);
+        float originY = (BARREL_Y + BARREL_HEIGHT - BARREL_PIVOT_Y) * scale;
+        batch.draw(barrel, barrelPivotX(turret, team) - originX, barrelPivotY(turret, team, bob) - originY,
+                originX, originY, barrel.getRegionWidth() * scale, barrel.getRegionHeight() * scale,
+                team.dir, 1, pitch * team.dir * MathUtils.radiansToDegrees);
+        float left = turretSpriteX(turret, team) - team.dir * turretWidth(team.era) / 2;
+        batch.draw(body, left, mountY(team, turret.y - 8) + bob,
+                team.dir * body.getRegionWidth() * scale, body.getRegionHeight() * scale);
+        if (age >= 0 && age < AlienAttackArt.MUZZLE_DURATION) {
+            AlienAttackArt.muzzle(alienTurretMuzzleX(turret, team, age), alienTurretMuzzleY(turret, team, bob, age),
+                    team.dir, age, pitch, team.era == 4 ? FUTURE_SHIP_SCALE : 1);
         }
     }
 

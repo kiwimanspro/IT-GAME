@@ -150,13 +150,28 @@ public class MainMenuScreen extends ScalableGameScreen {
         GameScreen.drawFitted("FROM LOG TO SUB", 640, 483, 360, "cream", "menu-medium", "menu-medium-s", "menu-small");
         String heading = choosingMode ? "Choose your game mode" : "Choose your difficulty";
         GameApp.drawTextCentered("menu-medium", heading, 640, 420, "outline");
+        String[] labels = new String[buttonX.length];
+        for (int i = 0; i < buttonX.length; i++) {
+            boolean backButton = !choosingMode && i == BACK;
+            labels[i] = choosingMode ? MODE_LABELS[i] : backButton ? "Back" : (i + 1) + ". " + DIFFICULTIES[i].label;
+        }
+        // Alle knoppen in hetzelfde lettertype: het grootste waarin elke tekst past
+        String labelFont = "menu-small";
+        for (String font : new String[]{"menu-medium", "menu-medium-s"}) {
+            boolean fits = true;
+            for (String label : labels) {
+                if (GameApp.getTextWidth(font, label) > BTN_W - 24) fits = false;
+            }
+            if (fits) {
+                labelFont = font;
+                break;
+            }
+        }
         for (int i = 0; i < buttonX.length; i++) {
             boolean backButton = !choosingMode && i == BACK;
             float centerY = backButton ? BACK_Y + BACK_H / 2 : BTN_Y + BTN_H / 2;
             float dy = ButtonPress.offsetY(press(choosingMode, i, i == hover));
-            String label = choosingMode ? MODE_LABELS[i] : backButton ? "Back" : (i + 1) + ". " + DIFFICULTIES[i].label;
-            GameScreen.drawFitted(label, buttonX[i] + BTN_W / 2, centerY + dy, BTN_W - 24, "text-dark",
-                    "menu-medium", "menu-medium-s", "menu-small");
+            GameScreen.drawFitted(labels[i], buttonX[i] + BTN_W / 2, centerY + dy, BTN_W - 24, "text-dark", labelFont);
         }
         String hint = choosingMode ? "Singleplayer against the computer  |  1v1 on one keyboard  |  Tutorial: learn the game"
                 : "Click a difficulty or press 1, 2, 3 or 4";

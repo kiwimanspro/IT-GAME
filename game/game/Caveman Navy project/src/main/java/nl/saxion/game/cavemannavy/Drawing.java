@@ -64,17 +64,18 @@ public class Drawing {
     public static void drawIslandWaterline(int era, float time) {
         Color sea = GameApp.getColor(Era.ERAS[era].seaColor);
         float wave = (float) Math.sin(time * 2) * 2;
+        float rise = era == 4 ? TextureArt.ruinedIslandWaterline() - 337 : 0;
         sr().setColor(sea.r, sea.g, sea.b, .24f);
-        sr().ellipse(498, 330 + wave * .5f, 304, 15);
+        sr().ellipse(498, 330 + rise + wave * .5f, 304, 15);
         sr().setColor(.85f, .97f, 1f, .52f);
         for (int i = 0; i < 6; i++) {
             float x = 501 + i * 53 + (float) Math.sin(time * 1.8f + i) * 3;
-            float y = 334 + (i % 3) * 1.5f + wave;
+            float y = 334 + rise + (i % 3) * 1.5f + wave;
             sr().ellipse(x, y, 29 + (i % 3) * 6, 2.4f);
         }
         sr().setColor(.85f, .97f, 1f, .42f);
-        sr().ellipse(482 + wave, 343, 35, 2.5f);
-        sr().ellipse(786 - wave, 343, 37, 2.5f);
+        sr().ellipse(482 + wave, 343 + rise, 35, 2.5f);
+        sr().ellipse(786 - wave, 343 + rise, 37, 2.5f);
         sr().setColor(.85f, .97f, 1f, .31f);
         sr().ellipse(526 + wave * 2, 318, 46, 2);
         sr().ellipse(624 - wave, 314, 54, 2);
@@ -147,6 +148,28 @@ public class Drawing {
             triangle(x-5,y,x-11,y-4,x-11,y+4,"body-orange");
             GameApp.drawCircle(x+3,y+1,1,"outline");
             GameApp.drawEllipseCentered(900,298,15+t*20,2,"wave");
+        }
+    }
+
+    /** De golfkammen dichtbij bewegen sneller en zijn groter dan die in de verte. */
+    public static void drawFutureSea(float time) {
+        var shapes = GameApp.getShapeRenderer();
+        for (int row = 0; row < 7; row++) {
+            float depth = row / 6f;
+            float y = 396 - depth * 246;
+            float speed = 16 + depth * 30;
+            float spacing = (WORLD_WIDTH + 144) / 11;
+            for (int crest = 0; crest < 11; crest++) {
+                float x = (crest * spacing + row * 53 + time * speed) % (WORLD_WIDTH + 144) - 72;
+                float phase = time * (1.3f + depth) + crest * 2.4f + row;
+                float swell = .5f + .5f * (float) Math.sin(phase);
+                float width = (19 + depth * 51) * (.65f + .35f * swell);
+                float waveY = y + (float) Math.sin(phase * .7f) * (3 + depth * 6);
+                shapes.setColor(.08f, .05f, .24f, .13f + swell * .12f);
+                shapes.ellipse(x - width * .54f, waveY - 2, width * 1.08f, 2 + depth * 2);
+                shapes.setColor(.55f, .49f, .93f, .065f + swell * .16f);
+                shapes.ellipse(x - width * .5f, waveY, width, .8f + depth * 1.8f);
+            }
         }
     }
 
