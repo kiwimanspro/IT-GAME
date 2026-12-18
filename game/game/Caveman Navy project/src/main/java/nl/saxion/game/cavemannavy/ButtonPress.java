@@ -40,12 +40,16 @@ final class ButtonPress {
      * Mag meerdere keren per frame worden aangeroepen (vorm en tekst): hij schuift maar één keer per frame op.
      */
     static float amount(String id, boolean hovered) {
+        return amount(id, hovered, false);
+    }
+
+    static float amount(String id, boolean hovered, boolean pressed) {
         State s = states.computeIfAbsent(id, k -> new State());
         long frame = Gdx.graphics.getFrameId();
         if (s.frame != frame) {
             s.frame = frame;
             float step = Math.min(Gdx.graphics.getDeltaTime(), 0.05f) / DURATION;
-            s.progress = hovered ? Math.min(1, s.progress + step) : Math.max(0, s.progress - step);
+            s.progress = pressed ? 1 : hovered ? Math.min(1, s.progress + step) : Math.max(0, s.progress - step);
         }
         float t = s.progress;
         return t * t * (3 - 2 * t); // zacht beginnen en zacht stoppen

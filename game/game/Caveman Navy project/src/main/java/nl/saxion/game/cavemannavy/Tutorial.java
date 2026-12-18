@@ -1,6 +1,7 @@
 package nl.saxion.game.cavemannavy;
 
 import nl.saxion.gameapp.GameApp;
+import nl.saxion.game.cavemannavy.HudTheme.Tone;
 
 /**
  * De tutorial: een rustig potje in de Steentijd waarin de game stap voor stap wordt uitgelegd.
@@ -173,12 +174,11 @@ public class Tutorial {
     // ==================================================================
 
     /** Het uitlegvak en de pijl (vormen). tip = punt van de pijl, of null als er geen pijl is. */
-    public void drawShapes(float time, float[] tip) {
+    public void drawShapes(float time, float[] tip, HudTheme hud) {
         if (isFreePlay()) {
             return;
         }
-        GameApp.drawRoundedRect(BOX_X, BOX_Y, BOX_W, BOX_H, 18, "outline");
-        GameApp.drawRoundedRect(BOX_X + 5, BOX_Y + 5, BOX_W - 10, BOX_H - 10, 14, "panel-dark");
+        hud.panel(BOX_X, BOX_Y, BOX_W, BOX_H, 5, 18, 14, Tone.TRACK);
         if (tip != null) {
             drawArrow(tip[0], tip[1], tip[2] > 0, time);
         }
@@ -189,16 +189,16 @@ public class Tutorial {
         float bob = (float) Math.sin(time * 6) * 6;
         if (pointLeft) {
             float x = tipX + 4 + bob;
-            Drawing.triangle(x - 4, tipY, x + 30, tipY + 24, x + 30, tipY - 24, "outline");
-            GameApp.drawRect(x + 26, tipY - 11, 54, 22, "outline");
-            Drawing.triangle(x + 3, tipY, x + 27, tipY + 17, x + 27, tipY - 17, "gold");
-            GameApp.drawRect(x + 26, tipY - 7, 50, 14, "gold");
+            Drawing.triangle(x - 4, tipY, x + 30, tipY + 24, x + 30, tipY - 24, Tone.EDGE.key);
+            GameApp.drawRect(x + 26, tipY - 11, 54, 22, Tone.EDGE.key);
+            Drawing.triangle(x + 3, tipY, x + 27, tipY + 17, x + 27, tipY - 17, Tone.ACCENT.key);
+            GameApp.drawRect(x + 26, tipY - 7, 50, 14, Tone.ACCENT.key);
         } else {
             float y = tipY + 4 + Math.abs(bob);
-            Drawing.triangle(tipX, y - 4, tipX - 24, y + 30, tipX + 24, y + 30, "outline");
-            GameApp.drawRect(tipX - 11, y + 26, 22, 54, "outline");
-            Drawing.triangle(tipX, y + 3, tipX - 17, y + 27, tipX + 17, y + 27, "gold");
-            GameApp.drawRect(tipX - 7, y + 26, 14, 50, "gold");
+            Drawing.triangle(tipX, y - 4, tipX - 24, y + 30, tipX + 24, y + 30, Tone.EDGE.key);
+            GameApp.drawRect(tipX - 11, y + 26, 22, 54, Tone.EDGE.key);
+            Drawing.triangle(tipX, y + 3, tipX - 17, y + 27, tipX + 17, y + 27, Tone.ACCENT.key);
+            GameApp.drawRect(tipX - 7, y + 26, 14, 50, Tone.ACCENT.key);
         }
     }
 
@@ -210,18 +210,18 @@ public class Tutorial {
         float cx = BOX_X + BOX_W / 2;
         float maxW = BOX_W - 40;
         GameApp.drawTextCentered("tiny", "Step " + (step + 1) + " of " + STEP_COUNT,
-                BOX_X + BOX_W - 60, BOX_Y + BOX_H - 20, "button-gold");
-        GameScreen.drawFitted(TITLES[step], cx, BOX_Y + BOX_H - 30, maxW - 120, "gold", "medium", "small");
+                BOX_X + BOX_W - 60, BOX_Y + BOX_H - 20, Tone.GOLD.key);
+        GameScreen.drawFitted(TITLES[step], cx, BOX_Y + BOX_H - 30, maxW - 120, Tone.ACCENT.key, "medium", "small");
         String[] lines = LINES[step];
         for (int i = 0; i < lines.length; i++) {
-            GameScreen.drawFitted(fill(lines[i]), cx, BOX_Y + BOX_H - 64 - i * 25, maxW, "cream", "small", "tiny", "micro");
+            GameScreen.drawFitted(fill(lines[i]), cx, BOX_Y + BOX_H - 64 - i * 25, maxW, Tone.INK.key, "small", "tiny", "micro");
         }
         String hint;
         if (clickToContinue()) hint = "Click here or press SPACE to continue";
         else if (step == FIGHT) hint = "Wait until the enemy is defeated";
         else if (step == USE_ABILITY && doneTime >= 0) hint = "Well done!";
         else hint = "Do what it says to continue  |  ESC = pause";
-        GameScreen.drawFitted(hint, cx, BOX_Y + 16, maxW, "button-gold", "tiny", "micro");
+        GameScreen.drawFitted(hint, cx, BOX_Y + 16, maxW, Tone.GOLD.key, "tiny", "micro");
     }
 
     /** Vult de echte namen in. */

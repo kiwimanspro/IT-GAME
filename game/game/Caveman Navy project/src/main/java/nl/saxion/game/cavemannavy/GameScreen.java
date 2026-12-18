@@ -2,6 +2,8 @@ package nl.saxion.game.cavemannavy;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import nl.saxion.game.cavemannavy.HudTheme.State;
+import nl.saxion.game.cavemannavy.HudTheme.Tone;
 import nl.saxion.gameapp.GameApp;
 import nl.saxion.gameapp.screens.ScalableGameScreen;
 
@@ -81,6 +83,8 @@ public class GameScreen extends ScalableGameScreen {
 
     private int previewFrames;
     private float time = 0;
+    private final HudTheme hud = new HudTheme();
+    private final State[] hudStates = new State[8];
     private final FutureAirBattle futureAirBattle = new FutureAirBattle();
     private float endTime = 0; // hoe lang het potje duurde (in seconden), voor het eindscherm
     private boolean gameOver = false;
@@ -102,12 +106,8 @@ public class GameScreen extends ScalableGameScreen {
     public void show() {
         Colors.load();
         TextureArt.load();
-        GameApp.addFont("nano", "fonts/basic.ttf", 9);
-        GameApp.addFont("micro", "fonts/basic.ttf", 11);
-        GameApp.addFont("tiny", "fonts/basic.ttf", 14);
-        GameApp.addFont("small", "fonts/basic.ttf", 18);
-        GameApp.addFont("medium", "fonts/basic.ttf", 26);
-        GameApp.addFont("big", "fonts/basic.ttf", 72);
+        HudTheme.loadFonts();
+        hud.register();
         resetGame();
         if (Boolean.getBoolean("navy.preview")) {
             player.era=enemy.era=Integer.getInteger("navy.preview.era",0);
@@ -119,21 +119,19 @@ public class GameScreen extends ScalableGameScreen {
             buyTurret(player); buyTurret(enemy);
             if(Boolean.getBoolean("navy.preview.special")) useAbility(player);
         }
+        hud.snap(player.era);
     }
 
     @Override
     public void hide() {
         GameApp.stopAllMusic();
         musicEra = -1;
-        GameApp.disposeFont("micro");
-        GameApp.disposeFont("tiny");
-        GameApp.disposeFont("small");
-        GameApp.disposeFont("medium");
-        GameApp.disposeFont("big");
+        HudTheme.disposeFonts();
     }
 
     private void resetGame() {
         player = new Team(true, 20, 170);
+        hud.snap(player.era);
         enemy = new Team(false, 1110, 1260);
         ai = localVersus ? null : new EnemyAI();
         tutorial = tutorialMode && !localVersus ? new Tutorial(player, enemy) : null;
@@ -175,6 +173,7 @@ public class GameScreen extends ScalableGameScreen {
             update(dt);
             if (player.era == 4) futureAirBattle.update(dt);
         }
+        hud.update(player.era, dt);
         draw();
         if (Boolean.getBoolean("navy.preview") && ++previewFrames==Integer.getInteger("navy.preview.frames",8)) {
             int w=com.badlogic.gdx.Gdx.graphics.getBackBufferWidth();
@@ -1548,11 +1547,13 @@ public class GameScreen extends ScalableGameScreen {
         for (Faller f : fallers) if(f.splashed) Drawing.drawFaller(f, time);
         for (Projectile p : projectiles) if(p.textureEra<0) Drawing.drawProjectile(p);
 
+        GameApp.enableTransparency();
         drawHudShapes();
         if (tutorial != null) {
-            tutorial.drawShapes(time, tutorialArrowTip(tutorial.arrow()));
+            tutorial.drawShapes(time, tutorialArrowTip(tutorial.arrow()), hud);
         }
         GameApp.endShapeRendering();
+        GameApp.disableTransparency();
 
         // --- Tekst ---
         GameApp.startSpriteRendering();
@@ -1596,7 +1597,7 @@ public class GameScreen extends ScalableGameScreen {
         if(u.hp>=u.type.maxHp) return;
         float w=u.type.size*u.visualScale+6;
         float y=TextureArt.unitTop(u)+3; // vlak boven het plaatje van de troep
-        Drawing.drawBar(u.x-w/2,y,w,5,u.hp/u.type.maxHp,playerTeam?"hp-green":"hp-red");
+        hud.bar(u.x - w / 2, y, w, 5, u.hp / u.type.maxHp, playerTeam ? Tone.FRIEND : Tone.FOE);
     }
 
     /** Palen van de turretplekken: staan in de boot (achter de rand) en deinen mee. */
@@ -1627,53 +1628,46 @@ public class GameScreen extends ScalableGameScreen {
             if (team.turrets[i] == null) {
                 float cx = TextureArt.mountX(team, team.turretSlotX(i));
                 float cy = TextureArt.mountY(team, team.turretSlotY(i)) + TextureArt.baseBob(time);
-                GameApp.drawRect(cx - 2, cy + 6, 4, 14, "cream");
-                GameApp.drawRect(cx - 7, cy + 11, 14, 4, "cream");
+                GameApp.drawRect(cx - 2, cy + 6, 4, 14, Tone.ACCENT.key);
+                GameApp.drawRect(cx - 7, cy + 11, 14, 4, Tone.ACCENT.key);
             }
         }
     }
 
     private void drawHudShapes() {
         // Bovenin: hp-balken en goud
-        Drawing.drawBar(20, 650, 320, 26, player.baseHp / player.baseMaxHp, "hp-green");
-        Drawing.drawBar(940, 650, 320, 26, enemy.baseHp / enemy.baseMaxHp, "hp-red");
-        if (localVersus) {
-            GameApp.drawRoundedRect(924, 481, 336, 160, 12, "outline");
-            GameApp.drawRoundedRect(928, 485, 328, 152, 9, "panel-dark");
-        }
+        hud.bar(20, 650, 320, 26, player.baseHp / player.baseMaxHp, Tone.FRIEND);
+        hud.bar(940, 650, 320, 26, enemy.baseHp / enemy.baseMaxHp, Tone.FOE);
+        if (localVersus) hud.panel(924, 481, 336, 160, 4, 12, 9, Tone.TRACK);
 
-        GameApp.drawRoundedRect(536, 652, 208, 50, 14, "outline");
-        GameApp.drawRoundedRect(540, 656, 200, 42, 12, "cream");
+        hud.panel(536, 652, 208, 50, 4, 14, 12, Tone.FACE);
 
 
         Era era = player.getEra();
         float xpFraction = era.isLast() ? 1 : (float) player.xp / era.xpToEvolve;
-        Drawing.drawBar(490, 606, 300, 18, xpFraction, "xp-blue");
-
-        // Onderin: houten balk met knoppen
-        GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.HUD_HEIGHT, "panel");
-        GameApp.drawRect(0, Drawing.HUD_HEIGHT - 6, Drawing.WORLD_WIDTH, 6, "panel-dark");
+        hud.bar(490, 606, 300, 18, xpFraction, Tone.PROGRESS);
+        hud.rail(Drawing.WORLD_WIDTH, Drawing.HUD_HEIGHT);
 
         for (int i = 0; i < 3; i++) {
             boolean canBuy = isFree(player) || player.gold >= era.units[i].cost;
-            drawButtonShape(i, canBuy ? "button" : "button-off");
+            drawButtonShape(i, canBuy ? State.NORMAL : State.DISABLED);
         }
         boolean canTurret = player.freeTurretSlot() >= 0 && (isFree(player) || player.gold >= era.turret.cost);
-        drawButtonShape(HUD_TURRET, canTurret ? "button" : "button-off");
+        drawButtonShape(HUD_TURRET, canTurret ? State.NORMAL : State.DISABLED);
         boolean canUpgrade = player.canUpgradeShip() && (isFree(player) || player.gold >= player.shipUpgradeCost());
-        drawButtonShape(HUD_UPGRADE, canUpgrade ? "button" : "button-off");
-        drawButtonShape(HUD_ABILITY, player.abilityCooldown <= 0 ? "button-gold" : "button-off");
+        drawButtonShape(HUD_UPGRADE, canUpgrade ? State.NORMAL : State.DISABLED);
+        drawButtonShape(HUD_ABILITY, player.abilityCooldown <= 0 ? State.READY : State.DISABLED);
         if (player.abilityCooldown > 0) {
             // Balkje dat laat zien hoe lang je nog moet wachten
             float f = 1 - player.abilityCooldown / Team.ABILITY_COOLDOWN;
-            GameApp.drawRect(ABILITY_BTN_X + 10, BTN_Y + 8 + hudDy(HUD_ABILITY), (ABILITY_BTN_W - 20) * f, 6, "gold");
+            GameApp.drawRect(ABILITY_BTN_X + 10, BTN_Y + 8 + hudDy(HUD_ABILITY), (ABILITY_BTN_W - 20) * f, 6, Tone.ACCENT.key);
         }
-        drawButtonShape(HUD_EVOLVE, canEvolveNow(player) ? "button-gold" : "button-off");
-        drawButtonShape(HUD_PAUSE, "button");
+        drawButtonShape(HUD_EVOLVE, canEvolveNow(player) ? State.READY : State.DISABLED);
+        drawButtonShape(HUD_PAUSE, paused ? State.SELECTED : State.NORMAL);
         // pauze-icoontje (twee streepjes)
         float pauseDy = hudDy(HUD_PAUSE);
-        GameApp.drawRect(PAUSE_BTN_X + PAUSE_BTN_W - 34, BTN_Y + BTN_H - 30 + pauseDy, 6, 18, "text-dark");
-        GameApp.drawRect(PAUSE_BTN_X + PAUSE_BTN_W - 24, BTN_Y + BTN_H - 30 + pauseDy, 6, 18, "text-dark");
+        GameApp.drawRect(PAUSE_BTN_X + PAUSE_BTN_W - 34, BTN_Y + BTN_H - 30 + pauseDy, 6, 18, Tone.INK.key);
+        GameApp.drawRect(PAUSE_BTN_X + PAUSE_BTN_W - 24, BTN_Y + BTN_H - 30 + pauseDy, 6, 18, Tone.INK.key);
 
         if (sandbox()) {
             drawSandboxShapes();
@@ -1681,8 +1675,10 @@ public class GameScreen extends ScalableGameScreen {
         Turret sel = selectedTurretOrNull();
         if (sel != null) {
             float x = sellBtnX(sel), y = sellBtnY(sel);
-            GameApp.drawRect(sel.x - 2, sel.y + 46, 4, y - sel.y - 46, "outline"); // lijntje naar de turret
-            ButtonPress.draw(x, y, SELL_BTN_W, SELL_BTN_H, 3, 11, 9, "outline", "button-gold", sellPress(sel));
+            float mountX = TextureArt.mountX(player, sel.x);
+            float top = player.era == 4 ? y - 8 : sel.y + 46;
+            GameApp.drawRect(mountX - 2, top, 4, y - top, Tone.ACCENT.key);
+            hud.button(x, y, SELL_BTN_W, SELL_BTN_H, 3, 11, 9, State.SELECTED, sellPress(sel));
         }
     }
 
@@ -1697,19 +1693,9 @@ public class GameScreen extends ScalableGameScreen {
     /** De knoppen van het sandbox-paneel. */
     private void drawSandboxShapes() {
         boolean room = enemy.units.size() + enemy.queue.size() < Team.MAX_UNITS;
-        String[] colors = {
-                room ? "button" : "button-off",
-                room ? "button" : "button-off",
-                room ? "button" : "button-off",
-                "button-gold",
-                aiEnabled ? "button" : "button-gold",
-                "button",
-                event == null ? "button-gold" : "button-off",
-                !aiEnabled && enemy.canUpgradeShip() ? "button-gold" : "button-off",
-                !aiEnabled && enemy.freeTurretSlot() >= 0 ? "button-gold" : "button-off",
-        };
         for (int i = 0; i < SB_BUTTONS; i++) {
-            ButtonPress.draw(sandboxBtnX(i), SB_BTN_Y, SB_BTN_W, SB_BTN_H, 3, 10, 8, "outline", colors[i], sandboxPress(i));
+            State state = sandboxState(i, room);
+            hud.button(sandboxBtnX(i), SB_BTN_Y, SB_BTN_W, SB_BTN_H, 3, 10, 8, state, sandboxPress(i));
         }
     }
 
@@ -1725,8 +1711,25 @@ public class GameScreen extends ScalableGameScreen {
         };
     }
 
-    private void drawButtonShape(int button, String color) {
-        ButtonPress.draw(hudBtnX(button), BTN_Y, hudBtnW(button), BTN_H, 4, 14, 11, "outline", color, hudPress(button));
+    private State sandboxState(int button, boolean room) {
+        return switch (button) {
+            case 0, 1, 2 -> room ? State.NORMAL : State.DISABLED;
+            case 3 -> State.READY;
+            case 4 -> aiEnabled ? State.NORMAL : State.SELECTED;
+            case 6 -> event == null ? State.READY : State.DISABLED;
+            case 7 -> !aiEnabled && enemy.canUpgradeShip() ? State.READY : State.DISABLED;
+            case 8 -> !aiEnabled && enemy.freeTurretSlot() >= 0 ? State.READY : State.DISABLED;
+            default -> State.NORMAL;
+        };
+    }
+
+    private void drawButtonShape(int button, State state) {
+        hudStates[button] = state;
+        hud.button(hudBtnX(button), BTN_Y, hudBtnW(button), BTN_H, 4, 14, 11, state, hudPress(button));
+    }
+
+    private String buttonInk(int button) {
+        return (hudStates[button] == State.DISABLED ? Tone.SOFT : Tone.INK).key;
     }
 
     // ------------------------------------------------------------------
@@ -1764,8 +1767,13 @@ public class GameScreen extends ScalableGameScreen {
     /** Knoppen onderin: alleen tijdens het spelen (de pauzeknop ook tijdens de pauze). */
     private float hudPress(int button) {
         boolean usable = !gameOver && (!paused || button == HUD_PAUSE);
-        return ButtonPress.amount("hud-" + button,
-                usable && mouseOver(hudBtnX(button), BTN_Y, hudBtnW(button), BTN_H));
+        boolean hover = usable && mouseOver(hudBtnX(button), BTN_Y, hudBtnW(button), BTN_H);
+        boolean disabled = hudStates[button] == State.DISABLED;
+        return ButtonPress.amount("hud-" + button, hover, !disabled && clickHeld(hover)) * (disabled ? .45f : 1);
+    }
+
+    private static boolean clickHeld(boolean hovered) {
+        return hovered && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
     }
 
     /** Hoeveel tekst en icoontjes op een knop onderin mee omlaag moeten. */
@@ -1774,18 +1782,21 @@ public class GameScreen extends ScalableGameScreen {
     }
 
     private float sandboxPress(int i) {
-        return ButtonPress.amount("sandbox-" + i,
-                !gameOver && !paused && mouseOver(sandboxBtnX(i), SB_BTN_Y, SB_BTN_W, SB_BTN_H));
+        boolean hover = !gameOver && !paused && mouseOver(sandboxBtnX(i), SB_BTN_Y, SB_BTN_W, SB_BTN_H);
+        boolean room = enemy.units.size() + enemy.queue.size() < Team.MAX_UNITS;
+        boolean disabled = sandboxState(i, room) == State.DISABLED;
+        return ButtonPress.amount("sandbox-" + i, hover, !disabled && clickHeld(hover)) * (disabled ? .45f : 1);
     }
 
     private float sellPress(Turret t) {
-        return ButtonPress.amount("sell", mouseOver(sellBtnX(t), sellBtnY(t), SELL_BTN_W, SELL_BTN_H));
+        boolean hover = mouseOver(sellBtnX(t), sellBtnY(t), SELL_BTN_W, SELL_BTN_H);
+        return ButtonPress.amount("sell", hover, clickHeld(hover));
     }
 
     private float pauseMenuPress(boolean resume) {
         float y = resume ? RESUME_BTN_Y : QUIT_BTN_Y;
-        return ButtonPress.amount(resume ? "pause-resume" : "pause-quit",
-                paused && mouseOver(MENU_BTN_X, y, MENU_BTN_W, MENU_BTN_H));
+        boolean hover = paused && mouseOver(MENU_BTN_X, y, MENU_BTN_W, MENU_BTN_H);
+        return ButtonPress.amount(resume ? "pause-resume" : "pause-quit", hover, clickHeld(hover));
     }
 
     /**
@@ -1817,19 +1828,18 @@ public class GameScreen extends ScalableGameScreen {
         float midY = BTN_Y + BTN_H / 2;
 
         // Bovenin
-        String skyText = player.era == 4 ? "cream" : "text-dark";
-        GameApp.drawTextVerticallyCentered("medium", localVersus ? "Player 1 - WASD" : "Your tribe", 20, 698, skyText);
-        GameApp.drawTextCentered("small", (int) player.baseHp + " / " + (int) player.baseMaxHp, 180, 663, "cream");
+        hud.skyText("medium", localVersus ? "Player 1 - WASD" : "Your tribe", 20, 698, false);
+        GameApp.drawTextCentered("small", (int) player.baseHp + " / " + (int) player.baseMaxHp, 180, 663, Tone.INK.key);
         String enemyLabel = (localVersus ? "Player 2 - " : "Computer - ") + enemy.getEra().name;
         float w = GameApp.getTextWidth("medium", enemyLabel);
-        GameApp.drawTextVerticallyCentered("medium", enemyLabel, 1260 - w, 698, skyText);
-        GameApp.drawTextCentered("small", (int) enemy.baseHp + " / " + (int) enemy.baseMaxHp, 1100, 663, "cream");
+        hud.skyText("medium", enemyLabel, 1260 - w, 698, false);
+        GameApp.drawTextCentered("small", (int) enemy.baseHp + " / " + (int) enemy.baseMaxHp, 1100, 663, Tone.INK.key);
 
-        drawFitted((int) player.gold + " gold", 666, 677, 130, "text-dark", "small", "tiny", "micro", "nano");
+        drawFitted((int) player.gold + " gold", 666, 677, 130, Tone.INK.key, "small", "tiny", "micro", "nano");
         String xpText = era.isLast()
                 ? era.name + " - final age"
                 : era.name + " - XP " + player.xp + " / " + era.xpToEvolve;
-        GameApp.drawTextCentered("small", xpText, 640, 590, skyText);
+        hud.skyText("small", xpText, 640, 590, true);
         if (sandbox()) {
             drawSandboxText();
         }
@@ -1837,14 +1847,14 @@ public class GameScreen extends ScalableGameScreen {
         if (sel != null) {
             float cx = sellBtnX(sel) + SELL_BTN_W / 2, y = sellBtnY(sel) + ButtonPress.offsetY(sellPress(sel));
             int value = sellValue(sel);
-            drawFitted("Sell", cx, y + SELL_BTN_H - 13, SELL_BTN_W - 14, "text-dark", "tiny", "micro", "nano");
-            drawFitted(value > 0 ? "+" + value + " gold" : "free", cx, y + 12, SELL_BTN_W - 14, "text-dark", "small", "tiny", "micro", "nano");
+            drawFitted("Sell", cx, y + SELL_BTN_H - 13, SELL_BTN_W - 14, Tone.INK.key, "tiny", "micro", "nano");
+            drawFitted(value > 0 ? "+" + value + " gold" : "free", cx, y + 12, SELL_BTN_W - 14, Tone.INK.key, "small", "tiny", "micro", "nano");
         }
 
         if (localVersus) {
             drawSecondPlayerHud();
             drawFitted("Player 1: hold left Shift for +A, +W and +D", 640,
-                    Drawing.HUD_HEIGHT + 14, 800, "cream", "small", "tiny");
+                    Drawing.HUD_HEIGHT + 14, 800, Tone.INK.key, "small", "tiny");
         }
 
         // Knoppen
@@ -1852,48 +1862,48 @@ public class GameScreen extends ScalableGameScreen {
             UnitType t = era.units[i];
             float cx = UNIT_BTN_X[i] + UNIT_BTN_W / 2;
             float dy = hudDy(i);
-            GameApp.drawTextCentered("micro", localVersus ? LEFT_UNIT_KEYS[i] : String.valueOf(i + 1), UNIT_BTN_X[i] + 12, BTN_Y + BTN_H - 12 + dy, "text-dark");
-            drawFitted(t.name, cx, midY + 13 + dy, rowW(UNIT_BTN_W), "text-dark", "micro", "nano");
-            drawFitted(price(t.cost), cx, midY - 4 + dy, rowW(UNIT_BTN_W), "text-dark", "micro", "nano");
+            GameApp.drawTextCentered("micro", localVersus ? LEFT_UNIT_KEYS[i] : String.valueOf(i + 1), UNIT_BTN_X[i] + 12, BTN_Y + BTN_H - 12 + dy, buttonInk(i));
+            drawFitted(t.name, cx, midY + 13 + dy, rowW(UNIT_BTN_W), buttonInk(i), "micro", "nano");
+            drawFitted(price(t.cost), cx, midY - 4 + dy, rowW(UNIT_BTN_W), buttonInk(i), "micro", "nano");
             // hp en schade van de troep, net als bij de turretknop
-            drawFitted((int) t.maxHp + " hp / " + (int) t.damage + " dmg", cx, midY - 23 + dy, rowW(UNIT_BTN_W), "text-dark", "micro", "nano");
+            drawFitted((int) t.maxHp + " hp / " + (int) t.damage + " dmg", cx, midY - 23 + dy, rowW(UNIT_BTN_W), buttonInk(i), "micro", "nano");
         }
 
         float tcx = TURRET_BTN_X + TURRET_BTN_W / 2;
         float tdy = hudDy(HUD_TURRET);
-        GameApp.drawTextCentered("micro", localVersus ? "S" : "4", TURRET_BTN_X + 12, BTN_Y + BTN_H - 12 + tdy, "text-dark");
-        drawFitted(era.turret.name, tcx, midY + 13 + tdy, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
+        GameApp.drawTextCentered("micro", localVersus ? "S" : "4", TURRET_BTN_X + 12, BTN_Y + BTN_H - 12 + tdy, buttonInk(HUD_TURRET));
+        drawFitted(era.turret.name, tcx, midY + 13 + tdy, rowW(TURRET_BTN_W), buttonInk(HUD_TURRET), "micro", "nano");
         drawFitted(player.freeTurretSlot() < 0 ? "All full" : price(era.turret.cost),
-                tcx, midY - 4 + tdy, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
+                tcx, midY - 4 + tdy, rowW(TURRET_BTN_W), buttonInk(HUD_TURRET), "micro", "nano");
         String stats = (int) era.turret.damage + " dmg / " + String.format("%.1f", era.turret.interval) + " s";
         if (era.turret.splash > 0) {
             stats += " +";
         }
-        drawFitted(stats, tcx, midY - 23 + tdy, rowW(TURRET_BTN_W), "text-dark", "micro", "nano");
+        drawFitted(stats, tcx, midY - 23 + tdy, rowW(TURRET_BTN_W), buttonInk(HUD_TURRET), "micro", "nano");
 
         float ucx = UPGRADE_BTN_X + UPGRADE_BTN_W / 2;
         float udy = hudDy(HUD_UPGRADE);
-        GameApp.drawTextCentered("micro", localVersus ? "+A" : "5", UPGRADE_BTN_X + 12, BTN_Y + BTN_H - 12 + udy, "text-dark");
-        drawFitted(sandbox() ? "Upgrade left ship" : "Upgrade ship", ucx, midY + 13 + udy, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
+        GameApp.drawTextCentered("micro", localVersus ? "+A" : "5", UPGRADE_BTN_X + 12, BTN_Y + BTN_H - 12 + udy, buttonInk(HUD_UPGRADE));
+        drawFitted(sandbox() ? "Upgrade left ship" : "Upgrade ship", ucx, midY + 13 + udy, rowW(UPGRADE_BTN_W), buttonInk(HUD_UPGRADE), "micro", "nano");
         drawFitted(player.canUpgradeShip() ? price(player.shipUpgradeCost()) : "Max",
-                ucx, midY - 4 + udy, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
+                ucx, midY - 4 + udy, rowW(UPGRADE_BTN_W), buttonInk(HUD_UPGRADE), "micro", "nano");
         drawFitted("Turret slots " + player.turretSlots + "/" + Team.MAX_TURRET_SLOTS,
-                ucx, midY - 23 + udy, rowW(UPGRADE_BTN_W), "text-dark", "micro", "nano");
+                ucx, midY - 23 + udy, rowW(UPGRADE_BTN_W), buttonInk(HUD_UPGRADE), "micro", "nano");
 
         float acx = ABILITY_BTN_X + ABILITY_BTN_W / 2;
         float ady = hudDy(HUD_ABILITY);
-        GameApp.drawTextCentered("micro", localVersus ? "+W" : "6", ABILITY_BTN_X + 12, BTN_Y + BTN_H - 12 + ady, "text-dark");
-        drawFitted(era.abilityName, acx, midY + 13 + ady, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
+        GameApp.drawTextCentered("micro", localVersus ? "+W" : "6", ABILITY_BTN_X + 12, BTN_Y + BTN_H - 12 + ady, buttonInk(HUD_ABILITY));
+        drawFitted(era.abilityName, acx, midY + 13 + ady, rowW(ABILITY_BTN_W), buttonInk(HUD_ABILITY), "micro", "nano");
         String abilityStatus = player.abilityCooldown <= 0
                 ? "READY!"
                 : (int) Math.ceil(player.abilityCooldown) + " sec left";
-        drawFitted(abilityStatus, acx, midY - 4 + ady, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
-        drawFitted(abilityDamageText(player.era), acx, midY - 23 + ady, rowW(ABILITY_BTN_W), "text-dark", "micro", "nano");
+        drawFitted(abilityStatus, acx, midY - 4 + ady, rowW(ABILITY_BTN_W), buttonInk(HUD_ABILITY), "micro", "nano");
+        drawFitted(abilityDamageText(player.era), acx, midY - 23 + ady, rowW(ABILITY_BTN_W), buttonInk(HUD_ABILITY), "micro", "nano");
 
         float ecx = EVOLVE_BTN_X + EVOLVE_BTN_W / 2;
         float edy = hudDy(HUD_EVOLVE);
-        GameApp.drawTextCentered("micro", localVersus ? "+D" : "7", EVOLVE_BTN_X + 12, BTN_Y + BTN_H - 12 + edy, "text-dark");
-        drawFitted("Evolve", ecx, midY + 12 + edy, topRowW(EVOLVE_BTN_W), "text-dark", "small", "tiny", "micro", "nano");
+        GameApp.drawTextCentered("micro", localVersus ? "+D" : "7", EVOLVE_BTN_X + 12, BTN_Y + BTN_H - 12 + edy, buttonInk(HUD_EVOLVE));
+        drawFitted("Evolve", ecx, midY + 12 + edy, topRowW(EVOLVE_BTN_W), buttonInk(HUD_EVOLVE), "small", "tiny", "micro", "nano");
         String evolveStatus;
         if (era.isLast()) {
             evolveStatus = "Max reached";
@@ -1902,16 +1912,16 @@ public class GameScreen extends ScalableGameScreen {
         } else {
             evolveStatus = (era.xpToEvolve - player.xp) + " XP left";
         }
-        drawFitted(evolveStatus, ecx, midY - 16 + edy, rowW(EVOLVE_BTN_W), "text-dark", "small", "tiny", "micro", "nano");
+        drawFitted(evolveStatus, ecx, midY - 16 + edy, rowW(EVOLVE_BTN_W), buttonInk(HUD_EVOLVE), "small", "tiny", "micro", "nano");
 
         // Uitleg rechtsonder
         float pcx = PAUSE_BTN_X + PAUSE_BTN_W / 2;
         float pdy = hudDy(HUD_PAUSE);
-        GameApp.drawTextCentered("micro", "P", PAUSE_BTN_X + 12, BTN_Y + BTN_H - 12 + pdy, "text-dark");
-        drawFitted(paused ? "Resume" : "Pause", pcx - 6, midY + 12 + pdy, PAUSE_BTN_W - 80, "text-dark", "small", "tiny", "micro", "nano");
-        drawFitted(Difficulty.current.label + (localVersus ? " 1v1" : ""), pcx, midY - 14 + pdy, rowW(PAUSE_BTN_W), "text-dark", "tiny", "micro", "nano");
+        GameApp.drawTextCentered("micro", "P", PAUSE_BTN_X + 12, BTN_Y + BTN_H - 12 + pdy, buttonInk(HUD_PAUSE));
+        drawFitted(paused ? "Resume" : "Pause", pcx - 6, midY + 12 + pdy, PAUSE_BTN_W - 80, buttonInk(HUD_PAUSE), "small", "tiny", "micro", "nano");
+        drawFitted(Difficulty.current.label + (localVersus ? " 1v1" : ""), pcx, midY - 14 + pdy, rowW(PAUSE_BTN_W), buttonInk(HUD_PAUSE), "tiny", "micro", "nano");
         if (!player.queue.isEmpty()) {
-            GameApp.drawTextCentered("small", "Queue: " + player.queue.size(), 100, Drawing.HUD_HEIGHT + 14, "cream");
+            hud.skyText("small", "Queue: " + player.queue.size(), 100, Drawing.HUD_HEIGHT + 14, true);
         }
     }
 
@@ -1938,55 +1948,57 @@ public class GameScreen extends ScalableGameScreen {
             float x = sandboxBtnX(i);
             float cx = x + SB_BTN_W / 2;
             float y = SB_BTN_Y + ButtonPress.offsetY(sandboxPress(i));
-            GameApp.drawTextCentered("micro", keys[i], x + 13, y + 32, "text-dark");
-            drawFitted(top[i], cx + 4, y + 32, SB_BTN_W - 42, "text-dark", "tiny", "micro", "nano");
-            drawFitted(bottom[i], cx, y + 14, SB_BTN_W - 22, "text-dark", "tiny", "micro", "nano");
+            GameApp.drawTextCentered("micro", keys[i], x + 13, y + 32, Tone.INK.key);
+            drawFitted(top[i], cx + 4, y + 32, SB_BTN_W - 42, Tone.INK.key, "tiny", "micro", "nano");
+            drawFitted(bottom[i], cx, y + 14, SB_BTN_W - 22, Tone.INK.key, "tiny", "micro", "nano");
         }
-        GameApp.drawTextCentered("tiny", "SANDBOX - everything is free and nobody can sink", 640, SB_BTN_Y - 12, "text-dark");
+        hud.skyText("tiny", "SANDBOX - everything is free and nobody can sink", 640, SB_BTN_Y - 12, true);
     }
 
     private void drawSecondPlayerHud() {
         Era era = enemy.getEra();
         String xp = era.isLast() ? "Final age" : "XP " + enemy.xp + "/" + era.xpToEvolve;
         drawFitted((int) enemy.gold + " gold  |  " + xp + "  |  Queue " + enemy.queue.size(),
-                1092, 624, 308, "button-gold", "small", "tiny");
+                1092, 624, 308, Tone.ACCENT.key, "small", "tiny");
         for (int i = 0; i < RIGHT_UNIT_KEYS.length; i++) {
             UnitType unit = era.units[i];
             drawFitted(RIGHT_UNIT_KEYS[i] + ": " + unit.name + " (" + unit.cost + ")",
-                    1092, 605 - 17 * i, 308, "cream", "tiny", "micro");
+                    1092, 605 - 17 * i, 308, Tone.INK.key, "tiny", "micro");
         }
         String turret = enemy.freeTurretSlot() < 0 ? "All full" : era.turret.cost + " gold";
-        drawFitted("Down: Turret (" + turret + ")", 1092, 554, 308, "cream", "tiny", "micro");
+        drawFitted("Down: Turret (" + turret + ")", 1092, 554, 308, Tone.INK.key, "tiny", "micro");
 
         String upgrade = enemy.canUpgradeShip() ? enemy.shipUpgradeCost() + " gold" : "Max";
         String cooldown = enemy.abilityCooldown <= 0 ? "ready" : (int) Math.ceil(enemy.abilityCooldown) + " s";
-        drawFitted("Hold right Shift for:", 1092, 534, 308, "button-gold", "tiny", "micro");
+        drawFitted("Hold right Shift for:", 1092, 534, 308, Tone.ACCENT.key, "tiny", "micro");
         drawFitted("Left: Ship (" + upgrade + ")  |  Up: Special (" + cooldown + ")",
-                1092, 516, 308, "cream", "tiny", "micro");
-        drawFitted("Right: Evolve", 1092, 499, 308, "cream", "tiny", "micro");
+                1092, 516, 308, Tone.INK.key, "tiny", "micro");
+        drawFitted("Right: Evolve", 1092, 499, 308, Tone.INK.key, "tiny", "micro");
     }
 
     private void drawPauseMenu() {
         GameApp.enableTransparency();
         GameApp.startShapeRenderingFilled();
-        GameApp.drawRect(0, Drawing.HUD_HEIGHT, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT - Drawing.HUD_HEIGHT, "overlay");
+        GameApp.drawRect(0, Drawing.HUD_HEIGHT, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT - Drawing.HUD_HEIGHT, Tone.OVERLAY.key);
         GameApp.endShapeRendering();
         GameApp.disableTransparency();
 
         GameApp.startShapeRenderingFilled();
-        ButtonPress.draw(MENU_BTN_X - 4, RESUME_BTN_Y - 4, MENU_BTN_W + 8, MENU_BTN_H + 8, 4, 16, 13,
-                "outline", "button-gold", pauseMenuPress(true));
-        ButtonPress.draw(MENU_BTN_X - 4, QUIT_BTN_Y - 4, MENU_BTN_W + 8, MENU_BTN_H + 8, 4, 16, 13,
-                "outline", "button", pauseMenuPress(false));
+        GameApp.enableTransparency();
+        hud.button(MENU_BTN_X - 4, RESUME_BTN_Y - 4, MENU_BTN_W + 8, MENU_BTN_H + 8, 4, 16, 13,
+                State.READY, pauseMenuPress(true));
+        hud.button(MENU_BTN_X - 4, QUIT_BTN_Y - 4, MENU_BTN_W + 8, MENU_BTN_H + 8, 4, 16, 13,
+                State.NORMAL, pauseMenuPress(false));
         GameApp.endShapeRendering();
+        GameApp.disableTransparency();
 
         GameApp.startSpriteRendering();
-        GameApp.drawTextCentered("big", "PAUSED", 640, 480, "cream");
+        GameApp.drawTextCentered("big", "PAUSED", 640, 480, Tone.INK.key);
         drawFitted("Resume", 640, RESUME_BTN_Y + MENU_BTN_H / 2 + ButtonPress.offsetY(pauseMenuPress(true)),
-                MENU_BTN_W - 24, "text-dark", "medium", "small", "tiny");
+                MENU_BTN_W - 24, Tone.INK.key, "medium", "small", "tiny");
         drawFitted("Main menu", 640, QUIT_BTN_Y + MENU_BTN_H / 2 + ButtonPress.offsetY(pauseMenuPress(false)),
-                MENU_BTN_W - 24, "text-dark", "medium", "small", "tiny");
-        drawFitted("Press P or ESC to keep playing", 640, 200, 900, "cream", "small", "tiny");
+                MENU_BTN_W - 24, Tone.INK.key, "medium", "small", "tiny");
+        drawFitted("Press P or ESC to keep playing", 640, 200, 900, Tone.INK.key, "small", "tiny");
         GameApp.endSpriteRendering();
     }
 
@@ -2002,32 +2014,31 @@ public class GameScreen extends ScalableGameScreen {
     private void drawTutorialComplete() {
         GameApp.enableTransparency();
         GameApp.startShapeRenderingFilled();
-        GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT, "overlay");
+        GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT, Tone.OVERLAY.key);
         // paneel
-        GameApp.drawRoundedRect(330, 200, 620, 380, 24, "outline");
-        GameApp.drawRoundedRect(336, 206, 608, 368, 20, "panel");
+        hud.panel(330, 200, 620, 380, 6, 24, 20, Tone.RAIL);
         // knop (licht op en wordt ingedrukt als de muis erboven is)
         boolean hover = mouseOver(TUTORIAL_BTN_X, TUTORIAL_BTN_Y, TUTORIAL_BTN_W, TUTORIAL_BTN_H);
-        float press = ButtonPress.amount("tutorial-done", hover);
-        ButtonPress.draw(TUTORIAL_BTN_X - 4, TUTORIAL_BTN_Y - 4, TUTORIAL_BTN_W + 8, TUTORIAL_BTN_H + 8, 4, 18, 15,
-                "outline", hover ? "button-gold" : "button", press);
+        float press = ButtonPress.amount("tutorial-done", hover, clickHeld(hover));
+        hud.button(TUTORIAL_BTN_X - 4, TUTORIAL_BTN_Y - 4, TUTORIAL_BTN_W + 8, TUTORIAL_BTN_H + 8, 4, 18, 15,
+                hover ? State.READY : State.NORMAL, press);
         GameApp.endShapeRendering();
         GameApp.disableTransparency();
 
         GameApp.startSpriteRendering();
-        drawFitted("You completed the tutorial!", 640, 500, 580, "gold", "big", "medium", "small");
-        drawFitted("Now you know everything to win a real battle.", 640, 420, 560, "text-dark", "medium", "small", "tiny");
-        drawFitted("Try Singleplayer or challenge a friend in 1v1!", 640, 380, 560, "text-dark", "small", "tiny");
+        drawFitted("You completed the tutorial!", 640, 500, 580, Tone.GOLD.key, "big", "medium", "small");
+        drawFitted("Now you know everything to win a real battle.", 640, 420, 560, Tone.INK.key, "medium", "small", "tiny");
+        drawFitted("Try Singleplayer or challenge a friend in 1v1!", 640, 380, 560, Tone.INK.key, "small", "tiny");
         drawFitted("Back to main menu", 640, TUTORIAL_BTN_Y + TUTORIAL_BTN_H / 2 + ButtonPress.offsetY(press), TUTORIAL_BTN_W - 30,
-                "text-dark", "medium", "small", "tiny");
-        drawFitted("ENTER = main menu", 640, 225, 560, "text-dark", "tiny", "micro");
+                Tone.INK.key, "medium", "small", "tiny");
+        drawFitted("ENTER = main menu", 640, 225, 560, Tone.INK.key, "tiny", "micro");
         GameApp.endSpriteRendering();
     }
 
     private void drawGameOver() {
         GameApp.enableTransparency();
         GameApp.startShapeRenderingFilled();
-        GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT, "overlay");
+        GameApp.drawRect(0, 0, Drawing.WORLD_WIDTH, Drawing.WORLD_HEIGHT, Tone.OVERLAY.key);
         GameApp.endShapeRendering();
         GameApp.disableTransparency();
 
@@ -2036,9 +2047,9 @@ public class GameScreen extends ScalableGameScreen {
                 : playerWon ? "VICTORY!" : "DEFEAT!";
         String message = localVersus ? "Player " + (playerWon ? "2" : "1") + "'s base has sunk."
                 : playerWon ? "The Grey tribe has sunk!" : "Your base has sunk...";
-        drawFitted(title, 640, 610, 1200, localVersus || playerWon ? "gold" : "hp-red", "big", "medium");
-        drawFitted(message, 640, 540, 1200, "cream", "medium", "small");
-        drawFitted("ENTER = play again    ESC = menu", 640, 130, 1200, "cream", "medium", "small");
+        drawFitted(title, 640, 610, 1200, localVersus || playerWon ? Tone.GOLD.key : Tone.ALERT.key, "big", "medium");
+        drawFitted(message, 640, 540, 1200, Tone.INK.key, "medium", "small");
+        drawFitted("ENTER = play again    ESC = menu", 640, 130, 1200, Tone.INK.key, "medium", "small");
         GameApp.endSpriteRendering();
 
         drawStatsPanel();
@@ -2077,39 +2088,40 @@ public class GameScreen extends ScalableGameScreen {
         float divider = (col1 + col2) / 2;
 
         GameApp.startShapeRenderingFilled();
-        GameApp.drawRoundedRect(x, y, w, h, 18, "outline");
-        GameApp.drawRoundedRect(x + 5, y + 5, w - 10, h - 10, 14, "panel");
+        GameApp.enableTransparency();
+        hud.panel(x, y, w, h, 5, 18, 14, Tone.RAIL);
         // horizontale lijnen tussen de rijen
         if (showTime) {
-            GameApp.drawRect(x + 24, timeY - STATS_ROW_H / 2 - 1, w - 48, 2, "outline");
+            GameApp.drawRect(x + 24, timeY - STATS_ROW_H / 2 - 1, w - 48, 2, Tone.METAL.key);
         }
         if (localVersus) {
-            GameApp.drawRect(x + 24, headerY - STATS_HEADER_H / 2 - 1, w - 48, 2, "outline");
+            GameApp.drawRect(x + 24, headerY - STATS_HEADER_H / 2 - 1, w - 48, 2, Tone.METAL.key);
         }
         for (int i = 0; i < 2; i++) {
-            GameApp.drawRect(x + 24, rowY[i] - STATS_ROW_H / 2 - 1, w - 48, 2, "outline");
+            GameApp.drawRect(x + 24, rowY[i] - STATS_ROW_H / 2 - 1, w - 48, 2, Tone.METAL.key);
         }
         // verticale lijn tussen speler 1 en speler 2
         if (localVersus) {
             float lineTop = headerY + STATS_HEADER_H / 2;
             float lineBottom = rowY[2] - STATS_ROW_H / 2 + 8;
-            GameApp.drawRect(divider - 2, lineBottom, 4, lineTop - lineBottom, "outline");
+            GameApp.drawRect(divider - 2, lineBottom, 4, lineTop - lineBottom, Tone.METAL.key);
         }
         GameApp.endShapeRendering();
+        GameApp.disableTransparency();
 
         GameApp.startSpriteRendering();
         float labelX = x + 30;
         if (showTime) {
-            GameApp.drawTextVerticallyCentered("small", localVersus ? "Match length" : "Enemy defeated in", labelX, timeY, "cream");
-            GameApp.drawTextCentered("medium", formatTime(endTime), localVersus ? divider : col1, timeY, "white");
+            GameApp.drawTextVerticallyCentered("small", localVersus ? "Match length" : "Enemy defeated in", labelX, timeY, Tone.INK.key);
+            GameApp.drawTextCentered("medium", formatTime(endTime), localVersus ? divider : col1, timeY, Tone.INK.key);
         }
         if (localVersus) {
-            GameApp.drawTextCentered("small", "Player 1", col1, headerY, "cream");
-            GameApp.drawTextCentered("small", "Player 2", col2, headerY, "cream");
+            GameApp.drawTextCentered("small", "Player 1", col1, headerY, Tone.INK.key);
+            GameApp.drawTextCentered("small", "Player 2", col2, headerY, Tone.INK.key);
         }
         String[] labels = {"Damage to enemy ship", "Gold earned", "Gold spent"};
         for (int i = 0; i < 3; i++) {
-            GameApp.drawTextVerticallyCentered("small", labels[i], labelX, rowY[i], "cream");
+            GameApp.drawTextVerticallyCentered("small", labels[i], labelX, rowY[i], Tone.INK.key);
         }
         drawStatValues(player, col1, rowY);
         if (localVersus) {
@@ -2120,9 +2132,9 @@ public class GameScreen extends ScalableGameScreen {
 
     /** De drie getallen (schade, verdiend, uitgegeven) van een team onder elkaar. */
     private void drawStatValues(Team team, float x, float[] rowY) {
-        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statBaseDamage)), x, rowY[0], "white");
-        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldEarned)), x, rowY[1], "gold");
-        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldSpent)), x, rowY[2], "gold");
+        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statBaseDamage)), x, rowY[0], Tone.INK.key);
+        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldEarned)), x, rowY[1], Tone.GOLD.key);
+        GameApp.drawTextCentered("medium", String.valueOf(Math.round(team.statGoldSpent)), x, rowY[2], Tone.GOLD.key);
     }
 
     /** Seconden als minuten:seconden, bijvoorbeeld 462 -> "7:42". */
