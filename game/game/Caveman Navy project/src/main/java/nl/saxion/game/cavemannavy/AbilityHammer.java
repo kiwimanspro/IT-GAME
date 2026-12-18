@@ -9,7 +9,7 @@ import java.util.HashSet;
  * en elke volgende vijand krijgt minder schade.
  */
 public class AbilityHammer {
-    public static final float FIRST_HIT_DAMAGE = 300;  // eerste klap (Berserker heeft 360 hp en overleeft dat)
+    public static final float FIRST_HIT_DAMAGE = 250;  // eerste klap (Berserker heeft 360 hp en overleeft dat)
     public static final float DAMAGE_FALLOFF = 0.65f;  // elke volgende klap doet 35% minder
     public static final float MIN_DAMAGE = 25;
     public static final float SPEED = 520;
